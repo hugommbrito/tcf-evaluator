@@ -13,7 +13,7 @@
 | Ambiente | Local: macOS 27.2.1, Apple Silicon (arm64). CI: GitHub Actions `ubuntu-latest` |
 | Versões fixadas | Node 24.24.0 · pnpm 12.29.0 · TypeScript 7.0.2 · Deno 2.9.9 · Supabase CLI 3.6.0 · Zod 4.6.7 · Vitest 5.1.2 · Biome 2.6.10 |
 | SDK MCP | Escolhido no POC-02: `@modelcontextprotocol/server` 2.5.0 (fixar ao entrar como dependência, POC-05) |
-| Contas A/B (pseudônimos), planos e superfícies | A: ChatGPT Plus (web). B: a definir; o proprietário pode criar uma conta Free, mas Free não tem extensões de plugin pela documentação (C-4) |
+| Contas A/B (pseudônimos), planos e superfícies | A: ChatGPT Plus (web), com a opção "Add custom MCP server" disponível (N-13). B: a definir; o proprietário pode criar uma conta Free, mas Free não tem extensões de plugin pela documentação (C-4) |
 | Endpoint e configuração | Pendente (POC-05) |
 
 ## Andamento por item
@@ -26,13 +26,13 @@
 | POC-04 | TODO | Depende de POC-03. Inclui hospedar a tela de consentimento OAuth fora do Supabase (C-3) e testar `resource`/`aud` (C-1). |
 | POC-05 | TODO | Depende de POC-03/04. Fixar SDK (§2.4), `verify_jwt = false`, CORS para a origem do widget, validação de `Origin`. |
 | POC-06 | TODO | Depende de POC-05. |
-| POC-07 | BLOCKED | Requer conta ChatGPT A do proprietário e informação do plano. Pela documentação, MCP customizado só em Business/Enterprise/Edu (C-4): fazer este teste o quanto antes. |
+| POC-07 | TODO | Conta A (Plus) tem a opção "Add custom MCP server" na interface (N-13). Falta a conexão real, que depende do servidor (POC-05). |
 | POC-08 | TODO | Depende de POC-05/07. |
 | POC-09 | TODO | Depende de POC-07/08. |
 | POC-10 | BLOCKED | Requer conta pessoal independente de um amigo (B). O plano de B decide a viabilidade (C-4). |
 | POC-11 | TODO | Depende de POC-07/10. Expectativa documentada: confirmação de escrita a cada conversa nova (C-5). |
 | POC-12 | TODO | Depende de POC-05/08. |
-| POC-13 | BLOCKED | Localizados na máquina do proprietário: o prompt do GPT original (4 KB) e os seis documentos oficiais da PRD §5.1 (manual do candidato FEI, páginas "TCF Canada" e "Évaluation des épreuves du TCF", exemplo de EE, CECR volume complementar, página IRCC de equivalência). Não localizados: o `SKILL.md` revisado e `references/assessment-methodology.md` do pacote `tcf-ee-corrector-1.0.0-review.zip` (SHA-256 `552f17a0…`). |
+| POC-13 | BLOCKED | O prompt do GPT original foi publicado em `docs/tcf-ee-corrector-instructions.md` por decisão do proprietário (12/12/2026). Localizados na máquina do proprietário: o prompt do GPT original (4 KB) e os seis documentos oficiais da PRD §5.1 (manual do candidato FEI, páginas "TCF Canada" e "Évaluation des épreuves du TCF", exemplo de EE, CECR volume complementar, página IRCC de equivalência). Não localizados: o `SKILL.md` revisado e `references/assessment-methodology.md` do pacote `tcf-ee-corrector-1.0.0-review.zip` (SHA-256 `552f17a0…`). |
 | POC-14 | TODO | Quotas e estratégia de backup levantadas no POC-02 (§2.3). Falta medir uso real e testar restore (depende de POC-03). |
 | POC-15 | TODO | Ao final do E0. |
 
@@ -46,7 +46,7 @@
 | T0-04 | — | — | POC-06 |
 | T0-05 | — | — | POC-06 |
 | T0-06 | — | — | POC-08 |
-| T0-07 | — | — | POC-09. Conta A é Plus: não documentado (C-4) |
+| T0-07 | — | — | POC-09. Conta A (Plus) tem a opção de MCP customizado na interface (N-13); falta a conexão real |
 | T0-08 | — | — | POC-10. Risco crítico: nenhum caminho documentado para conta pessoal (C-4) |
 | T0-09 | — | — | POC-11 |
 | T0-10 | — | — | POC-12 |
@@ -126,7 +126,7 @@ Fontes: help.openai.com, artigos 12584461 (servidores MCP customizados), 2000125
 | C-1 | A spec MCP exige validar a audiência do token e o ChatGPT envia `resource`, mas o Supabase emite `aud: "authenticated"` fixo e não documenta RFC 8707 | T0-02; segurança | Testar no POC-04 se o `resource` é aceito; avaliar Custom Access Token Hook. Se não houver como, ADR aceitando validação por `iss` + assinatura + `client_id` registrado, com o risco explícito (decisão do proprietário) |
 | C-2 | O ChatGPT prefere CIMD; o Supabase só documenta DCR | DCR aberto permite que qualquer um registre clientes | Aceitável na PoC; reavaliar antes do beta |
 | C-3 | A tela de consentimento OAuth não pode ser servida pela Edge Function no Free | POC-04 precisa de hospedagem estática gratuita desde já | Antecipar a página de consentimento no Cloudflare, coerente com `apps/web` (ARCHITECTURE §4) |
-| C-4 | MCP customizado e Skills só documentados para planos de empresa | T0-07/T0-08 críticos | Proprietário informa os planos de A e B; teste real no POC-07 antes de investir no resto. Se falhar, alternativas da ARCHITECTURE §3.3 (workspace, portal manual) exigem decisão do proprietário |
+| C-4 | MCP customizado e Skills só documentados para planos de empresa. Atualização 12/12/2026: a conta A (Plus) tem a opção "Add custom MCP server" (N-13); Skills e a conta B seguem sem confirmação | T0-07/T0-08 críticos | Proprietário informa os planos de A e B; teste real no POC-07 antes de investir no resto. Se falhar, alternativas da ARCHITECTURE §3.3 (workspace, portal manual) exigem decisão do proprietário |
 | C-5 | Confirmação de escrita a cada conversa nova com MCP customizado | "Salvar automaticamente" tende a virar "salvar com uma confirmação" | Medir no T0-09; aceite do proprietário no G0 |
 | C-6 | Deno local 2.9.9 contra Edge Runtime compatível com Deno 2.1 | `deno check` local pode aceitar APIs que não existem em produção | Validar com `supabase functions serve` e deploy de teste; considerar fixar o Deno local na linha 2.1 |
 | C-7 | O Supabase não tem escopos customizados | O teste "token sem escopo" do T0-02 fica limitado a `openid`, `email`, `profile`, `phone` | Ajustar o teste; a autorização fica no principal + RLS |
@@ -134,13 +134,12 @@ Fontes: help.openai.com, artigos 12584461 (servidores MCP customizados), 2000125
 
 ## Pendências do proprietário
 
-1. **Teste rápido na conta A (Plus):** verificar se a interface oferece "Add custom MCP server" (em chatgpt.com/plugins → "+") ou um modo desenvolvedor. É o sinal mais barato para C-4, antes de investir em OAuth e servidor.
-2. **Conta B:** uma conta Free nova serve como teste negativo (a documentação diz que Free não tem extensões de plugin), mas não substitui uma conta paga independente para o T0-08.
-3. **Supabase:** confirmar que a organização está no plano Free; dizer se o projeto ativo existente pode ser reutilizado ou se crio um novo (região sugerida `ca-central-1`).
-4. **Login Google (POC-04):** decidido pelo proprietário. Exige criar um cliente OAuth no Google Cloud Console (ação humana; instruções no POC-04).
-5. **Baseline do Corrector (POC-13):** o prompt do GPT original e os seis documentos oficiais foram localizados na máquina do proprietário. Faltam as duas peças revisadas do pacote `tcf-ee-corrector-1.0.0-review.zip` (`SKILL.md` revisado e `references/assessment-methodology.md`).
+1. **Conta B:** uma conta Free nova serve como teste negativo (a documentação diz que Free não tem extensões de plugin), mas não substitui uma conta paga independente para o T0-08.
+2. **Supabase:** organização confirmada no plano Free. O projeto ativo existente pertence a um produto encerrado e contém contas de usuário e um segredo de terceiro; decisão pendente entre limpá-lo para a PoC ou criar um projeto novo.
+3. **Login Google (POC-04):** decidido pelo proprietário. Exige criar um cliente OAuth no Google Cloud Console (ação humana; instruções no POC-04).
+4. **Baseline do Corrector (POC-13):** o prompt do GPT original e os seis documentos oficiais foram localizados na máquina do proprietário. Faltam as duas peças revisadas do pacote `tcf-ee-corrector-1.0.0-review.zip` (`SKILL.md` revisado e `references/assessment-methodology.md`).
 
-Resolvidas em 12/12/2026: Node 24.24.0 instalado pelo proprietário e fixado (N-02); Docker escolhido para o ambiente local (N-06); login por Google.
+Resolvidas em 12/12/2026: Node 24.24.0 instalado pelo proprietário e fixado (N-02); Docker escolhido para o ambiente local (N-06); login por Google; organização Supabase no plano Free; conta A (Plus) com opção de MCP customizado (N-13); publicação do prompt original autorizada.
 
 ## Notas e divergências encontradas
 
@@ -157,6 +156,7 @@ Candidatas a ADR ou a ajuste nos documentos. Nenhuma muda requisito; todas aguar
 - **N-09 — Contratos compartilhados Node/Deno.** `packages/poc-contracts` roda nos dois: `deno check` e execução via `deno eval` a partir do repositório funcionam (payload válido aceito, `user_id` forjado rejeitado). Importar código de fora de `supabase/functions/` só tem respaldo no deploy via API (`--use-api`, changelog de 2025); o `serve` local não está documentado. Testar no POC-05; alternativa: copiar para `supabase/functions/_shared/`.
 - **N-10 — Documentos de planejamento restaurados.** Um `biome check --write` rodado no POC-01, antes de o Markdown ser excluído do Biome, reformatou tabelas e um bloco JSON de `PRD.md`, `ARCHITECTURE.md` e `BACKLOG.md`. Os três foram restaurados byte a byte do pacote original `tcf-canada-planning-v1.0.0.zip` (SHA-256 `83313495d1378220123bfa9145b599625c89dbdf314fdce83cdfe9e4b39fc164`). Desde então o Biome ignora `**/*.md`; as únicas mudanças nos documentos são as da revisão 1.1 (N-11).
 - **N-11 — Repositório público (ADR-11).** Decisão do proprietário em 12/12/2026 de manter o repositório GitHub público. Revisão 1.1 dos documentos: PRD §2 (decisão) e §10 (licença do código como decisão aberta); ARCHITECTURE ADR-11, §3.1 (evidências redigidas), §4 (o que entra e o que fica fora do Git, controles de CI), §10 (baseline fora do repositório), §11.3 (backup fora dos logs públicos de Actions), §13 (risco de exposição); BACKLOG POC-01, modelo do relatório, COR-01, BET-03, DoD, prompt §14 e decisão aberta de licença em §15. No repositório: seção em `AGENTS.md`, aviso no `README.md`, `*.har` no `.gitignore`.
+- **N-13 — MCP customizado no plano Plus (12/12/2026).** Verificado pelo proprietário na conta A (Plus, web): em chatgpt.com/plugins → "+" → "Add custom MCP server" abre um formulário com nome, ícone (PNG, até 10 KB), descrição, conexão por "Server URL" ou "Tunnel", autenticação "OAuth", "Advanced OAuth settings" (revisar as configurações descobertas ou informar manualmente, escolher o método de registro do cliente e os escopos padrão), aviso de risco com aceite obrigatório e o botão "Create as a plugin". A documentação oficial só cita Business e Enterprise/Edu (§2.1); a interface do Plus oferece a opção. Ainda não prova que a conexão funciona: isso é o POC-07.
 - **N-12 — Configuração do GitHub (12/12/2026).** Feita pelo proprietário na interface web: Settings → Advanced Security → Secret Protection e Push protection ativados; Settings → Actions → General → Workflow permissions somente leitura, "Allow GitHub Actions to create and approve pull requests" desmarcado, "Require approval for all external contributors". Evidência: confirmação do proprietário; não verificado por API (o `gh` não está instalado e o estado dessas opções só é visível para administradores). O uso de e-mail noreply nos commits foi dispensado pelo proprietário e retirado da ARCHITECTURE §4.
 
 ## Confirmações do host observadas
