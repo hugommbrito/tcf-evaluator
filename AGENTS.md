@@ -33,6 +33,7 @@ Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fix
 | `corepack pnpm check` | Lint + typecheck + testes + checagem Deno (job `check` do CI) |
 | `corepack pnpm exec supabase db start` | Sobe só o Postgres local (Docker) e aplica as migrations |
 | `corepack pnpm test:db` | Testes pgTAP de `supabase/tests/` contra o banco local (job `db` do CI) |
+| `… supabase db push --remote` / `… supabase test db --remote` | Mesmo comando no projeto de teste hospedado (lê `.env.local`). Mudança remota exige `--yes` e **autorização do proprietário** |
 | `corepack pnpm lint` / `lint:fix` | Biome (lint + formatação) |
 | `corepack pnpm typecheck` | `tsc` na raiz e em cada pacote |
 | `corepack pnpm test` | Vitest (`packages/*/src/**/*.test.ts`, `apps/*/src/**/*.test.ts`) |
