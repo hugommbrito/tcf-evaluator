@@ -167,23 +167,28 @@ r.info(
 r.info("descoberta: escopos", JSON.stringify(meta["scopes_supported"] ?? "ausente"));
 
 // 2. Registro dinâmico ----------------------------------------------------------
-const regRes = await fetch(String(meta["registration_endpoint"]), {
-  method: "POST",
-  headers: { "content-type": "application/json" },
-  body: JSON.stringify({
-    client_name: "tcf-poc-oauth-script",
-    redirect_uris: [REDIRECT_URI],
-    grant_types: ["authorization_code", "refresh_token"],
-    response_types: ["code"],
-    token_endpoint_auth_method: "none",
-  }),
-});
-const client = await json(regRes);
-const clientId = String(client["client_id"] ?? "");
+async function registerClient(name: string): Promise<{ status: number; clientId: string }> {
+  const res = await fetch(String(meta["registration_endpoint"]), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      client_name: name,
+      redirect_uris: [REDIRECT_URI],
+      grant_types: ["authorization_code", "refresh_token"],
+      response_types: ["code"],
+      token_endpoint_auth_method: "none",
+    }),
+  });
+  const body = await json(res);
+  return { status: res.status, clientId: String(body["client_id"] ?? "") };
+}
+
+const registered = await registerClient("tcf-poc-oauth-script");
+const clientId = registered.clientId;
 r.check(
   "DCR: cliente público registrado",
-  regRes.ok && clientId.length > 0,
-  `HTTP ${regRes.status}`,
+  registered.status < 300 && clientId.length > 0,
+  `HTTP ${registered.status}`,
 );
 
 // 3. Autorização + consentimento do usuário A ------------------------------------
@@ -302,8 +307,14 @@ if (refreshToken) {
 // 7. Negação ------------------------------------------------------------------------------
 const second = await pkce();
 const denyState = randomToken(16);
-const auth2 = await startAuthorization(meta, clientId, second.challenge, denyState);
+// Cliente novo: com consentimento já dado, o Supabase aprova sozinho e o pedido some.
+const denyClient = await registerClient("tcf-poc-oauth-script-deny");
+const auth2 = await startAuthorization(meta, denyClient.clientId, second.challenge, denyState);
 if (auth2.authorizationId) {
+  // Mesmo caminho da tela: consulta os detalhes (vincula o pedido ao usuário) e depois decide.
+  await fetch(`${AUTH}/oauth/authorizations/${auth2.authorizationId}`, {
+    headers: { apikey: PUBLISHABLE, authorization: `Bearer ${session}` },
+  });
   const denied = await consent(auth2.authorizationId, session, "deny");
   const deniedUrl =
     typeof denied["redirect_url"] === "string" ? new URL(denied["redirect_url"]) : null;

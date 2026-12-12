@@ -2,7 +2,7 @@
  * Configura o Auth do projeto de teste via Management API (o `config push` não gerencia o
  * servidor OAuth — N-15). Sem `--apply`, só mostra o que mudaria.
  *
- * Uso: node scripts/poc/configure-auth.ts [--apply]
+ * Uso: node scripts/poc/configure-auth.ts [--apply] [--rotate-secrets]
  * Requer em .env.local: SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF; opcional POC_WEB_URL.
  */
 import { env, loadEnv } from "./lib.ts";
@@ -46,10 +46,18 @@ async function current(): Promise<Record<string, unknown>> {
   return (await res.json()) as Record<string, unknown>;
 }
 
+// A API devolve campos secretos mascarados: não dá para comparar valores. Tratamos como
+// "só escrita": reenvia se o remoto estiver vazio ou com --rotate-secrets.
+const rotateSecrets = process.argv.includes("--rotate-secrets");
+function same(key: string, remote: unknown, value: unknown): boolean {
+  if (key.includes("secret")) return Boolean(remote) && !rotateSecrets;
+  return remote === value;
+}
+
 const before = await current();
-const changes = Object.entries(desired).filter(([key, value]) => before[key] !== value);
+const changes = Object.entries(desired).filter(([key, value]) => !same(key, before[key], value));
 for (const [key, value] of Object.entries(desired)) {
-  const mark = before[key] === value ? "=" : "~";
+  const mark = same(key, before[key], value) ? "=" : "~";
   console.log(`${mark} ${key}: ${shown(key, before[key])} -> ${shown(key, value)}`);
 }
 
@@ -65,7 +73,9 @@ if (!changes.length) {
   });
   if (!res.ok) throw new Error(`PATCH config/auth: HTTP ${res.status} ${await res.text()}`);
   const after = await current();
-  const pending = Object.entries(desired).filter(([key, value]) => after[key] !== value);
+  const pending = Object.entries(desired).filter(
+    ([key, value]) => !(key.includes("secret") ? Boolean(after[key]) : after[key] === value),
+  );
   console.log(
     pending.length ? `Ainda divergente: ${pending.map(([k]) => k).join(", ")}` : "Aplicado.",
   );
