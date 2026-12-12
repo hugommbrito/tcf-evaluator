@@ -9,31 +9,31 @@
 | Campo | Valor |
 |---|---|
 | Data | 12/12/2026 (início do E0) |
-| Commit | nenhum ainda (trabalho local, sem push) |
-| Ambiente | Local: macOS 27.2.1, Apple Silicon (arm64) |
+| Commits | `2fcdcec` (documentos v1.0), `1042a1f` (esqueleto POC-01 + revisão 1.1); CI run #1 verde |
+| Ambiente | Local: macOS 27.2.1, Apple Silicon (arm64). CI: GitHub Actions `ubuntu-latest` |
 | Versões fixadas | Node 24.16.0 · pnpm 12.29.0 · TypeScript 7.0.2 · Deno 2.9.9 · Supabase CLI 3.6.0 · Zod 4.6.7 · Vitest 5.1.2 · Biome 2.6.10 |
-| SDK MCP | Não fixado — escolha depende do POC-02 (ver nota N-08) |
-| Contas A/B (pseudônimos), planos e superfícies | Pendente (POC-07 / POC-10) |
+| SDK MCP | Escolhido no POC-02: `@modelcontextprotocol/server` 2.5.0 (fixar ao entrar como dependência, POC-05) |
+| Contas A/B (pseudônimos), planos e superfícies | Pendente (POC-07 / POC-10). Plano das contas é decisivo (C-4) |
 | Endpoint e configuração | Pendente (POC-05) |
 
 ## Andamento por item
 
 | ID | Status | Evidência / pendência |
 |---|---|---|
-| POC-01 | IN PROGRESS | Feito localmente: workspace pnpm, TS strict, Biome, Vitest, `supabase init`, `AGENTS.md` + `CLAUDE.md`, `.env.example` sem valores, `.gitignore` (segredos, `private/`, dumps), CI em `.github/workflows/ci.yml`. `corepack pnpm check` passa: lint limpo, typecheck ok, 30 testes ok, `deno check` ok. Repositório mantido **público** por decisão do proprietário (12/12/2026, ADR-11); documentos ajustados na revisão 1.1 (N-11). Configuração do GitHub feita pelo proprietário em 12/12/2026 (N-12): Secret Protection e push protection ativos; Actions com GITHUB_TOKEN somente leitura, sem criação/aprovação de PRs pelo Actions e aprovação obrigatória para workflows de contribuidores externos. **Falta:** (a) CI nunca rodou no GitHub (depende do primeiro push); (b) SDK MCP não fixado (N-08). |
-| POC-02 | TODO | Próximo item. Pesquisa documental, sem ativar serviços. |
-| POC-03 | BLOCKED | Requer autorização e conta do proprietário para criar projeto Supabase Free de teste; região a decidir (PRD §10). Docker precisa estar em execução para o stack local. |
-| POC-04 | TODO | Depende de POC-03. |
-| POC-05 | TODO | Depende de POC-03/04. |
+| POC-01 | DONE | Workspace pnpm, TS strict, Biome, Vitest, `supabase init`, `AGENTS.md` + `CLAUDE.md`, `.env.example` sem valores, `.gitignore` (segredos, `private/`, dumps, HAR). `corepack pnpm check` local: lint limpo, typecheck ok, 30 testes ok, `deno check` ok. CI run #1 no GitHub (12/12/2026): `install --frozen-lockfile`, lint, typecheck, test e `check:deno` verdes em 21 s. Repositório público por decisão do proprietário (ADR-11, N-11); configuração do GitHub feita pelo proprietário (N-12). SDK escolhido no POC-02; a versão é fixada quando a dependência entrar (POC-05). |
+| POC-02 | DONE | Pesquisa documental concluída: seção [POC-02](#poc-02--pesquisa-documental-12122026). Documentação não prova capacidade de conta: lacunas que só o teste real resolve estão em §2.5 (C-1, C-4). Nenhum serviço ativado. |
+| POC-03 | BLOCKED | Requer autorização e conta do proprietário para criar projeto Supabase Free de teste. Região `ca-central-1` disponível (não muda depois). A conta precisa ter vaga entre os 2 projetos Free ativos. Criar com chaves de assinatura assimétricas (ES256/RS256) e `auto_expose_new_tables: false` (N-07). `supabase start` e pgTAP exigem Docker em execução; alternativa experimental em N-06. |
+| POC-04 | TODO | Depende de POC-03. Inclui hospedar a tela de consentimento OAuth fora do Supabase (C-3) e testar `resource`/`aud` (C-1). |
+| POC-05 | TODO | Depende de POC-03/04. Fixar SDK (§2.4), `verify_jwt = false`, CORS para a origem do widget, validação de `Origin`. |
 | POC-06 | TODO | Depende de POC-05. |
-| POC-07 | BLOCKED | Requer conta ChatGPT A do proprietário e informação do plano. |
+| POC-07 | BLOCKED | Requer conta ChatGPT A do proprietário e informação do plano. Pela documentação, MCP customizado só em Business/Enterprise/Edu (C-4): fazer este teste o quanto antes. |
 | POC-08 | TODO | Depende de POC-05/07. |
 | POC-09 | TODO | Depende de POC-07/08. |
-| POC-10 | BLOCKED | Requer conta pessoal independente de um amigo (B). |
-| POC-11 | TODO | Depende de POC-07/10. |
+| POC-10 | BLOCKED | Requer conta pessoal independente de um amigo (B). O plano de B decide a viabilidade (C-4). |
+| POC-11 | TODO | Depende de POC-07/10. Expectativa documentada: confirmação de escrita a cada conversa nova (C-5). |
 | POC-12 | TODO | Depende de POC-05/08. |
 | POC-13 | BLOCKED | Pacote `tcf-ee-corrector-1.0.0-review.zip` (SHA-256 `552f17a0…`) não encontrado na máquina local. Só existe `~/Downloads/tcf-ee-corrector-instructions.md` (4 KB), que parece ser a instrução do GPT antigo, não o pacote revisado. Proprietário precisa localizar o ZIP e colocá-lo em `private/`. |
-| POC-14 | TODO | Depende de POC-02/03. |
+| POC-14 | TODO | Quotas e estratégia de backup levantadas no POC-02 (§2.3). Falta medir uso real e testar restore (depende de POC-03). |
 | POC-15 | TODO | Ao final do E0. |
 
 ## Matriz T0
@@ -41,42 +41,130 @@
 | Teste | PASS/FAIL/BLOCKED | Evidência | Limitação / ação |
 |---|---|---|---|
 | T0-01 | — | — | POC-05 |
-| T0-02 | — | — | POC-04 |
+| T0-02 | — | — | POC-04. Escopos limitados aos do Supabase (C-7); audiência em aberto (C-1) |
 | T0-03 | — | — | POC-07 |
 | T0-04 | — | — | POC-06 |
 | T0-05 | — | — | POC-06 |
 | T0-06 | — | — | POC-08 |
-| T0-07 | — | — | POC-09 |
-| T0-08 | — | — | POC-10 |
+| T0-07 | — | — | POC-09. Depende do plano da conta A (C-4) |
+| T0-08 | — | — | POC-10. Risco crítico: nenhum caminho documentado para conta pessoal (C-4) |
 | T0-09 | — | — | POC-11 |
 | T0-10 | — | — | POC-12 |
 | T0-11 | — | — | POC-13 |
-| T0-12 | — | — | POC-02/14 |
+| T0-12 | — | Quotas e backup documentados (§2.3); US$ 0 | POC-14: medir uso e testar restore |
+
+## POC-02 — Pesquisa documental (12/12/2026)
+
+Fontes oficiais consultadas em 12/12/2026: developers.openai.com e help.openai.com, supabase.com (docs, pricing, changelog), modelcontextprotocol.io, repositórios `github.com/modelcontextprotocol`, npm e developers.cloudflare.com. Versões de pacotes conferidas no npm no mesmo dia. **Documentação não prova o que uma conta específica consegue fazer**: "não documentado" significa que só o teste real decide.
+
+### 2.1 ChatGPT — matriz de acesso prevista
+
+| Capacidade | Free / Go | Plus | Pro | Business | Enterprise / Edu |
+|---|---|---|---|---|---|
+| Conectar servidor MCP customizado (web) | Não | Não documentado | Não documentado | Sim; só admins/owners criam o plugin | Sim; permissão "Create plugins with MCPs" desligada por padrão no Enterprise |
+| Skills | Não | Não documentado | Não documentado | Sim | Sim |
+| Importar plugin por ZIP ("Add ZIP file") | Não | Plano exigido não documentado | Plano exigido não documentado | Idem | Idem |
+| Compartilhar plugin por link | Não | Não | Não | Só dentro do workspace | Só dentro do workspace |
+
+Fontes: help.openai.com, artigos 12584461 (servidores MCP customizados), 20001256 (plugins), 20001066 (skills), 20001497 (troubleshooting) e 20001547 (Sites). MCP customizado é "web only".
+
+- **Segunda conta (T0-08):** o caminho mais próximo é o amigo receber o ZIP do plugin e importá-lo ("Add ZIP file"). A cópia não recebe atualizações, "recipients still need access to any included apps and must complete required app authorization", e nem o plano exigido nem o comportamento do MCP incluído estão documentados.
+- **Plus/Pro:** só há relatos não oficiais (fórum da comunidade) de um modo desenvolvedor que permitiria MCP customizado. Não vale como evidência.
+
+### 2.2 ChatGPT — requisitos técnicos
+
+- **Pacote:** `plugin.json` com `$schema` `https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`; `mcp.json` com `type: "streamable-http"`, URL HTTPS e auth em `extensions["com.openai"].auth` (`client.mode`: `provided`, `dcr` ou `cimd`). `displayName` ≤ 30 caracteres. O limite de `description` diverge entre páginas (1.024 e 4.000): usar ≤ 1.024. ZIP ≤ 100 MB e 5.000 entradas. Um servidor MCP por plugin. Não é possível adicionar MCP a um plugin que já foi criado só com skills: o pacote precisa nascer com os dois.
+- **OAuth:**
+  - O servidor de autorização precisa anunciar PKCE `S256`; sem isso o servidor MCP é recusado.
+  - Protected resource metadata (RFC 9728) e 401 com `WWW-Authenticate: Bearer resource_metadata="…"`. Para a tela de vinculação aparecer: `securitySchemes` na tool e erro com `_meta["mcp/www_authenticate"]`.
+  - Registro do cliente: CIMD (preferido), DCR ou credencial estática.
+  - Redirect: `https://chatgpt.com/connector/oauth/{callback_id}`; copiar o valor exato da página de gestão do servidor.
+  - O ChatGPT envia `resource=…` nas requisições de autorização e de token e espera esse valor no `aud`.
+  - Sem `offline_access`, o acesso pode cair quando o token expira.
+- **Confirmações:** tool sem `readOnlyHint` é tratada como escrita e pede confirmação. A escolha vale por tool e por conversa; conversa nova pergunta de novo. Plugins instalados têm níveis de permissão (Always ask, Allow read-only, Allow low-risk, Allow all); "Always allow" só para conta pessoal.
+- **UI (MCP Apps):** `text/html;profile=mcp-app`, `_meta.ui.resourceUri`, `_meta.ui.csp`, `_meta.ui.domain` (exigido na submissão). O widget roda em `https://mcp-endpoint-<hash>.web-sandbox.oaiusercontent.com`: a Edge Function precisa liberar CORS para essa origem. `setWidgetState` não é fonte de verdade.
+
+### 2.3 Supabase — plano Free
+
+| Item | Valor documentado |
+|---|---|
+| Banco | 500 MB |
+| Egress | 5 GB + 5 GB em cache |
+| Edge Functions | 500.000 invocações/mês; até 100 funções; 256 MB de memória; 150 s de wall clock; 2 s de CPU; bundle de 20 MB (CLI) |
+| Auth | 50.000 MAU; provedores sociais incluídos; e-mail embutido: 2 por hora e só para endereços do time (inviável para usuários); SMTP próprio incluído |
+| Storage | 1 GB |
+| Projetos | 2 ativos por conta, somando todas as organizações em que se é owner/admin; pausados não contam |
+| Pausa | Após 7 dias de baixa atividade; retomada manual pelo dashboard em até 1 ano, com dados preservados |
+| Cota excedida | Restrição (HTTP 402, banco somente leitura, pausa), sem cobrança no Free |
+| Backup | Nenhum automático, sem PITR. Usar `supabase db dump --remote` (roles, schema, dados). Dump de dados inclui `auth.users` (verificado com `--dry-run` na CLI 3.6.0); configurações de Auth e chaves não entram |
+| Logs | 1 dia |
+| Região | `ca-central-1` (Canada Central) disponível; não pode ser trocada depois |
+
+- **Servidor OAuth 2.1:** beta, disponível em todos os planos, sem custo. Grants `authorization_code` e `refresh_token`; PKCE `S256`; DCR (`allow_dynamic_registration`). CIMD e o parâmetro `resource` (RFC 8707) não estão documentados. `aud` fixo `"authenticated"` (alterável por Custom Access Token Hook). Sem escopos customizados: só `openid`, `email`, `profile` e `phone`. A tela de consentimento é nossa (Site URL + authorization path). Exige chaves de assinatura assimétricas (ES256/RS256).
+- **MCP em Edge Function (guia oficial):** `npm:@modelcontextprotocol/server@^2.0.0`, `npm:@supabase/server@1` (`withSupabase`, `withOAuthProtectedResource`, a partir de 1.6.0) e `npm:@supabase/middleware@1` (`pipeline`). `verify_jwt = false`, senão o gateway barra a descoberta. A metadata RFC 9728 fica em `<url-da-função>/oauth-protected-resource`, não em `/.well-known`.
+- **HTML:** Edge Functions só servem HTML com domínio customizado, que não está no Free. A tela de consentimento precisa de hospedagem externa gratuita.
+- **Runtime:** o Edge Runtime é "Deno 2.1 compatible" (o repositório do edge-runtime usa Deno 2.1.4), e o `functions serve` local não usa o Deno da CLI.
+- **Código fora de `supabase/functions/`:** só aparece num changelog de 2025, para deploy via API (`--use-api`); o comportamento no `serve` local não está documentado.
+- **Dev local:** `config.jsonc` é o formato atual da CLI. `supabase test db` (pgTAP) exige `supabase start`, que usa Docker.
+- **Data API:** projetos hospedados deixaram de expor tabelas novas automaticamente (novos projetos desde 30/05/2026, todos desde 30/10/2026). O `config.jsonc` local continua caindo para `true`: divergência (N-07).
+
+### 2.4 MCP, SDK e Cloudflare
+
+- **Especificação MCP atual: 2026-07-28.** Protocolo sem estado (sem sessões, sem `initialize`), `server/discover` obrigatório, cabeçalhos `MCP-Protocol-Version`, `Mcp-Method` e `Mcp-Name`, validação de `Origin` obrigatória. Autorização: protected resource metadata obrigatória, `resource` (RFC 8707) obrigatório, e o servidor **deve** validar que o token foi emitido para ele. CIMD recomendado; DCR depreciado, mas aceito.
+- **SDK escolhido para a PoC:** `@modelcontextprotocol/server` 2.5.0. Tem `createMcpHandler` (Web-standard, sem estado, atende clientes da era 2025 por padrão) e helpers de auth sem Express (`requireBearerAuth` com `expectedResource`, `oauthMetadataResponse`). É o que o guia da Supabase usa.
+- **Widget:** `@modelcontextprotocol/ext-apps` 2.0.4 com `@modelcontextprotocol/client` e `core` 2.5.0. O ext-apps 2.x exige o SDK v2 e é incompatível com `@modelcontextprotocol/sdk` 1.x.
+- **Supabase:** `@supabase/server` 1.10.0. Zod 4.6.7 é compatível com tudo.
+- **Descartados:** `@modelcontextprotocol/sdk` 1.x (linha de manutenção, correções garantidas até cerca de 27/01/2027) e `mcp-lite` 0.10.0 (sem release há um ano e só protocolos de 2025).
+- **MCP Inspector 2.19.0:** Streamable HTTP e OAuth (DCR ou client id fixo; callback `http://localhost:6274/oauth/callback`). Exige Node `^24.22.1`: **o Node fixado (24.16.0) não atende** (N-02).
+- **Cloudflare Pages Free:** 500 builds/mês, 1 build por vez, 20.000 arquivos, 25 MiB por arquivo; assets estáticos grátis e ilimitados; Functions dividem a cota de 100.000 requisições/dia do Workers.
+- **Cloudflare Workers:** a Cloudflare recomenda Workers para projetos novos, sem depreciar o Pages. Workers com assets estáticos só aceita domínio customizado com nameservers na Cloudflare.
+
+### 2.5 Conflitos com a arquitetura
+
+| # | Conflito | Impacto | Encaminhamento |
+|---|---|---|---|
+| C-1 | A spec MCP exige validar a audiência do token e o ChatGPT envia `resource`, mas o Supabase emite `aud: "authenticated"` fixo e não documenta RFC 8707 | T0-02; segurança | Testar no POC-04 se o `resource` é aceito; avaliar Custom Access Token Hook. Se não houver como, ADR aceitando validação por `iss` + assinatura + `client_id` registrado, com o risco explícito (decisão do proprietário) |
+| C-2 | O ChatGPT prefere CIMD; o Supabase só documenta DCR | DCR aberto permite que qualquer um registre clientes | Aceitável na PoC; reavaliar antes do beta |
+| C-3 | A tela de consentimento OAuth não pode ser servida pela Edge Function no Free | POC-04 precisa de hospedagem estática gratuita desde já | Antecipar a página de consentimento no Cloudflare, coerente com `apps/web` (ARCHITECTURE §4) |
+| C-4 | MCP customizado e Skills só documentados para planos de empresa | T0-07/T0-08 críticos | Proprietário informa os planos de A e B; teste real no POC-07 antes de investir no resto. Se falhar, alternativas da ARCHITECTURE §3.3 (workspace, portal manual) exigem decisão do proprietário |
+| C-5 | Confirmação de escrita a cada conversa nova com MCP customizado | "Salvar automaticamente" tende a virar "salvar com uma confirmação" | Medir no T0-09; aceite do proprietário no G0 |
+| C-6 | Deno local 2.9.9 contra Edge Runtime compatível com Deno 2.1 | `deno check` local pode aceitar APIs que não existem em produção | Validar com `supabase functions serve` e deploy de teste; considerar fixar o Deno local na linha 2.1 |
+| C-7 | O Supabase não tem escopos customizados | O teste "token sem escopo" do T0-02 fica limitado a `openid`, `email`, `profile`, `phone` | Ajustar o teste; a autorização fica no principal + RLS |
+| C-8 | ADR-04 cita Cloudflare Pages; a Cloudflare recomenda Workers | Escolha de hospedagem do portal e do consentimento | Decidir no POC-04; ambos gratuitos |
+
+## Pendências do proprietário
+
+1. **Plano ChatGPT das contas A e B** (Free, Go, Plus, Pro, Business…). Decide se T0-07/T0-08 são viáveis (C-4).
+2. **Subir o Node para 24.24.0**, exigido pelo MCP Inspector (N-02).
+3. **Projeto Supabase de teste (POC-03):** autorizar a criação, confirmar vaga entre os 2 projetos Free ativos e escolher a região (`ca-central-1` disponível).
+4. **Método de login:** o e-mail embutido do Supabase é inviável (2 por hora, só para o time). Opções gratuitas: login social (Google ou GitHub) ou SMTP próprio.
+5. **Docker:** abrir o Docker Desktop para o stack local, ou aceitar o stack nativo experimental (N-06).
+6. **Baseline do Corrector:** localizar o ZIP e colocá-lo em `private/` (POC-13).
 
 ## Notas e divergências encontradas
 
 Candidatas a ADR ou a ajuste nos documentos. Nenhuma muda requisito; todas aguardam ciência do proprietário.
 
-- **N-01 — Supabase CLI 3.x usa `supabase/config.jsonc`**, não `config.toml` como na árvore da ARCHITECTURE §4. Ajustar o documento na próxima revisão.
-- **N-02 — Node 24 em vez de Node 26.** Node 26 é o LTS ativo desde outubro/2026; o 24 está em manutenção até abril/2028 e é o que está instalado. Suficiente para a PoC (o Node só roda ferramentas; as Edge Functions rodam em Deno). Reavaliar no BE-01.
-- **N-03 — Deno fixado via npm** (`"deno-cli": "npm:deno@2.9.9"`), não instalado globalmente. Ao adicionar `deno` direto, o pnpm 12 o converte em `devEngines.runtime`, o que declara Deno como runtime do projeto inteiro e faz todo comando `npm` falhar no repositório. O alias evita isso. O postinstall do pacote fica bloqueado (`allowBuilds: deno: false`): ele só copia o binário já baixado, e o `bin.cjs` faz o mesmo na primeira execução. **Pendente no POC-02/05:** conferir a versão de Deno usada pelo Edge Runtime do Supabase e alinhar.
+- **N-01 — Supabase CLI 3.x usa `supabase/config.jsonc`**, não `config.toml` como na árvore da ARCHITECTURE §4 (desde a CLI 3.4.0; o TOML continua aceito). Ajustar o documento na próxima revisão.
+- **N-02 — Versão do Node.** O Node 24 está em manutenção até abril/2028 e basta para as ferramentas (as Edge Functions rodam em Deno). Mas o MCP Inspector 2.19.0 exige Node ≥ 24.22.1, e o fixado é 24.16.0. Proposta: subir para 24.24.0, a mais recente da linha 24. Pendente de aprovação. Reavaliar o Node 26 (LTS ativo) no BE-01.
+- **N-03 — Deno fixado via npm** (`"deno-cli": "npm:deno@2.9.9"`), não instalado globalmente. Ao adicionar `deno` direto, o pnpm 12 o converte em `devEngines.runtime`, o que declara Deno como runtime do projeto inteiro e faz todo comando `npm` falhar no repositório. O alias evita isso. O postinstall do pacote fica bloqueado (`allowBuilds: deno: false`): ele só copia o binário já baixado, e o `bin.cjs` faz o mesmo na primeira execução. O Edge Runtime é compatível com Deno 2.1, não 2.9 (C-6).
 - **N-04 — Idade mínima de publicação do pnpm respeitada.** O Biome 2.6.11 saiu no dia (12/12/2026, ~14h34 UTC) e foi barrado; fixado 2.6.10. Regra registrada no `AGENTS.md`: não criar exceções.
-- **N-05 — Ambiente local do mantenedor.** O Homebrew instalado é a versão Intel (x86_64, Rosetta) num Mac Apple Silicon, sem suporte no macOS 27: não há binários prontos e `deno`/`gh` exigiriam compilar do zero. Por isso as ferramentas foram fixadas via npm no projeto. O `gh` não foi instalado (opcional; serve para acompanhar o CI pelo terminal).
-- **N-06 — Stack local experimental do Supabase.** A CLI oferece um stack local mais leve (`SUPABASE_EXPERIMENTAL_STACK_ENABLED=1 supabase init --force`), que substitui o `config.jsonc`. Não aplicado; decisão do proprietário antes do POC-03.
-- **N-07 — `api.auto_expose_new_tables`** no `config.jsonc` padrão expõe tabelas novas aos papéis da Data API sem GRANT explícito. Avaliar `false` no POC-03, alinhado a "grants mínimos" (ARCHITECTURE §8.1), e espelhar no projeto remoto.
-- **N-08 — SDK MCP ainda não fixado.** Candidatos com versão no npm em 12/12/2026, **não avaliados**: `@modelcontextprotocol/sdk` 1.32.2, `mcp-lite` 0.10.0, `@modelcontextprotocol/ext-apps` 2.0.4. A arquitetura cita wrappers `withSupabase` / `withOAuthProtectedResource`; confirmar na documentação atual no POC-02 antes de escolher.
-- **N-09 — Contratos compartilhados Node/Deno.** `packages/poc-contracts` roda nos dois: `deno check` e execução via `deno eval` a partir do repositório funcionam (payload válido aceito, `user_id` forjado rejeitado). Ainda não verificado: se o deploy da Edge Function empacota código de fora de `supabase/functions/` (POC-05).
+- **N-05 — Ambiente local do mantenedor.** O Homebrew instalado é a versão Intel (x86_64, Rosetta) num Mac Apple Silicon, sem suporte no macOS 27: não há binários prontos e `deno`/`gh` exigiriam compilar do zero. Por isso as ferramentas foram fixadas via npm no projeto. O `gh` não foi instalado (opcional).
+- **N-06 — Stack local experimental do Supabase.** `SUPABASE_EXPERIMENTAL_STACK_ENABLED=1 supabase init --force` (a doc ainda mostra o nome antigo `SUPABASE_EXPERIMENTAL_STACK`, que continua aceito com aviso). Roda nativo, sem Docker, no Apple Silicon; é experimental e não aceita `edge_runtime.deno_version` customizado nem TLS local. Substitui o `config.jsonc` gerado. Não confirmado se `supabase test db` funciona sem Docker. Não aplicado; decisão do proprietário antes do POC-03.
+- **N-07 — `api.auto_expose_new_tables`.** O `config.jsonc` local cai para `true` (tabelas novas expostas à Data API sem GRANT), enquanto projetos hospedados já não expõem por padrão desde 2026. Definir `false` no POC-03 e fazer GRANTs explícitos nas migrations, alinhado a "grants mínimos" (ARCHITECTURE §8.1).
+- **N-08 — SDK MCP.** Resolvida no POC-02 (§2.4).
+- **N-09 — Contratos compartilhados Node/Deno.** `packages/poc-contracts` roda nos dois: `deno check` e execução via `deno eval` a partir do repositório funcionam (payload válido aceito, `user_id` forjado rejeitado). Importar código de fora de `supabase/functions/` só tem respaldo no deploy via API (`--use-api`, changelog de 2025); o `serve` local não está documentado. Testar no POC-05; alternativa: copiar para `supabase/functions/_shared/`.
 - **N-10 — Documentos de planejamento restaurados.** Um `biome check --write` rodado no POC-01, antes de o Markdown ser excluído do Biome, reformatou tabelas e um bloco JSON de `PRD.md`, `ARCHITECTURE.md` e `BACKLOG.md`. Os três foram restaurados byte a byte do pacote original `tcf-canada-planning-v1.0.0.zip` (SHA-256 `83313495d1378220123bfa9145b599625c89dbdf314fdce83cdfe9e4b39fc164`). Desde então o Biome ignora `**/*.md`; as únicas mudanças nos documentos são as da revisão 1.1 (N-11).
 - **N-11 — Repositório público (ADR-11).** Decisão do proprietário em 12/12/2026 de manter o repositório GitHub público. Revisão 1.1 dos documentos: PRD §2 (decisão) e §10 (licença do código como decisão aberta); ARCHITECTURE ADR-11, §3.1 (evidências redigidas), §4 (o que entra e o que fica fora do Git, controles de CI), §10 (baseline fora do repositório), §11.3 (backup fora dos logs públicos de Actions), §13 (risco de exposição); BACKLOG POC-01, modelo do relatório, COR-01, BET-03, DoD, prompt §14 e decisão aberta de licença em §15. No repositório: seção em `AGENTS.md`, aviso no `README.md`, `*.har` no `.gitignore`.
 - **N-12 — Configuração do GitHub (12/12/2026).** Feita pelo proprietário na interface web: Settings → Advanced Security → Secret Protection e Push protection ativados; Settings → Actions → General → Workflow permissions somente leitura, "Allow GitHub Actions to create and approve pull requests" desmarcado, "Require approval for all external contributors". Evidência: confirmação do proprietário; não verificado por API (o `gh` não está instalado e o estado dessas opções só é visível para administradores). O uso de e-mail noreply nos commits foi dispensado pelo proprietário e retirado da ARCHITECTURE §4.
 
 ## Confirmações do host observadas
 
-Pendente (POC-11).
+Pendente (POC-11). Expectativa pela documentação: confirmação por tool e por conversa (C-5).
 
 ## Custos / quota e backup
 
-Nenhum serviço provisionado. Custo atual: US$ 0. Pendente (POC-02/14).
+Nenhum serviço provisionado. Custo atual: US$ 0. Quotas do Supabase Free em §2.3: cota excedida gera restrição, não cobrança. O Free não tem backup automático; a estratégia via `db dump` será testada no POC-14.
 
 ## Matriz de referências e direitos
 
@@ -84,13 +172,17 @@ Pendente (POC-13). Bloqueado pela localização do ZIP da baseline.
 
 ## Riscos ainda abertos
 
+- **Crítico:** instalação na conta pessoal de um amigo sem caminho documentado (C-4).
+- **Alto:** validação de audiência do token OAuth com o Supabase (C-1).
+- **Alto:** servidor OAuth 2.1 do Supabase em beta.
 - Exposição pelo repositório público (ADR-11): mitigada por `.gitignore`, secret scanning, push protection, revisão do diff antes do push e evidências redigidas.
+- Pausa do projeto Free após 7 dias sem atividade derruba o conector até retomada manual.
 - Licença do código não definida (BACKLOG §15).
 - Baseline do Corrector não localizada.
 
 ## Alternativas / ADRs
 
-Nenhuma ainda.
+Nenhuma ADR nova ainda. Candidatas em §2.5 (C-1, C-3, C-4, C-8).
 
 ## Decisão recomendada
 
