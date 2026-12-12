@@ -6,7 +6,7 @@
   "type": "module",
   "packageManager": "pnpm@12.29.0",
   "engines": {
-    "node": ">=24.11.0 <25"
+    "node": ">=24.22.1 <25"
   },
   "scripts": {
     "lint": "biome check .",
@@ -15,6 +15,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check:deno": "deno check --no-lock packages/poc-contracts/src/index.ts",
+    "test:db": "supabase test db",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:deno"
   },
   "devDependencies": {

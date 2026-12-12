@@ -25,7 +25,9 @@
     // `postgres` are reachable through the Data API roles (`anon`, `authenticated`, `service_role`)
     // without explicit GRANTs, matching the cloud default. Set to `false` to require explicit GRANTs
     // instead. Left unset, a fresh project falls back to `true`.
-    // "auto_expose_new_tables": true,
+    // TCF (N-07): false, igual ao padrão dos projetos hospedados desde 2026. Toda tabela precisa de
+    // GRANT explícito nas migrations ("grants mínimos", ARCHITECTURE §8.1).
+    "auto_expose_new_tables": false,
 
     "tls": {
       // Enable HTTPS endpoints locally using a self-signed certificate.

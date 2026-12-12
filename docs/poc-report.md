@@ -11,9 +11,9 @@
 | Data | 12/12/2026 (início do E0) |
 | Commits | `2fcdcec` (documentos v1.0), `1042a1f` (esqueleto POC-01 + revisão 1.1); CI run #1 verde |
 | Ambiente | Local: macOS 27.2.1, Apple Silicon (arm64). CI: GitHub Actions `ubuntu-latest` |
-| Versões fixadas | Node 24.16.0 · pnpm 12.29.0 · TypeScript 7.0.2 · Deno 2.9.9 · Supabase CLI 3.6.0 · Zod 4.6.7 · Vitest 5.1.2 · Biome 2.6.10 |
+| Versões fixadas | Node 24.24.0 · pnpm 12.29.0 · TypeScript 7.0.2 · Deno 2.9.9 · Supabase CLI 3.6.0 · Zod 4.6.7 · Vitest 5.1.2 · Biome 2.6.10 |
 | SDK MCP | Escolhido no POC-02: `@modelcontextprotocol/server` 2.5.0 (fixar ao entrar como dependência, POC-05) |
-| Contas A/B (pseudônimos), planos e superfícies | Pendente (POC-07 / POC-10). Plano das contas é decisivo (C-4) |
+| Contas A/B (pseudônimos), planos e superfícies | A: ChatGPT Plus (web). B: a definir; o proprietário pode criar uma conta Free, mas Free não tem extensões de plugin pela documentação (C-4) |
 | Endpoint e configuração | Pendente (POC-05) |
 
 ## Andamento por item
@@ -22,7 +22,7 @@
 |---|---|---|
 | POC-01 | DONE | Workspace pnpm, TS strict, Biome, Vitest, `supabase init`, `AGENTS.md` + `CLAUDE.md`, `.env.example` sem valores, `.gitignore` (segredos, `private/`, dumps, HAR). `corepack pnpm check` local: lint limpo, typecheck ok, 30 testes ok, `deno check` ok. CI run #1 no GitHub (12/12/2026): `install --frozen-lockfile`, lint, typecheck, test e `check:deno` verdes em 21 s. Repositório público por decisão do proprietário (ADR-11, N-11); configuração do GitHub feita pelo proprietário (N-12). SDK escolhido no POC-02; a versão é fixada quando a dependência entrar (POC-05). |
 | POC-02 | DONE | Pesquisa documental concluída: seção [POC-02](#poc-02--pesquisa-documental-12122026). Documentação não prova capacidade de conta: lacunas que só o teste real resolve estão em §2.5 (C-1, C-4). Nenhum serviço ativado. |
-| POC-03 | BLOCKED | Requer autorização e conta do proprietário para criar projeto Supabase Free de teste. Região `ca-central-1` disponível (não muda depois). A conta precisa ter vaga entre os 2 projetos Free ativos. Criar com chaves de assinatura assimétricas (ES256/RS256) e `auto_expose_new_tables: false` (N-07). `supabase start` e pgTAP exigem Docker em execução; alternativa experimental em N-06. |
+| POC-03 | IN PROGRESS | **Local feito:** migration `poc_assessments` (titular vindo do token, INSERT só nas colunas `request_id`/`task`/`score`, RLS de leitura/inserção própria, sem UPDATE/DELETE, nada para `anon`) e 25 testes pgTAP passando (`supabase test db`): estrutura e privilégios, A grava e lê só o próprio, unique por titular, limites de tarefa/nota, A não grava em nome de B nem define `created_at`, B não vê A, mesmo `request_id` permitido em outro titular, token sem `sub` bloqueado, `anon` bloqueado. `auto_expose_new_tables: false` aplicado (N-07). Novo job `db` no CI. **Remoto:** criação autorizada pelo proprietário em 12/12/2026; aguardando confirmação de que a organização Supabase está no plano Free antes de criar (a CLI não mostra o plano, e projeto em organização paga gera cobrança). A organização já tem 1 projeto ativo. |
 | POC-04 | TODO | Depende de POC-03. Inclui hospedar a tela de consentimento OAuth fora do Supabase (C-3) e testar `resource`/`aud` (C-1). |
 | POC-05 | TODO | Depende de POC-03/04. Fixar SDK (§2.4), `verify_jwt = false`, CORS para a origem do widget, validação de `Origin`. |
 | POC-06 | TODO | Depende de POC-05. |
@@ -32,7 +32,7 @@
 | POC-10 | BLOCKED | Requer conta pessoal independente de um amigo (B). O plano de B decide a viabilidade (C-4). |
 | POC-11 | TODO | Depende de POC-07/10. Expectativa documentada: confirmação de escrita a cada conversa nova (C-5). |
 | POC-12 | TODO | Depende de POC-05/08. |
-| POC-13 | BLOCKED | Pacote `tcf-ee-corrector-1.0.0-review.zip` (SHA-256 `552f17a0…`) não encontrado na máquina local. Só existe `~/Downloads/tcf-ee-corrector-instructions.md` (4 KB), que parece ser a instrução do GPT antigo, não o pacote revisado. Proprietário precisa localizar o ZIP e colocá-lo em `private/`. |
+| POC-13 | BLOCKED | Localizados na máquina do proprietário: o prompt do GPT original (4 KB) e os seis documentos oficiais da PRD §5.1 (manual do candidato FEI, páginas "TCF Canada" e "Évaluation des épreuves du TCF", exemplo de EE, CECR volume complementar, página IRCC de equivalência). Não localizados: o `SKILL.md` revisado e `references/assessment-methodology.md` do pacote `tcf-ee-corrector-1.0.0-review.zip` (SHA-256 `552f17a0…`). |
 | POC-14 | TODO | Quotas e estratégia de backup levantadas no POC-02 (§2.3). Falta medir uso real e testar restore (depende de POC-03). |
 | POC-15 | TODO | Ao final do E0. |
 
@@ -46,7 +46,7 @@
 | T0-04 | — | — | POC-06 |
 | T0-05 | — | — | POC-06 |
 | T0-06 | — | — | POC-08 |
-| T0-07 | — | — | POC-09. Depende do plano da conta A (C-4) |
+| T0-07 | — | — | POC-09. Conta A é Plus: não documentado (C-4) |
 | T0-08 | — | — | POC-10. Risco crítico: nenhum caminho documentado para conta pessoal (C-4) |
 | T0-09 | — | — | POC-11 |
 | T0-10 | — | — | POC-12 |
@@ -134,24 +134,25 @@ Fontes: help.openai.com, artigos 12584461 (servidores MCP customizados), 2000125
 
 ## Pendências do proprietário
 
-1. **Plano ChatGPT das contas A e B** (Free, Go, Plus, Pro, Business…). Decide se T0-07/T0-08 são viáveis (C-4).
-2. **Subir o Node para 24.24.0**, exigido pelo MCP Inspector (N-02).
-3. **Projeto Supabase de teste (POC-03):** autorizar a criação, confirmar vaga entre os 2 projetos Free ativos e escolher a região (`ca-central-1` disponível).
-4. **Método de login:** o e-mail embutido do Supabase é inviável (2 por hora, só para o time). Opções gratuitas: login social (Google ou GitHub) ou SMTP próprio.
-5. **Docker:** abrir o Docker Desktop para o stack local, ou aceitar o stack nativo experimental (N-06).
-6. **Baseline do Corrector:** localizar o ZIP e colocá-lo em `private/` (POC-13).
+1. **Teste rápido na conta A (Plus):** verificar se a interface oferece "Add custom MCP server" (em chatgpt.com/plugins → "+") ou um modo desenvolvedor. É o sinal mais barato para C-4, antes de investir em OAuth e servidor.
+2. **Conta B:** uma conta Free nova serve como teste negativo (a documentação diz que Free não tem extensões de plugin), mas não substitui uma conta paga independente para o T0-08.
+3. **Supabase:** confirmar que a organização está no plano Free; dizer se o projeto ativo existente pode ser reutilizado ou se crio um novo (região sugerida `ca-central-1`).
+4. **Login Google (POC-04):** decidido pelo proprietário. Exige criar um cliente OAuth no Google Cloud Console (ação humana; instruções no POC-04).
+5. **Baseline do Corrector (POC-13):** o prompt do GPT original e os seis documentos oficiais foram localizados na máquina do proprietário. Faltam as duas peças revisadas do pacote `tcf-ee-corrector-1.0.0-review.zip` (`SKILL.md` revisado e `references/assessment-methodology.md`).
+
+Resolvidas em 12/12/2026: Node 24.24.0 instalado pelo proprietário e fixado (N-02); Docker escolhido para o ambiente local (N-06); login por Google.
 
 ## Notas e divergências encontradas
 
 Candidatas a ADR ou a ajuste nos documentos. Nenhuma muda requisito; todas aguardam ciência do proprietário.
 
 - **N-01 — Supabase CLI 3.x usa `supabase/config.jsonc`**, não `config.toml` como na árvore da ARCHITECTURE §4 (desde a CLI 3.4.0; o TOML continua aceito). Ajustar o documento na próxima revisão.
-- **N-02 — Versão do Node.** O Node 24 está em manutenção até abril/2028 e basta para as ferramentas (as Edge Functions rodam em Deno). Mas o MCP Inspector 2.19.0 exige Node ≥ 24.22.1, e o fixado é 24.16.0. Proposta: subir para 24.24.0, a mais recente da linha 24. Pendente de aprovação. Reavaliar o Node 26 (LTS ativo) no BE-01.
+- **N-02 — Versão do Node.** O Node 24 está em manutenção até abril/2028 e basta para as ferramentas (as Edge Functions rodam em Deno). Mas o MCP Inspector 2.19.0 exige Node ≥ 24.22.1, e o fixado é 24.16.0. Resolvido em 12/12/2026: Node 24.24.0 instalado pelo proprietário via nvm e fixado em `.nvmrc` (substitui `.node-version`; o CI lê o mesmo arquivo); `engines` exige ≥ 24.22.1. Reavaliar o Node 26 (LTS ativo) no BE-01.
 - **N-03 — Deno fixado via npm** (`"deno-cli": "npm:deno@2.9.9"`), não instalado globalmente. Ao adicionar `deno` direto, o pnpm 12 o converte em `devEngines.runtime`, o que declara Deno como runtime do projeto inteiro e faz todo comando `npm` falhar no repositório. O alias evita isso. O postinstall do pacote fica bloqueado (`allowBuilds: deno: false`): ele só copia o binário já baixado, e o `bin.cjs` faz o mesmo na primeira execução. O Edge Runtime é compatível com Deno 2.1, não 2.9 (C-6).
 - **N-04 — Idade mínima de publicação do pnpm respeitada.** O Biome 2.6.11 saiu no dia (12/12/2026, ~14h34 UTC) e foi barrado; fixado 2.6.10. Regra registrada no `AGENTS.md`: não criar exceções.
 - **N-05 — Ambiente local do mantenedor.** O Homebrew instalado é a versão Intel (x86_64, Rosetta) num Mac Apple Silicon, sem suporte no macOS 27: não há binários prontos e `deno`/`gh` exigiriam compilar do zero. Por isso as ferramentas foram fixadas via npm no projeto. O `gh` não foi instalado (opcional).
-- **N-06 — Stack local experimental do Supabase.** `SUPABASE_EXPERIMENTAL_STACK_ENABLED=1 supabase init --force` (a doc ainda mostra o nome antigo `SUPABASE_EXPERIMENTAL_STACK`, que continua aceito com aviso). Roda nativo, sem Docker, no Apple Silicon; é experimental e não aceita `edge_runtime.deno_version` customizado nem TLS local. Substitui o `config.jsonc` gerado. Não confirmado se `supabase test db` funciona sem Docker. Não aplicado; decisão do proprietário antes do POC-03.
-- **N-07 — `api.auto_expose_new_tables`.** O `config.jsonc` local cai para `true` (tabelas novas expostas à Data API sem GRANT), enquanto projetos hospedados já não expõem por padrão desde 2026. Definir `false` no POC-03 e fazer GRANTs explícitos nas migrations, alinhado a "grants mínimos" (ARCHITECTURE §8.1).
+- **N-06 — Stack local experimental do Supabase.** `SUPABASE_EXPERIMENTAL_STACK_ENABLED=1 supabase init --force` (a doc ainda mostra o nome antigo `SUPABASE_EXPERIMENTAL_STACK`, que continua aceito com aviso). Roda nativo, sem Docker, no Apple Silicon; é experimental e não aceita `edge_runtime.deno_version` customizado nem TLS local. Substitui o `config.jsonc` gerado. Não confirmado se `supabase test db` funciona sem Docker. Decisão em 12/12/2026: usar Docker (caminho estável, com pgTAP); o stack experimental não foi aplicado.
+- **N-07 — `api.auto_expose_new_tables`.** O `config.jsonc` local cai para `true` (tabelas novas expostas à Data API sem GRANT), enquanto projetos hospedados já não expõem por padrão desde 2026. Aplicado no POC-03: `"auto_expose_new_tables": false` no `config.jsonc` e GRANTs explícitos na migration, alinhado a "grants mínimos" (ARCHITECTURE §8.1).
 - **N-08 — SDK MCP.** Resolvida no POC-02 (§2.4).
 - **N-09 — Contratos compartilhados Node/Deno.** `packages/poc-contracts` roda nos dois: `deno check` e execução via `deno eval` a partir do repositório funcionam (payload válido aceito, `user_id` forjado rejeitado). Importar código de fora de `supabase/functions/` só tem respaldo no deploy via API (`--use-api`, changelog de 2025); o `serve` local não está documentado. Testar no POC-05; alternativa: copiar para `supabase/functions/_shared/`.
 - **N-10 — Documentos de planejamento restaurados.** Um `biome check --write` rodado no POC-01, antes de o Markdown ser excluído do Biome, reformatou tabelas e um bloco JSON de `PRD.md`, `ARCHITECTURE.md` e `BACKLOG.md`. Os três foram restaurados byte a byte do pacote original `tcf-canada-planning-v1.0.0.zip` (SHA-256 `83313495d1378220123bfa9145b599625c89dbdf314fdce83cdfe9e4b39fc164`). Desde então o Biome ignora `**/*.md`; as únicas mudanças nos documentos são as da revisão 1.1 (N-11).
@@ -178,7 +179,7 @@ Pendente (POC-13). Bloqueado pela localização do ZIP da baseline.
 - Exposição pelo repositório público (ADR-11): mitigada por `.gitignore`, secret scanning, push protection, revisão do diff antes do push e evidências redigidas.
 - Pausa do projeto Free após 7 dias sem atividade derruba o conector até retomada manual.
 - Licença do código não definida (BACKLOG §15).
-- Baseline do Corrector não localizada.
+- Peças revisadas da baseline do Corrector não localizadas (`SKILL.md` revisado e metodologia).
 
 ## Alternativas / ADRs
 

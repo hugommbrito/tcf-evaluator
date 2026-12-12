@@ -14,7 +14,7 @@ Corretor de Expression Écrite do TCF Canada integrado ao ChatGPT, com históric
 
 ## Rodando localmente
 
-Pré-requisitos: Node 24 (veja `.node-version`) e corepack (vem com o Node 24).
+Pré-requisitos: Node 24.24.0 (veja `.nvmrc`; com nvm, rode `nvm use` na pasta) e corepack (vem com o Node 24).
 
 ```sh
 corepack pnpm install --frozen-lockfile

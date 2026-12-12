@@ -1,4 +1,4 @@
-# CI mínimo da PoC (POC-01): lint, typecheck, testes e checagem Deno.
+# CI mínimo da PoC: lint, typecheck, testes, checagem Deno (POC-01) e testes de banco (POC-03).
 # Sem segredos, sem deploy. Actions fixadas por SHA de commit (tag no comentário).
 # Repositório público (ADR-11): logs são públicos. Use `pull_request`, nunca `pull_request_target`.
 name: CI
@@ -29,7 +29,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: .node-version
+          node-version-file: .nvmrc
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
@@ -37,3 +37,23 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm check:deno
+
+  # Migrations + pgTAP (POC-03) num Postgres local efêmero. Só banco: sem Auth, REST ou funções.
+  db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec supabase db start
+      - run: pnpm test:db

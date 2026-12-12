@@ -24,13 +24,15 @@ Se o host ou um serviço não oferecer um recurso necessário: registre a falha 
 
 ## Comandos
 
-Pré-requisito: Node 24 (`.node-version`). O pnpm é fixado em `packageManager` (12.29.0).
+Pré-requisito: Node 24.24.0 (`.nvmrc`; `nvm use` na pasta do projeto). O pnpm é fixado em `packageManager` (12.29.0).
 Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fixada). Um pnpm global mais antigo não serve.
 
 | Comando | O que faz |
 |---|---|
 | `corepack pnpm install --frozen-lockfile` | Instala exatamente o lockfile |
-| `corepack pnpm check` | Lint + typecheck + testes + checagem Deno (o mesmo que o CI) |
+| `corepack pnpm check` | Lint + typecheck + testes + checagem Deno (job `check` do CI) |
+| `corepack pnpm exec supabase db start` | Sobe só o Postgres local (Docker) e aplica as migrations |
+| `corepack pnpm test:db` | Testes pgTAP de `supabase/tests/` contra o banco local (job `db` do CI) |
 | `corepack pnpm lint` / `lint:fix` | Biome (lint + formatação) |
 | `corepack pnpm typecheck` | `tsc` na raiz e em cada pacote |
 | `corepack pnpm test` | Vitest (`packages/*/src/**/*.test.ts`, `apps/*/src/**/*.test.ts`) |
@@ -42,9 +44,9 @@ Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fix
 
 ```text
 packages/poc-contracts/   Schemas Zod das ferramentas de teste da PoC (ARCH §3.2) + testes
-supabase/                 config.jsonc da CLI; migrations/ e functions/ entram no POC-03/05
+supabase/                 config.jsonc da CLI; migrations/ (POC-03), tests/database/ (pgTAP); functions/ no POC-05
 docs/                     PRD, arquitetura, backlog, relatório da PoC, ADRs
-.github/workflows/ci.yml  CI mínimo (sem segredos, sem deploy)
+.github/workflows/ci.yml  CI: jobs `check` e `db` (sem segredos, sem deploy)
 ```
 
 A estrutura-alvo do produto está em ARCHITECTURE §4 e só é criada no BE-01, depois do G0.
