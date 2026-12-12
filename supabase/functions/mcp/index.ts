@@ -13,6 +13,11 @@
  *
  * Deploy: `verify_jwt = false` (a verificação é a camada 3; a descoberta precisa passar sem token).
  */
+import {
+  RESOURCE_MIME_TYPE,
+  registerAppResource,
+  registerAppTool,
+} from "@modelcontextprotocol/ext-apps/server";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { pipeline } from "@supabase/middleware";
 import { withOAuthProtectedResource, withSupabase } from "@supabase/server";
@@ -29,6 +34,7 @@ import {
   type ToolError,
 } from "../../../packages/poc-contracts/src/index.ts";
 import type { Database } from "../_shared/database.types.ts";
+import { WIDGET_HTML } from "./widget.generated.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 if (!SUPABASE_URL) throw new Error("SUPABASE_URL ausente no ambiente da função");
@@ -39,6 +45,9 @@ const ISSUER = `${SUPABASE_URL}/auth/v1`;
 
 /** Origens de navegador aceitas. Chamadas servidor a servidor (ChatGPT) não mandam Origin. */
 const ALLOWED_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
+/** Widget MCP Apps da PoC (POC-08). Versão no URI: mudar o HTML de forma incompatível = novo URI. */
+const WIDGET_URI = "ui://tcf/poc-v1.html";
 
 type Db = SupabaseClient<Database>;
 
@@ -103,10 +112,31 @@ function buildServer(supabase: Db): McpServer {
     },
   );
 
-  server.registerTool(
+  // Recurso de UI: HTML único, sem rede nem credenciais (CSP sem domínios externos).
+  registerAppResource(
+    server,
+    "Avaliações de teste (PoC)",
+    WIDGET_URI,
+    { description: "Tabela das avaliações sintéticas de teste com botão de atualizar." },
+    () => ({
+      contents: [
+        {
+          uri: WIDGET_URI,
+          mimeType: RESOURCE_MIME_TYPE,
+          text: WIDGET_HTML,
+          _meta: { ui: { csp: { connectDomains: [], resourceDomains: [] }, prefersBorder: true } },
+        },
+      ],
+    }),
+  );
+
+  // Ferramenta de consulta com UI (ARCHITECTURE §3.2): o texto continua sendo o fallback.
+  registerAppTool(
+    server,
     TOOL_NAMES.getTestAssessments,
     {
       title: "Listar avaliações de teste (PoC)",
+      _meta: { ui: { resourceUri: WIDGET_URI } },
       description:
         "PoC técnica: lista as avaliações sintéticas de teste do próprio usuário, das mais recentes para as mais antigas.",
       inputSchema: GetTestAssessmentsInput,

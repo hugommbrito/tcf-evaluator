@@ -37,6 +37,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm check:deno
+      - name: Widget gerado em dia com o código-fonte (POC-08)
+        run: pnpm --filter @tcf/poc-widget build && git diff --exit-code supabase/functions/mcp/widget.generated.ts
 
   # Migrations + pgTAP (POC-03) num Postgres local efêmero. Só banco: sem Auth, REST ou funções.
   db:

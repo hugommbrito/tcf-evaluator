@@ -6,7 +6,13 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/*.md", "!supabase/config.jsonc", "!pnpm-lock.yaml"]
+    "includes": [
+      "**",
+      "!**/*.md",
+      "!**/*.generated.ts",
+      "!supabase/config.jsonc",
+      "!pnpm-lock.yaml"
+    ]
   },
   "formatter": {
     "enabled": true,

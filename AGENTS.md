@@ -48,6 +48,7 @@ Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fix
 | `corepack pnpm poc:restore-test <dir>` | Restaura um backup no banco **local** e confere contagens, schema, RLS e hook ([runbook](docs/runbooks/poc-backup-restore.md)) |
 | `corepack pnpm poc:mcp-smoke` | Teste do servidor MCP remoto com o cliente oficial: auth, C-1, tools/list nos dois protocolos, idempotência, isolamento A/B |
 | `… supabase functions deploy mcp --remote --no-verify-jwt` | Deploy da Edge Function MCP. Mudança remota: **autorização do proprietário** |
+| `corepack pnpm --filter @tcf/poc-widget build` | Gera o widget embutido na Edge Function; rode antes do deploy da função |
 | `corepack pnpm poc:deploy-web` | Build + checagem de segredos no bundle + deploy de produção na Vercel. Publica site: **autorização do proprietário** |
 
 ## Estrutura
@@ -55,6 +56,7 @@ Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fix
 ```text
 packages/poc-contracts/   Schemas Zod das ferramentas de teste da PoC (ARCH §3.2) + testes
 apps/poc-web/             Tela de consentimento OAuth (POC-04) e portal mínimo (POC-12); Vite, deploy na Vercel
+apps/poc-widget/          Widget MCP Apps (POC-08); o build gera supabase/functions/mcp/widget.generated.ts (commitado; o CI confere)
 scripts/poc/              Scripts da PoC (Node 24 roda .ts direto); lêem .env.local e não imprimem segredos
 supabase/                 config.jsonc da CLI; migrations/, tests/database/ (pgTAP), functions/mcp (servidor MCP, POC-05)
 docs/                     PRD, arquitetura, backlog, relatório da PoC, ADRs

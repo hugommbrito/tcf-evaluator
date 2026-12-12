@@ -13,6 +13,7 @@ import { oauthAccessToken, passwordSession } from "./oauth-client.ts";
 loadEnv();
 const r = reporter();
 const MCP_URL = `${env("SUPABASE_URL")}/functions/v1/mcp`;
+const WIDGET_URI = "ui://tcf/poc-v1.html";
 
 type Mode = "legacy" | "auto";
 
@@ -80,6 +81,38 @@ for (const mode of ["legacy", "auto"] as const) {
       "inputSchema fechado (sem propriedades extras) e com outputSchema",
       save?.inputSchema["additionalProperties"] === false && Boolean(save.outputSchema),
     );
+
+    // POC-08: widget MCP Apps ligado à ferramenta de consulta.
+    const ui = (get?._meta as { ui?: { resourceUri?: string } } | undefined)?.ui;
+    r.check(
+      "UI: get_test_assessments aponta para o widget",
+      ui?.resourceUri === WIDGET_URI,
+      ui?.resourceUri,
+    );
+    const { resources } = await client.listResources();
+    r.check(
+      "UI: recurso do widget aparece em resources/list",
+      resources.some((res) => res.uri === WIDGET_URI),
+    );
+    const read = await client.readResource({ uri: WIDGET_URI });
+    const widget = read.contents[0] as
+      | { mimeType?: string; text?: string; _meta?: { ui?: { csp?: Record<string, unknown[]> } } }
+      | undefined;
+    r.check(
+      "UI: recurso é text/html;profile=mcp-app com o widget",
+      widget?.mimeType === "text/html;profile=mcp-app" &&
+        Boolean(widget.text?.includes("tcf-poc-widget")),
+      `${widget?.mimeType}, ${((widget?.text?.length ?? 0) / 1024).toFixed(0)} KiB`,
+    );
+    const csp = widget?._meta?.ui?.csp;
+    r.check(
+      "UI: CSP sem domínios externos (widget sem rede)",
+      Boolean(csp) && Object.values(csp ?? {}).every((domains) => domains.length === 0),
+    );
+    r.check(
+      "UI: widget sem credenciais nem URL do projeto",
+      !/sb_(secret|publishable)_|eyJhbGciOi|\.supabase\.co/.test(widget?.text ?? ""),
+    );
   }
   await client.close();
 }
@@ -138,6 +171,12 @@ r.check("user_id enviado pelo cliente é rejeitado", forgedRejected);
 
 const listA = await clientA.callTool({ name: "get_test_assessments", arguments: { limit: 50 } });
 const itemsA = (listA.structuredContent as { items?: { id: string }[] } | undefined)?.items ?? [];
+r.check(
+  "fallback textual: get_test_assessments também devolve texto",
+  (listA.content as { type: string; text?: string }[]).some(
+    (c) => c.type === "text" && Boolean(c.text),
+  ),
+);
 r.check(
   "A lista e encontra o próprio registro",
   itemsA.some((i) => i.id === saved?.id),
