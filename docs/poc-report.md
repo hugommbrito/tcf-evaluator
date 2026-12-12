@@ -33,7 +33,7 @@
 | POC-11 | TODO | Depende de POC-07/10. Expectativa documentada: confirmação de escrita a cada conversa nova (C-5). |
 | POC-12 | TODO | Depende de POC-05/08. |
 | POC-13 | BLOCKED | O prompt do GPT original foi publicado em `docs/tcf-ee-corrector-instructions.md` por decisão do proprietário (12/12/2026). Localizados na máquina do proprietário: o prompt do GPT original (4 KB) e os seis documentos oficiais da PRD §5.1 (manual do candidato FEI, páginas "TCF Canada" e "Évaluation des épreuves du TCF", exemplo de EE, CECR volume complementar, página IRCC de equivalência). Não localizados: o `SKILL.md` revisado e `references/assessment-methodology.md` do pacote `tcf-ee-corrector-1.0.0-review.zip` (SHA-256 `552f17a0…`). |
-| POC-14 | TODO | Quotas e estratégia de backup levantadas no POC-02 (§2.3). Falta medir uso real e testar restore (depende de POC-03). |
+| POC-14 | DONE | **Custo:** US$ 0 — Supabase Free (plano confirmado pelo proprietário; o token da Management API tem escopo restrito ao projeto e não lê a organização), Vercel Hobby, subdomínios gratuitos (`*.supabase.co`, `*.vercel.app`), sem domínio próprio. **Uso medido em 12/12/2026:** banco 12 MB de 500 MB (quase tudo estrutura do Supabase; `poc_assessments` 56 kB com 11 linhas), 2 usuários, 16 clientes OAuth de teste, 202 requisições de API no dia, bundle da função 2,5 MB. **Login:** Google (gratuito, cliente do proprietário); e-mail embutido inviável (2/h, só para o time). **Região:** `ca-central-1`. **Backup:** `scripts/poc/backup.sh` (roles, schema e dados com `auth.users`, AES-256-GCM, `SHA256SUMS`, contagens de referência) em 17 s. **Restore:** `scripts/poc/restore-test.sh` num banco local isolado em 50 s: contagens e assinaturas idênticas, RLS e hook funcionando; schema igual salvo privilégios padrão (N-21). Runbook: [docs/runbooks/poc-backup-restore.md](runbooks/poc-backup-restore.md). |
 | POC-15 | TODO | Ao final do E0. |
 
 ## Matriz T0
@@ -51,7 +51,7 @@
 | T0-09 | — | — | POC-11 |
 | T0-10 | — | — | POC-12 |
 | T0-11 | — | — | POC-13 |
-| T0-12 | — | Quotas e backup documentados (§2.3); US$ 0 | POC-14: medir uso e testar restore |
+| T0-12 | PASS | Nenhum recurso pago habilitado; uso medido muito abaixo das cotas; backup criptografado e restauração testados; restrições documentadas (POC-02 §2.3, POC-14, runbook) | Agendamento automático, destino externo e restore em projeto hospedado ficam para o BE-09 |
 
 ## POC-02 — Pesquisa documental (12/12/2026)
 
@@ -155,6 +155,7 @@ Candidatas a ADR ou a ajuste nos documentos. Nenhuma muda requisito; todas aguar
 - **N-09 — Contratos compartilhados Node/Deno.** Resolvida no POC-05: o deploy com bundling via Docker incluiu `packages/poc-contracts` (fora de `supabase/functions/`) no pacote da função (2,5 MB). `packages/poc-contracts` roda nos dois: `deno check` e execução via `deno eval` a partir do repositório funcionam (payload válido aceito, `user_id` forjado rejeitado). Importar código de fora de `supabase/functions/` só tem respaldo no deploy via API (`--use-api`, changelog de 2025); o `serve` local não está documentado. Testar no POC-05; alternativa: copiar para `supabase/functions/_shared/`.
 - **N-10 — Documentos de planejamento restaurados.** Um `biome check --write` rodado no POC-01, antes de o Markdown ser excluído do Biome, reformatou tabelas e um bloco JSON de `PRD.md`, `ARCHITECTURE.md` e `BACKLOG.md`. Os três foram restaurados byte a byte do pacote original `tcf-canada-planning-v1.0.0.zip` (SHA-256 `83313495d1378220123bfa9145b599625c89dbdf314fdce83cdfe9e4b39fc164`). Desde então o Biome ignora `**/*.md`; as únicas mudanças nos documentos são as da revisão 1.1 (N-11).
 - **N-11 — Repositório público (ADR-11).** Decisão do proprietário em 12/12/2026 de manter o repositório GitHub público. Revisão 1.1 dos documentos: PRD §2 (decisão) e §10 (licença do código como decisão aberta); ARCHITECTURE ADR-11, §3.1 (evidências redigidas), §4 (o que entra e o que fica fora do Git, controles de CI), §10 (baseline fora do repositório), §11.3 (backup fora dos logs públicos de Actions), §13 (risco de exposição); BACKLOG POC-01, modelo do relatório, COR-01, BET-03, DoD, prompt §14 e decisão aberta de licença em §15. No repositório: seção em `AGENTS.md`, aviso no `README.md`, `*.har` no `.gitignore`.
+- **N-21 — Privilégios padrão do schema `public` no projeto hospedado.** O teste de restauração comparou o schema do backup com o gerado pelas migrations: no projeto remoto (criado em 12/12/2026), os privilégios padrão dão `ALL` em tabelas, funções e sequências novas do `public` para `anon` e `authenticated`; no local (`auto_expose_new_tables: false`), não há DML, mas sobram `TRUNCATE`, `REFERENCES`, `TRIGGER` e `MAINTAIN`. A mudança de "não expor tabelas novas" anunciada pela Supabase não aparece nos privilégios padrão deste projeto. As migrations da PoC revogam tudo explicitamente, e um teste-guarda (`security_guards.test.sql`, local e remoto) falha se qualquer tabela ou função do `public` der privilégio ao `anon`, se faltar RLS ou se `authenticated` tiver `TRUNCATE`/`UPDATE`/`DELETE`. Avaliar no BE-04 revogar os privilégios padrão na própria migration inicial.
 - **N-20 — Alcance do token OAuth.** O access token emitido para um cliente OAuth (o ChatGPT, por exemplo) é um JWT comum de usuário: além do servidor MCP, ele funciona direto na API REST do Supabase com a chave publicável. Só alcança os dados do próprio titular (RLS), mas o alcance é maior que o necessário, e o Supabase não tem escopos customizados (C-7). Avaliar no BE-04: políticas que distingam tokens com `client_id`, ou acesso a dados só por RPC.
 - **N-18 — `pnpm dlx` executa scripts de instalação.** Diferente do workspace (`allowBuilds`), o `dlx` rodou o postinstall do MCP Inspector (`scripts/install-clients.mjs`) antes de qualquer revisão. Lido depois: instala dependências dos clientes só num checkout do repositório do Inspector e não faz nada como pacote. Regra: ler o postinstall antes de usar um pacote novo via `dlx`.
 - **N-19 — Edge Function: dependências transitivas não travadas.** As versões diretas estão fixadas no `deno.json`, mas sem `deno.lock` as transitivas (ex.: `jose`) seguem os intervalos dos pacotes. Aceitável na PoC; travar no BE-01. A mudança de config de Auth (hook) levou alguns segundos para aparecer no GET da Management API.
@@ -171,7 +172,7 @@ Pendente (POC-11). Expectativa pela documentação: confirmação por tool e por
 
 ## Custos / quota e backup
 
-Nenhum serviço provisionado. Custo atual: US$ 0. Quotas do Supabase Free em §2.3: cota excedida gera restrição, não cobrança. O Free não tem backup automático; a estratégia via `db dump` será testada no POC-14.
+Nenhum serviço provisionado. Custo atual: US$ 0. Quotas do Supabase Free em §2.3: cota excedida gera restrição, não cobrança. O Free não tem backup automático; a estratégia via `db dump` criptografado foi testada no POC-14 (runbook em `docs/runbooks/poc-backup-restore.md`).
 
 ## Matriz de referências e direitos
 
@@ -184,6 +185,7 @@ Pendente (POC-13). Bloqueado pela localização do ZIP da baseline.
 - **Alto:** servidor OAuth 2.1 do Supabase em beta.
 - Exposição pelo repositório público (ADR-11): mitigada por `.gitignore`, secret scanning, push protection, revisão do diff antes do push e evidências redigidas.
 - Pausa do projeto Free após 7 dias sem atividade derruba o conector até retomada manual.
+- Privilégios padrão do `public` expõem objetos novos no projeto hospedado se uma migration esquecer de revogar (N-21); mitigado por teste-guarda.
 - Licença do código não definida (BACKLOG §15).
 - Peças revisadas da baseline do Corrector não localizadas (`SKILL.md` revisado e metodologia).
 

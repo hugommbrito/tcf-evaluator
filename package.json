@@ -22,7 +22,9 @@
     "poc:users": "node scripts/poc/create-test-users.ts",
     "poc:oauth-flow": "node scripts/poc/oauth-flow.ts",
     "poc:mcp-smoke": "node scripts/poc/mcp-smoke.ts",
-    "poc:isolation": "node scripts/poc/isolation-idempotency.ts"
+    "poc:isolation": "node scripts/poc/isolation-idempotency.ts",
+    "poc:backup": "bash scripts/poc/backup.sh",
+    "poc:restore-test": "bash scripts/poc/restore-test.sh"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

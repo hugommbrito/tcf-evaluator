@@ -5,8 +5,7 @@
  * Uso: node scripts/poc/create-test-users.ts
  * Requer em .env.local: SUPABASE_URL, SUPABASE_SECRET_KEY. Opcional: POC_TESTER_EMAILS.
  */
-import { appendFileSync } from "node:fs";
-import { env, loadEnv, ROOT, randomToken } from "./lib.ts";
+import { appendEnvLines, env, loadEnv, randomToken } from "./lib.ts";
 
 loadEnv();
 const base = `${env("SUPABASE_URL")}/auth/v1/admin/users`;
@@ -36,13 +35,7 @@ for (const user of USERS) {
     body: JSON.stringify({ email: user.email, password, email_confirm: true }),
   });
   if (!res.ok) throw new Error(`Criar ${user.label}: HTTP ${res.status} ${await res.text()}`);
-  appendFileSync(
-    `${ROOT}.env.local`,
-    `POC_USER_${user.label}_EMAIL=${user.email}\n${user.passwordVar}=${password}\n`,
-    {
-      mode: 0o600,
-    },
-  );
+  appendEnvLines([`POC_USER_${user.label}_EMAIL=${user.email}`, `${user.passwordVar}=${password}`]);
   console.log(`${user.label}: criado (${user.email}); senha gravada em .env.local`);
 }
 

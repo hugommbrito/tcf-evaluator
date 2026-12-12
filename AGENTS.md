@@ -44,6 +44,8 @@ Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fix
 | `corepack pnpm poc:configure-auth [--apply]` | Mostra (ou aplica) a config de Auth/OAuth via Management API. Mudança remota: **autorização do proprietário** |
 | `corepack pnpm poc:oauth-flow` | Teste de ponta a ponta do OAuth 2.1 (T0-02) sem navegador |
 | `corepack pnpm poc:isolation` | POC-06: concorrência, resposta perdida e isolamento A/B por MCP, RPC e REST (T0-04/T0-05) |
+| `corepack pnpm poc:backup` | Backup criptografado do projeto de teste em `private/backups/` (só leitura no remoto) |
+| `corepack pnpm poc:restore-test <dir>` | Restaura um backup no banco **local** e confere contagens, schema, RLS e hook ([runbook](docs/runbooks/poc-backup-restore.md)) |
 | `corepack pnpm poc:mcp-smoke` | Teste do servidor MCP remoto com o cliente oficial: auth, C-1, tools/list nos dois protocolos, idempotência, isolamento A/B |
 | `… supabase functions deploy mcp --remote --no-verify-jwt` | Deploy da Edge Function MCP. Mudança remota: **autorização do proprietário** |
 | `corepack pnpm poc:deploy-web` | Build + checagem de segredos no bundle + deploy de produção na Vercel. Publica site: **autorização do proprietário** |
