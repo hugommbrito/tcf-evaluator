@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Documento | PRD |
-| Revisão | 1.1 — 12/12/2026 (repositório de código público) |
+| Revisão | 1.2 — 12/12/2026 (repositório público; hospedagem web da PoC na Vercel) |
 | Produto | TCF Canada Writing Coach |
 | Identificador | `tcf-canada-writing-coach` |
 | Release alvo | `1.0.0` |
@@ -46,7 +46,7 @@ A experiência principal é conversar com o ChatGPT, receber a avaliação em se
 | Amigos primeiro, público depois | Distribuição beta validada em uma segunda conta pessoal; submissão posterior separada |
 | Atualização automática desejável | Backend compatível com clientes antigos; versão explícita e instruções de atualização do ZIP |
 | Sempre gratuito | Sem monetização nem dependência obrigatória de serviços pagos; quotas e modo degradado |
-| Serviços externos gratuitos | Supabase Free e Cloudflare Pages Free como escolhas iniciais; não habilitar cobrança sem aprovação |
+| Serviços externos gratuitos | Supabase Free e Vercel Hobby (ADR-12; antes Cloudflare Pages Free) como escolhas iniciais; não habilitar cobrança sem aprovação |
 | Persistência essencial | Operações atômicas, idempotência, exportação de contingência e backup/restore; reconhecer risco residual |
 | Dados privados + estatísticas anônimas | Consentimentos independentes, RLS, agregação com limiar, acesso administrativo mínimo |
 | Autenticação adicional permitida | OAuth 2.1 e conta própria no Supabase Auth |

@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Revisão | 1.1 — 12/12/2026 (ADR-11: repositório de código público) |
+| Revisão | 1.2 — 12/12/2026 (ADR-11: repositório público; ADR-12: hospedagem web da PoC na Vercel) |
 | Release alvo | 1.0.0 |
 | Estado | Proposta aprovada conceitualmente; integração e operação a validar |
 | Referências internas | [PRD](PRD.md) · [Backlog](BACKLOG.md) |
@@ -16,7 +16,7 @@
 | ADR-01 | ChatGPT é o motor de avaliação; nenhum LLM chamado pelo backend | Sem custo próprio de inferência; qualidade varia por modelo, contexto e acesso a Skills. Persistir versão metodológica e modelo quando conhecido, não confiar na IA como autoridade oficial. |
 | ADR-02 | Duas Agent Skills + servidor MCP remoto | Instruções especializadas, armazenamento e consultas em chat, reutilização do Corrector existente. MCP não garante execução de escrita sem confirmação. |
 | ADR-03 | Supabase Free: Auth, Postgres, Edge Functions | Banco relacional, RLS e operação simples. Quotas, pausas, disponibilidade e backup exigem contingência. |
-| ADR-04 | TypeScript, React, MCP Apps, Cloudflare Pages | Componentes reutilizáveis entre widget e portal; evitar servidor REST separado, NestJS, Redis ou Docker em produção. Supabase CLI pode usar Docker localmente. |
+| ADR-04 | TypeScript, React, MCP Apps, Cloudflare Pages (hospedagem revista no ADR-12) | Componentes reutilizáveis entre widget e portal; evitar servidor REST separado, NestJS, Redis ou Docker em produção. Supabase CLI pode usar Docker localmente. |
 | ADR-05 | OAuth 2.1 + RLS, principal derivado do token | Não confiar em ID recebido do modelo. Conta adicional aceitável. Validar fluxo real de clientes OAuth na PoC. |
 | ADR-06 | Eventual falha de persistência visível; gravações atômicas e idempotentes | Não prometer perda zero. Exportação JSON recuperável; sem duplicação em retries. |
 | ADR-07 | Produções e versões separadas de avaliações | Preservar revisão e reavaliação; método e scores historicamente auditáveis. |
@@ -24,6 +24,7 @@
 | ADR-09 | Estatísticas administrativas somente agregadas com opt-in | Menor risco de reidentificação; dono técnico da infraestrutura ainda possui privilégios, não há E2EE. |
 | ADR-10 | Gates e fases: PoC antes de schema definitivo | Eliminar maior risco: compatibilidade do host, autenticação, escrita e UI. Não tratar criação de plugin como prova de funcionamento. |
 | ADR-11 | Repositório GitHub público (decisão do proprietário, 12/12/2026) | Transparência e GitHub Actions sem limite de minutos. Em troca, histórico, issues, PRs, logs e artefatos de CI são públicos e permanentes: apagar depois não desfaz a exposição. A segurança não pode depender de sigilo do código; baseline privada, PDFs oficiais, dados, segredos e evidências não redigidas ficam fora do Git (§4). |
+| ADR-12 | Hospedagem web da PoC na Vercel Hobby (decisão do proprietário, 12/12/2026) | Substitui o Cloudflare Pages para a tela de consentimento OAuth e o portal mínimo da PoC: a CLI já estava instalada e autenticada, o que dispensou configuração manual. Hobby verificado em 12/12/2026: 100 GB de transferência, 1 milhão de requisições CDN e 1 milhão de invocações por mês; ao exceder, a conta é pausada, sem cobrança e sem compra de uso extra. Os termos de uso (eventual restrição a uso não comercial) não foram lidos e devem ser confirmados antes do beta. A hospedagem do portal do produto é decidida no TRK-08, com uso medido. |
 
 ## 2. Diagrama de contexto
 

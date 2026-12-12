@@ -40,3 +40,6 @@ pnpm-debug.log*
 Thumbs.db
 .idea/
 *.swp
+
+# Vercel CLI (vínculo local do projeto)
+.vercel/

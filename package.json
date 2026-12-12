@@ -16,7 +16,11 @@
     "test:watch": "vitest",
     "check:deno": "deno check --no-lock packages/poc-contracts/src/index.ts",
     "test:db": "supabase test db",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:deno"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:deno",
+    "poc:deploy-web": "bash scripts/poc/deploy-web.sh",
+    "poc:configure-auth": "node scripts/poc/configure-auth.ts",
+    "poc:users": "node scripts/poc/create-test-users.ts",
+    "poc:oauth-flow": "node scripts/poc/oauth-flow.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

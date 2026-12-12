@@ -40,11 +40,17 @@ Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fix
 | `corepack pnpm check:deno` | `deno check` dos contratos compartilhados com as Edge Functions |
 | `corepack pnpm exec supabase …` | Supabase CLI fixada no projeto (local: exige Docker em execução) |
 | `corepack pnpm exec deno …` | Deno fixado no projeto (alias `deno-cli` em devDependencies) |
+| `corepack pnpm poc:users` | Cria os usuários sintéticos A/B (e testadores de `POC_TESTER_EMAILS`) no projeto de teste |
+| `corepack pnpm poc:configure-auth [--apply]` | Mostra (ou aplica) a config de Auth/OAuth via Management API. Mudança remota: **autorização do proprietário** |
+| `corepack pnpm poc:oauth-flow` | Teste de ponta a ponta do OAuth 2.1 (T0-02) sem navegador |
+| `corepack pnpm poc:deploy-web` | Build + checagem de segredos no bundle + deploy de produção na Vercel. Publica site: **autorização do proprietário** |
 
 ## Estrutura
 
 ```text
 packages/poc-contracts/   Schemas Zod das ferramentas de teste da PoC (ARCH §3.2) + testes
+apps/poc-web/             Tela de consentimento OAuth (POC-04) e portal mínimo (POC-12); Vite, deploy na Vercel
+scripts/poc/              Scripts da PoC (Node 24 roda .ts direto); lêem .env.local e não imprimem segredos
 supabase/                 config.jsonc da CLI; migrations/ (POC-03), tests/database/ (pgTAP); functions/ no POC-05
 docs/                     PRD, arquitetura, backlog, relatório da PoC, ADRs
 .github/workflows/ci.yml  CI: jobs `check` e `db` (sem segredos, sem deploy)
