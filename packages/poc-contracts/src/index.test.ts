@@ -3,9 +3,12 @@ import { z } from "zod";
 import {
   ERROR_CODES,
   GetTestAssessmentsInput,
+  POC_IMPORT_MAX_RECORDS,
+  PocImportFile,
   SaveTestAssessmentInput,
   SaveTestAssessmentOutput,
   ToolError,
+  toPocImportFile,
 } from "./index.ts";
 
 // UUIDs sintéticos — nenhum dado real (NFR-04).
@@ -123,5 +126,60 @@ describe("erros e JSON Schema", () => {
       additionalProperties: false,
       required: ["request_id", "task", "score"],
     });
+  });
+});
+
+describe("importação manual (POC-12)", () => {
+  const record = { request_id: REQUEST_ID, task: 2, score: 13 };
+
+  it("aceita arquivo versionado com registros válidos", () => {
+    expect(
+      PocImportFile.safeParse({ schema_version: "poc-import-0.1", records: [record] }).success,
+    ).toBe(true);
+  });
+
+  it.each([
+    ["versão desconhecida", { schema_version: "poc-import-9", records: [record] }],
+    ["sem registros", { schema_version: "poc-import-0.1", records: [] }],
+    [
+      "campo extra no topo (owner)",
+      { schema_version: "poc-import-0.1", records: [record], owner: ROW_ID },
+    ],
+    [
+      "registro com user_id",
+      { schema_version: "poc-import-0.1", records: [{ ...record, user_id: ROW_ID }] },
+    ],
+    [
+      "registro com source",
+      { schema_version: "poc-import-0.1", records: [{ ...record, source: "mcp" }] },
+    ],
+    [
+      "registro com created_at",
+      {
+        schema_version: "poc-import-0.1",
+        records: [{ ...record, created_at: "2000-01-01T00:00:00Z" }],
+      },
+    ],
+    [
+      "nota fora do limite",
+      { schema_version: "poc-import-0.1", records: [{ ...record, score: 21 }] },
+    ],
+  ])("rejeita %s", (_label, file) => {
+    expect(PocImportFile.safeParse(file).success).toBe(false);
+  });
+
+  it("rejeita mais de 50 registros", () => {
+    const records = Array.from({ length: POC_IMPORT_MAX_RECORDS + 1 }, (_, i) => ({
+      ...record,
+      request_id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+    }));
+    expect(PocImportFile.safeParse({ schema_version: "poc-import-0.1", records }).success).toBe(
+      false,
+    );
+  });
+
+  it("exportação gera arquivo que a importação aceita (ida e volta)", () => {
+    const exported = toPocImportFile([{ ...record }]);
+    expect(PocImportFile.parse(exported)).toEqual(exported);
   });
 });

@@ -96,3 +96,47 @@ footer {
   opacity: 0.75;
   text-align: center;
 }
+
+h2 {
+  font-size: 1.1rem;
+  margin: 1.5rem 0 0.5rem;
+}
+
+main:has(table) {
+  width: min(44rem, 100% - 2rem);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.4rem 0.3rem;
+  border-bottom: 1px solid #8884;
+}
+
+textarea {
+  font:
+    0.85rem ui-monospace,
+    monospace;
+  padding: 0.5rem;
+  border-radius: 0.4rem;
+  border: 1px solid #8888;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.status {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}

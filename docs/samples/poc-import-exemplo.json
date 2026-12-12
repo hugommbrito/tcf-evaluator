@@ -1,0 +1,20 @@
+{
+  "schema_version": "poc-import-0.1",
+  "records": [
+    {
+      "request_id": "6f1d2c3a-4b5e-4c7d-8e9f-0a1b2c3d4e01",
+      "task": 1,
+      "score": 10
+    },
+    {
+      "request_id": "6f1d2c3a-4b5e-4c7d-8e9f-0a1b2c3d4e02",
+      "task": 2,
+      "score": 12
+    },
+    {
+      "request_id": "6f1d2c3a-4b5e-4c7d-8e9f-0a1b2c3d4e03",
+      "task": 3,
+      "score": 14
+    }
+  ]
+}

@@ -87,3 +87,26 @@ export const ToolError = z.strictObject({
   retryable: z.boolean(),
 });
 export type ToolError = z.infer<typeof ToolError>;
+
+// ---------------------------------------------------------------------------------------------
+// Importação/exportação manual pelo portal (POC-12, T0-10). Arquivo versionado com os mesmos
+// registros estritos de save_test_assessment: nada de titular, id, data ou origem vindos do
+// arquivo (ARCHITECTURE §6.2). A origem `manual_import` é marcada pelo banco.
+
+export const POC_IMPORT_VERSION = "poc-import-0.1";
+export const POC_IMPORT_MAX_RECORDS = 50;
+export const POC_IMPORT_MAX_BYTES = 100_000;
+
+export const PocImportFile = z.strictObject({
+  schema_version: z.literal(POC_IMPORT_VERSION),
+  records: z.array(SaveTestAssessmentInput).min(1).max(POC_IMPORT_MAX_RECORDS),
+});
+export type PocImportFile = z.infer<typeof PocImportFile>;
+
+/** Gera o arquivo de exportação no mesmo formato da importação (ida e volta idempotente). */
+export function toPocImportFile(rows: readonly SaveTestAssessmentInput[]): PocImportFile {
+  return {
+    schema_version: POC_IMPORT_VERSION,
+    records: rows.map(({ request_id, task, score }) => ({ request_id, task, score })),
+  };
+}

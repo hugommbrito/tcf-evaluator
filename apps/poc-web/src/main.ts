@@ -1,5 +1,6 @@
 /**
- * PoC E0 — tela de consentimento do servidor OAuth 2.1 do Supabase (POC-04).
+ * PoC E0 — tela de consentimento do servidor OAuth 2.1 do Supabase (POC-04) e roteamento do
+ * portal mínimo (POC-12, ver portal.ts).
  *
  * Fluxo: o cliente OAuth (ChatGPT, MCP Inspector, script de teste) manda o usuário para
  * `/oauth/consent?authorization_id=…`. A página exige login, mostra quem está pedindo acesso
@@ -11,33 +12,11 @@
  *   - O bundle só contém URL do projeto e chave publicável; quem protege os dados é a RLS.
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { el, render, showError } from "./dom.ts";
+import { renderPortal } from "./portal.ts";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-
-const app = document.querySelector<HTMLElement>("#app");
-if (!app) throw new Error("#app ausente");
-const root: HTMLElement = app;
-
-type Child = Node | string;
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  props: Partial<HTMLElementTagNameMap[K]> = {},
-  children: Child[] = [],
-): HTMLElementTagNameMap[K] {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-}
-
-function render(...children: Child[]): void {
-  root.replaceChildren(...children);
-}
-
-function showError(title: string, detail: string): void {
-  render(el("h1", { textContent: title }), el("p", { className: "error", textContent: detail }));
-}
 
 function hostOf(uri: string): string {
   try {
@@ -47,7 +26,12 @@ function hostOf(uri: string): string {
   }
 }
 
-function renderLogin(supabase: SupabaseClient, returnTo: string): void {
+function renderLogin(
+  supabase: SupabaseClient,
+  returnTo: string,
+  title: string,
+  subtitle: string,
+): void {
   const email = el("input", {
     type: "email",
     name: "email",
@@ -92,8 +76,8 @@ function renderLogin(supabase: SupabaseClient, returnTo: string): void {
   });
 
   render(
-    el("h1", { textContent: "Entrar para continuar" }),
-    el("p", { textContent: "Um aplicativo pediu acesso à sua conta da PoC." }),
+    el("h1", { textContent: title }),
+    el("p", { textContent: subtitle }),
     form,
     el("div", { className: "actions" }, [google]),
   );
@@ -164,28 +148,6 @@ async function renderConsent(supabase: SupabaseClient, authorizationId: string):
   );
 }
 
-async function renderHome(supabase: SupabaseClient): Promise<void> {
-  const { data } = await supabase.auth.getSession();
-  const children: Child[] = [
-    el("h1", { textContent: "TCF Writing Coach — PoC" }),
-    el("p", {
-      textContent: "Página técnica da prova de conceito. Não há nada para usar aqui ainda.",
-    }),
-  ];
-  if (data.session) {
-    const logout = el("button", { type: "button", textContent: "Sair" });
-    logout.addEventListener("click", async () => {
-      await supabase.auth.signOut();
-      window.location.reload();
-    });
-    children.push(
-      el("p", { textContent: `Sessão ativa: ${data.session.user.email ?? "sem e-mail"}` }),
-      logout,
-    );
-  }
-  render(...children);
-}
-
 async function main(): Promise<void> {
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
     showError(
@@ -199,7 +161,17 @@ async function main(): Promise<void> {
   });
 
   if (window.location.pathname !== "/oauth/consent") {
-    await renderHome(supabase);
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) {
+      renderLogin(
+        supabase,
+        `${window.location.origin}/`,
+        "Portal da PoC",
+        "Entre para consultar, importar e exportar suas avaliações de teste sem o ChatGPT.",
+      );
+      return;
+    }
+    await renderPortal(supabase, data.session.user.email ?? "conta sem e-mail");
     return;
   }
 
@@ -215,7 +187,12 @@ async function main(): Promise<void> {
 
   const { data } = await supabase.auth.getSession();
   if (!data.session) {
-    renderLogin(supabase, returnTo.toString());
+    renderLogin(
+      supabase,
+      returnTo.toString(),
+      "Entrar para continuar",
+      "Um aplicativo pediu acesso à sua conta da PoC.",
+    );
     return;
   }
   await renderConsent(supabase, authorizationId);

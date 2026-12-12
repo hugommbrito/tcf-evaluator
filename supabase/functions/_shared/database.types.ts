@@ -9,6 +9,7 @@ export type Database = {
           id: string;
           request_id: string;
           score: number;
+          source: string | null;
           task: number;
           user_id: string;
         };
@@ -18,6 +19,7 @@ export type Database = {
           id?: string;
           request_id: string;
           score: number;
+          source?: string | null;
           task: number;
           user_id?: string;
         };
@@ -26,6 +28,7 @@ export type Database = {
           id?: string;
           request_id?: string;
           score?: number;
+          source?: string | null;
           task?: number;
           user_id?: string;
         };
