@@ -16,7 +16,7 @@
     "test:watch": "vitest",
     "check:deno": "deno check --no-lock packages/poc-contracts/src/index.ts && deno check --no-lock --config supabase/functions/mcp/deno.json supabase/functions/mcp/index.ts",
     "test:db": "supabase test db",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:deno",
+    "check": "pnpm build:widget && pnpm lint && pnpm typecheck && pnpm test && pnpm check:deno",
     "poc:deploy-web": "bash scripts/poc/deploy-web.sh",
     "poc:configure-auth": "node scripts/poc/configure-auth.ts",
     "poc:users": "node scripts/poc/create-test-users.ts",
@@ -28,7 +28,8 @@
     "poc:plugin-build": "node scripts/poc/build-test-plugin.ts",
     "poc:plugin-schemas": "DENO_NO_PACKAGE_JSON=1 deno run --no-config --no-lock --allow-read=private --allow-net=agent-plugins.org,registry.npmjs.org scripts/poc/validate-plugin-schemas.deno.ts",
     "poc:plugin-install": "bash scripts/poc/install-test-plugin.sh",
-    "poc:portal": "node scripts/poc/portal-import.ts"
+    "poc:portal": "node scripts/poc/portal-import.ts",
+    "build:widget": "pnpm --filter @tcf/poc-widget build"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
