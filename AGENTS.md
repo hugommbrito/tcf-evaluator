@@ -49,6 +49,9 @@ Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fix
 | `corepack pnpm poc:mcp-smoke` | Teste do servidor MCP remoto com o cliente oficial: auth, C-1, tools/list nos dois protocolos, idempotência, isolamento A/B |
 | `… supabase functions deploy mcp --remote --no-verify-jwt` | Deploy da Edge Function MCP. Mudança remota: **autorização do proprietário** |
 | `corepack pnpm --filter @tcf/poc-widget build` | Gera o widget embutido na Edge Function; rode antes do deploy da função |
+| `corepack pnpm poc:plugin-build` | Monta e valida o pacote de teste (regras de submissão da OpenAI) e gera o ZIP em `private/plugins/` |
+| `corepack pnpm poc:plugin-schemas` | Valida `plugin.json`/`mcp.json` contra os schemas do Agent Plugins (falha esperada no `mcp.json`, N-22) |
+| `corepack pnpm poc:plugin-install [--uninstall]` | Instala/remove o pacote no marketplace pessoal do ChatGPT desktop (`~/.codex/plugins`, `~/.agents/plugins`) |
 | `corepack pnpm poc:deploy-web` | Build + checagem de segredos no bundle + deploy de produção na Vercel. Publica site: **autorização do proprietário** |
 
 ## Estrutura
@@ -57,6 +60,7 @@ Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fix
 packages/poc-contracts/   Schemas Zod das ferramentas de teste da PoC (ARCH §3.2) + testes
 apps/poc-web/             Tela de consentimento OAuth (POC-04) e portal mínimo (POC-12); Vite, deploy na Vercel
 apps/poc-widget/          Widget MCP Apps (POC-08); o build gera supabase/functions/mcp/widget.generated.ts (commitado; o CI confere)
+plugins/tcf-poc-test/     Pacote de TESTE do plugin (POC-09), com {{MCP_URL}} preenchido no build em private/plugins/
 scripts/poc/              Scripts da PoC (Node 24 roda .ts direto); lêem .env.local e não imprimem segredos
 supabase/                 config.jsonc da CLI; migrations/, tests/database/ (pgTAP), functions/mcp (servidor MCP, POC-05)
 docs/                     PRD, arquitetura, backlog, relatório da PoC, ADRs

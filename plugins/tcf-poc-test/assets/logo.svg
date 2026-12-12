@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="TCF PoC Test">
+  <rect width="256" height="256" rx="48" fill="#1D4ED8"/>
+  <path d="M64 80h128v24h-52v88h-24v-88H64z" fill="#FFFFFF"/>
+  <circle cx="188" cy="180" r="20" fill="#F59E0B"/>
+</svg>

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tcf-poc-test",
+  "version": "0.1.0",
+  "description": "Pacote de TESTE da PoC técnica do TCF Canada Writing Coach: uma Skill sintética e a conexão com o servidor MCP de teste. Não é o produto, não corrige textos e não produz notas oficiais.",
+  "author": {
+    "name": "TCF Writing Coach (PoC)"
+  },
+  "keywords": ["poc", "teste", "tcf"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "TCF PoC Test",
+        "shortDescription": "Pacote de teste da PoC",
+        "longDescription": "Pacote técnico de teste (E0) para validar, no ChatGPT, uma Skill junto com um servidor MCP remoto com OAuth. Registra e lista avaliações SINTÉTICAS de teste (tarefa 1 a 3, nota 0 a 20). Não corrige textos e não produz notas oficiais.",
+        "developerName": "TCF Writing Coach (PoC)",
+        "category": "Education & Research",
+        "capabilities": ["Read", "Write"],
+        "defaultPrompt": [
+          "Registre uma avaliação de teste da PoC: Tâche 2, nota 13.",
+          "Mostre minhas avaliações de teste da PoC."
+        ],
+        "brandColor": "#1D4ED8",
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/logo.svg"
+      }
+    }
+  }
+}
