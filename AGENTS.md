@@ -47,6 +47,7 @@ Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fix
 | `corepack pnpm poc:backup` | Backup criptografado do projeto de teste em `private/backups/` (só leitura no remoto) |
 | `corepack pnpm poc:restore-test <dir>` | Restaura um backup no banco **local** e confere contagens, schema, RLS e hook ([runbook](docs/runbooks/poc-backup-restore.md)) |
 | `corepack pnpm poc:portal` | POC-12: importação/exportação pelo caminho do portal, origem `manual_import` × `mcp` e isolamento (T0-10) |
+| `corepack pnpm poc:faults` | POC-11: falhas simuladas (exige `POC_FAULT_INJECTION=on` na função; desligar depois dos testes) |
 | `corepack pnpm poc:mcp-smoke` | Teste do servidor MCP remoto com o cliente oficial: auth, C-1, tools/list nos dois protocolos, idempotência, isolamento A/B |
 | `… supabase functions deploy mcp --remote --no-verify-jwt` | Deploy da Edge Function MCP. Mudança remota: **autorização do proprietário** |
 | `corepack pnpm --filter @tcf/poc-widget build` | Gera o widget embutido na Edge Function; rode antes do deploy da função |

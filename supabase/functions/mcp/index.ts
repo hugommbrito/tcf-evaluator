@@ -32,6 +32,7 @@ import {
   SaveTestAssessmentOutput,
   TOOL_NAMES,
   type ToolError,
+  toPocImportFile,
 } from "../../../packages/poc-contracts/src/index.ts";
 import type { Database } from "../_shared/database.types.ts";
 import { WIDGET_HTML } from "./widget.generated.ts";
@@ -49,14 +50,35 @@ const ALLOWED_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 /** Widget MCP Apps da PoC (POC-08). Versão no URI: mudar o HTML de forma incompatível = novo URI. */
 const WIDGET_URI = "ui://tcf/poc-v1.html";
 
+/**
+ * POC-11 — falhas simuladas, SÓ para teste (T0-09). Ligadas pelo segredo da função
+ * POC_FAULT_INJECTION=on (desligado por padrão) e acionadas por request_id reservados:
+ *   fa11fa11-…  falha ANTES de gravar (nada é salvo);
+ *   c0ffee00-…  grava e simula a perda da resposta na primeira vez; a retentativa com o mesmo
+ *               request_id recebe already_saved (o registro já existia).
+ * Afetam só as gravações do próprio chamador.
+ */
+const FAULT_INJECTION = Deno.env.get("POC_FAULT_INJECTION") === "on";
+const FAIL_BEFORE_COMMIT = "fa11fa11-";
+const LOSE_RESPONSE_AFTER_COMMIT = "c0ffee00-";
+
 type Db = SupabaseClient<Database>;
 
-function toolError(code: ErrorCode, message: string, retryable: boolean) {
+type SaveInput = { request_id: string; task: number; score: number };
+
+function toolError(code: ErrorCode, message: string, retryable: boolean, recovery?: SaveInput) {
   const error: ToolError = { code, message, retryable };
-  return {
-    isError: true as const,
-    content: [{ type: "text" as const, text: JSON.stringify(error) }],
-  };
+  const content = [{ type: "text" as const, text: JSON.stringify(error) }];
+  if (recovery) {
+    // Registro recuperável (FR-19): importável no portal se o usuário desistir de tentar de novo.
+    content.push({
+      type: "text" as const,
+      text:
+        "NÃO confirmado como salvo. Para não perder o registro, o usuário pode importar este JSON no portal " +
+        `(ou você pode repetir a chamada com o mesmo request_id): ${JSON.stringify(toPocImportFile([recovery]))}`,
+    });
+  }
+  return { isError: true as const, content };
 }
 
 function buildServer(supabase: Db): McpServer {
@@ -81,6 +103,15 @@ function buildServer(supabase: Db): McpServer {
       },
     },
     async ({ request_id, task, score }) => {
+      const input = { request_id, task, score };
+      if (FAULT_INJECTION && request_id.startsWith(FAIL_BEFORE_COMMIT)) {
+        return toolError(
+          "TEMPORARILY_UNAVAILABLE",
+          "Falha simulada antes da gravação (teste POC-11): nada foi salvo.",
+          true,
+          input,
+        );
+      }
       const { data, error } = await supabase
         .rpc("save_test_assessment", { p_request_id: request_id, p_task: task, p_score: score })
         .single();
@@ -97,9 +128,22 @@ function buildServer(supabase: Db): McpServer {
           "TEMPORARILY_UNAVAILABLE",
           "Não foi possível salvar agora. Tente de novo com o mesmo request_id.",
           true,
+          input,
         );
       }
       const saved = SaveTestAssessmentOutput.parse(data);
+      if (
+        FAULT_INJECTION &&
+        request_id.startsWith(LOSE_RESPONSE_AFTER_COMMIT) &&
+        saved.status === "saved"
+      ) {
+        return toolError(
+          "TEMPORARILY_UNAVAILABLE",
+          "Resposta perdida (falha simulada, teste POC-11): não dá para saber se gravou. Repita com o mesmo request_id para confirmar.",
+          true,
+          input,
+        );
+      }
       return {
         content: [
           {

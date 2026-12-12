@@ -29,7 +29,8 @@
     "poc:plugin-schemas": "DENO_NO_PACKAGE_JSON=1 deno run --no-config --no-lock --allow-read=private --allow-net=agent-plugins.org,registry.npmjs.org scripts/poc/validate-plugin-schemas.deno.ts",
     "poc:plugin-install": "bash scripts/poc/install-test-plugin.sh",
     "poc:portal": "node scripts/poc/portal-import.ts",
-    "build:widget": "pnpm --filter @tcf/poc-widget build"
+    "build:widget": "pnpm --filter @tcf/poc-widget build",
+    "poc:faults": "node scripts/poc/fault-injection.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

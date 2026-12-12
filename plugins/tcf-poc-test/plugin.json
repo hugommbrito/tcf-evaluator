@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "tcf-poc-test",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Pacote de TESTE da PoC técnica do TCF Canada Writing Coach: uma Skill sintética e a conexão com o servidor MCP de teste. Não é o produto, não corrige textos e não produz notas oficiais.",
   "author": {
     "name": "TCF Writing Coach (PoC)"
