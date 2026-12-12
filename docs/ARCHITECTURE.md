@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Revisão | 1.0 — 12/12/2026 |
+| Revisão | 1.1 — 12/12/2026 (ADR-11: repositório de código público) |
 | Release alvo | 1.0.0 |
 | Estado | Proposta aprovada conceitualmente; integração e operação a validar |
 | Referências internas | [PRD](PRD.md) · [Backlog](BACKLOG.md) |
@@ -23,6 +23,7 @@
 | ADR-08 | Beta privado com contas independentes e depois publicação | ZIP pessoal/marketplace ou registro individual do MCP conforme capacidade real. Publicação depende de revisão. |
 | ADR-09 | Estatísticas administrativas somente agregadas com opt-in | Menor risco de reidentificação; dono técnico da infraestrutura ainda possui privilégios, não há E2EE. |
 | ADR-10 | Gates e fases: PoC antes de schema definitivo | Eliminar maior risco: compatibilidade do host, autenticação, escrita e UI. Não tratar criação de plugin como prova de funcionamento. |
+| ADR-11 | Repositório GitHub público (decisão do proprietário, 12/12/2026) | Transparência e GitHub Actions sem limite de minutos. Em troca, histórico, issues, PRs, logs e artefatos de CI são públicos e permanentes: apagar depois não desfaz a exposição. A segurança não pode depender de sigilo do código; baseline privada, PDFs oficiais, dados, segredos e evidências não redigidas ficam fora do Git (§4). |
 
 ## 2. Diagrama de contexto
 
@@ -51,7 +52,7 @@ O modelo coordena a avaliação e envia dados estruturados ao MCP; não há cham
 
 ### 3.1 Objetivo e limites
 
-Construir uma fatia vertical descartável ou evolutiva com dois usuários sintéticos A/B, tabela mínima, duas ferramentas de teste, um widget e pacote mínimo. Usar projeto de teste Free, não dados dos amigos. O repositório deve documentar o ambiente usado (data, plano, superfície, versões de SDK, consentimento, URL redigida se necessário) e resultados observáveis. Não construir tabelas de produção, dashboard final ou avaliação oficial nesta etapa.
+Construir uma fatia vertical descartável ou evolutiva com dois usuários sintéticos A/B, tabela mínima, duas ferramentas de teste, um widget e pacote mínimo. Usar projeto de teste Free, não dados dos amigos. O repositório deve documentar o ambiente usado (data, plano, superfície, versões de SDK, consentimento) e resultados observáveis. Como o repositório é público (ADR-11), evidências entram redigidas: contas por pseudônimo, sem e-mails, nomes, project ref, URL do endpoint, IDs reais ou capturas com dados pessoais; a versão completa fica com o proprietário, fora do Git. Não construir tabelas de produção, dashboard final ou avaliação oficial nesta etapa.
 
 ### 3.2 Artefatos mínimos
 
@@ -124,7 +125,10 @@ tcf-canada/
 
 - Usar TypeScript strict, pnpm, Zod para validação em fronteiras, SDK MCP oficial/compatível, React + Recharts, jsPDF ou biblioteca equivalente após teste de fontes/acentos. Supabase CLI e migrations versionadas. Fixar versões de dependências testadas, não pressupor compatibilidade Deno/Node. Usar Vitest e pgTAP, MCP Inspector, testes de UI e integração real.
 - Domínio desacoplado do transporte: casos de uso `saveAssessment`, `listAssessments`, `compareVersions`, `startMockExam`, `exportHistory` etc.; adapters MCP e portal compartilham contratos e regras de autorização. Operações transacionais implementadas como RPC SQL quando apropriado; não simular transação com várias chamadas HTTP independentes.
-- GitHub privado para código/arquivos de trabalho iniciais. Anexos oficiais privados fora de repositório público; diretório privado ignorado por Git quando necessário. Não versionar dados de usuários, exports, dumps, tokens, chaves, `.env`, nem URLs assinadas.
+- Repositório GitHub público (ADR-11). Todo commit, histórico, issue, PR, log e artefato de CI é publicação permanente. Segredo que chegar ao Git é revogado e rotacionado, não apenas apagado.
+- Fora do Git: baseline privada do Corrector, PDFs e anexos oficiais, dados de usuários, exports, dumps, tokens, chaves, `.env`, URLs assinadas, arquivos HAR e evidências não redigidas. Ficam em `private/` (ignorado pelo Git) ou em armazenamento privado do proprietário.
+- No Git entra só conteúdo redistribuível: código, migrations, fixtures sintéticas, documentação e textos de Skill/metodologia aprovados na matriz de direitos (POC-13, COR-01).
+- Controles: secret scanning e push protection do GitHub ativos; CI de pull request sem segredos (`pull_request`, nunca `pull_request_target` executando código do PR); workflows com segredos (deploy, backup) só em `environments` protegidos com aprovação; nenhum dado, dump ou segredo em log ou artefato de Actions; GITHUB_TOKEN padrão somente leitura e aprovação obrigatória para workflows de PRs de contribuidores externos.
 
 ## 5. Dados e consistência
 
@@ -331,7 +335,7 @@ Gerar agregações server-side apenas de usuários com consentimento vigente, co
 
 Manifesto portátil `plugin.json` com `$schema` Agent Plugins 1.0, `name=tcf-canada-writing-coach`, versão semântica, `displayName=TCF Canada Writing Coach`, categoria `Education & Research`, descrição curta ≤30 caracteres. `mcp.json` com schema MCP portátil e URL HTTPS real a ser configurada após deploy, transport `streamable-http`, autenticação OAuth de acordo com formato vigente. Skills com frontmatter e `agents/openai.yaml` quando necessário; descrições de seleção claras e dependências reais, nunca IDs fictícios. Sem hook local ou stdio no pacote Web. Arquivo `.app.json`/compatibilidade somente para caminho de conexão privada que o exigir; pacote público conforme regras da OpenAI, sem referências de conta que não sejam publicáveis. Validar JSON/YAML/ZIP e recursos referenciados.
 
-Importar a baseline anterior de correção, verificar digest do ZIP original `552f17a09a0c70d3b037a0f8bdb0f69ea8111b25b96e2b50a5ba43551a3e8f54` (calculado no pacote desta conversa). Não publicar os seis PDFs anexados por padrão. Registrar para cada um título, edição, página, licença/condições, fonte e alternativa. Permissões de distribuição também importam para beta compartilhado. O CECR tem aviso de direitos autorais e condições de reprodução; exemplo de prova tem aviso de conservação/cópia. Preparar metodologia derivada em paráfrases, referências de seção e links oficiais verificados; preservar baseline privada; validar que Skills consultam recursos necessários e que não alegam consulta a documentos inacessíveis. Se precisar substituir recurso, registrar alteração e reaprovar metodologia. Não transformar documentos em conteúdo público apenas por estarem disponíveis online.
+Importar a baseline anterior de correção, verificar digest do ZIP original `552f17a09a0c70d3b037a0f8bdb0f69ea8111b25b96e2b50a5ba43551a3e8f54` (calculado no pacote desta conversa). Não publicar os seis PDFs anexados por padrão. Registrar para cada um título, edição, página, licença/condições, fonte e alternativa. Permissões de distribuição também importam para beta compartilhado. O CECR tem aviso de direitos autorais e condições de reprodução; exemplo de prova tem aviso de conservação/cópia. Preparar metodologia derivada em paráfrases, referências de seção e links oficiais verificados; preservar baseline privada fora do repositório público (ADR-11), que recebe somente a versão derivada aprovada; validar que Skills consultam recursos necessários e que não alegam consulta a documentos inacessíveis. Se precisar substituir recurso, registrar alteração e reaprovar metodologia. Não transformar documentos em conteúdo público apenas por estarem disponíveis online.
 
 Distribuição: PoC em contas reais separadas; beta por fluxo suportado de importação/marketplace/conexão; backend comum e autenticação individual. Atualizar backend de forma compatível; mudanças em Skills/metadata exigem pacote/revisão conforme canal. Para publicação, registrar desenvolvedor e domínio, ícone, URLs públicas, política, termos, vídeo e fixtures de revisão, conforme requisitos atuais. Aprovação não garantida. O pacote público e o privado são gerados separadamente. As alterações de MCP não dispensam controles/revisão da plataforma. Nenhum deploy ou submissão está autorizado neste documento.
 
@@ -347,7 +351,7 @@ Plano Free verificado tem limite nominal de banco de 500 MB e pode pausar após 
 
 ### 11.3 Backups e restore
 
-Alvo de planejamento: dump diário criptografado fora do Supabase, RPO ≤24h/RTO ≤48h medidos, não garantias. Usar Supabase CLI `db dump` ou `pg_dump` com estratégia documentada para schema, dados, roles/policies e recuperação de identidade/Auth; não supor que dump de tabelas `public` restaure `auth.users` e login. Verificar recursos de Auth/Storage/segredos que exigem backup/reconfiguração próprios; manter migrations e configuração sem segredos. Definir armazenamento externo disponível gratuito (ex.: volume pessoal criptografado com cópia independente); automatizar via executor autorizado com destino privado, monitorar falhas, guardar chave separada e nunca publicar dumps como artefatos públicos de CI. Retenção proposta 30 dias. Teste de restore em ambiente isolado com dados sintéticos, reconciliação de IDs e conta, RLS, integridade, contagens e reaplicação de exclusões ocorridas após snapshot. Se backup não estiver disponível ou exceder quota, não afirmar perda zero: sinalizar no beta e suspender expansão. Dados recuperáveis via export manual mitigam perda entre backups.
+Alvo de planejamento: dump diário criptografado fora do Supabase, RPO ≤24h/RTO ≤48h medidos, não garantias. Usar Supabase CLI `db dump` ou `pg_dump` com estratégia documentada para schema, dados, roles/policies e recuperação de identidade/Auth; não supor que dump de tabelas `public` restaure `auth.users` e login. Verificar recursos de Auth/Storage/segredos que exigem backup/reconfiguração próprios; manter migrations e configuração sem segredos. Definir armazenamento externo disponível gratuito (ex.: volume pessoal criptografado com cópia independente); automatizar via executor autorizado com destino privado, monitorar falhas, guardar chave separada e nunca publicar dumps como artefatos públicos de CI. Como os logs e artefatos de Actions deste repositório são públicos (ADR-11), preferir executor fora dele; se usar Actions daqui, somente em `environment` protegido, com o dump criptografado antes de sair do runner, sem artefatos e sem conteúdo em log. Retenção proposta 30 dias. Teste de restore em ambiente isolado com dados sintéticos, reconciliação de IDs e conta, RLS, integridade, contagens e reaplicação de exclusões ocorridas após snapshot. Se backup não estiver disponível ou exceder quota, não afirmar perda zero: sinalizar no beta e suspender expansão. Dados recuperáveis via export manual mitigam perda entre backups.
 
 ## 12. Estratégia de testes e observabilidade
 
@@ -378,6 +382,7 @@ Logs estruturados: `correlation_id`, tool, status, latency, versão, código de 
 | Direitos das referências | Alta | Matriz de licença, versão pública com paráfrases e links quando necessário |
 | Revisão pública negada | Alta | Beta validado independente; submissão não presumida |
 | Texto pessoal/sensível em produção | Alta | Minimização, avisos, acesso mínimo, retenção/exclusão, revisão de política |
+| Exposição pelo repositório público (segredo, dado, baseline, evidência) | Alta | ADR-11; `.gitignore`, secret scanning e push protection, revisão do diff antes do push, evidências redigidas; segredo exposto é revogado e rotacionado |
 
 ## 14. Referências técnicas verificadas em 12/12/2026
 

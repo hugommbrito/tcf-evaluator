@@ -1,0 +1,42 @@
+# Dependências e builds
+node_modules/
+dist/
+build/
+coverage/
+.turbo/
+*.tsbuildinfo
+
+# Segredos e configuração local — nunca versionar (NFR-04)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Baseline privada (ZIP do Corrector, PDFs oficiais) — fica fora do Git (NFR-12)
+private/
+
+# Dumps, exports, dados de usuários e capturas de rede — nunca versionar.
+# O repositório é público (ADR-11). Arquivos HAR contêm tokens e cookies.
+*.har
+*.dump
+*.sql.gz
+*.sql.enc
+exports/
+backups/
+
+# Supabase local
+supabase/.branches/
+supabase/.temp/
+supabase/.env
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# SO e editores
+.DS_Store
+Thumbs.db
+.idea/
+*.swp

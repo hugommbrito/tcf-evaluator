@@ -1,0 +1,28 @@
+{
+  "name": "tcf-canada-writing-coach",
+  "version": "0.0.0-poc",
+  "private": true,
+  "description": "TCF Canada Writing Coach — PoC técnica (E0). Não é o produto final.",
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=24.11.0 <25"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "typecheck": "tsc -p tsconfig.json && pnpm -r --if-present typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check:deno": "deno check --no-lock packages/poc-contracts/src/index.ts",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:deno"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/node": "24.19.5",
+    "deno-cli": "npm:deno@2.9.9",
+    "supabase": "3.6.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

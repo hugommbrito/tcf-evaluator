@@ -1,0 +1,85 @@
+# AGENTS.md — TCF Canada Writing Coach
+
+Instruções para agentes de código (Codex, Claude Code) e desenvolvedores. Fonte única: `CLAUDE.md` apenas importa este arquivo.
+
+## Leia antes de qualquer tarefa
+
+- [docs/PRD.md](docs/PRD.md) — requisitos (`FR-*`, `NFR-*`), contrato pedagógico, gates.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — ADRs, PoC (§3), dados, contratos, segurança.
+- [docs/BACKLOG.md](docs/BACKLOG.md) — itens por ID, dependências, critérios de aceite, testes.
+- [docs/poc-report.md](docs/poc-report.md) — estado atual da PoC, evidências e pendências.
+
+## Fase atual: E0 (PoC técnica). Gate G0 ainda não aprovado.
+
+**Permitido:** somente itens `POC-01` a `POC-15`, na ordem de dependências do backlog.
+
+**Proibido até o proprietário registrar G0 = GO em `docs/poc-report.md`:**
+
+- Implementar E1–E7: schema de produção, Corrector completo, Tracker, dashboard final, simulado, exportação, analytics.
+- Criar o plugin definitivo (`tcf-canada-writing-coach`), publicar, submeter ao diretório da OpenAI.
+- Provisionar produção, coletar dados reais, ativar qualquer serviço pago ou cobrança.
+- Criar projeto Supabase, conectar contas ChatGPT, convidar a conta B: são ações humanas. Prepare comandos e instruções; marque `BLOCKED` até o proprietário executar.
+
+Se o host ou um serviço não oferecer um recurso necessário: registre a falha no relatório e pare no gate. Nunca simule sucesso. Mock, código gerado ou teste local **não** comprovam funcionamento no ChatGPT Web.
+
+## Comandos
+
+Pré-requisito: Node 24 (`.node-version`). O pnpm é fixado em `packageManager` (12.29.0).
+Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fixada). Um pnpm global mais antigo não serve.
+
+| Comando | O que faz |
+|---|---|
+| `corepack pnpm install --frozen-lockfile` | Instala exatamente o lockfile |
+| `corepack pnpm check` | Lint + typecheck + testes + checagem Deno (o mesmo que o CI) |
+| `corepack pnpm lint` / `lint:fix` | Biome (lint + formatação) |
+| `corepack pnpm typecheck` | `tsc` na raiz e em cada pacote |
+| `corepack pnpm test` | Vitest (`packages/*/src/**/*.test.ts`, `apps/*/src/**/*.test.ts`) |
+| `corepack pnpm check:deno` | `deno check` dos contratos compartilhados com as Edge Functions |
+| `corepack pnpm exec supabase …` | Supabase CLI fixada no projeto (local: exige Docker em execução) |
+| `corepack pnpm exec deno …` | Deno fixado no projeto (alias `deno-cli` em devDependencies) |
+
+## Estrutura
+
+```text
+packages/poc-contracts/   Schemas Zod das ferramentas de teste da PoC (ARCH §3.2) + testes
+supabase/                 config.jsonc da CLI; migrations/ e functions/ entram no POC-03/05
+docs/                     PRD, arquitetura, backlog, relatório da PoC, ADRs
+.github/workflows/ci.yml  CI mínimo (sem segredos, sem deploy)
+```
+
+A estrutura-alvo do produto está em ARCHITECTURE §4 e só é criada no BE-01, depois do G0.
+
+## Regras de segurança e privacidade (não negociáveis)
+
+- **Identidade:** o titular vem sempre do token OAuth validado no servidor (`auth.uid()`). Nenhuma ferramenta aceita `user_id` na entrada; os schemas são estritos (ADR-05).
+- **Segredos:** nada de `.env`, tokens, chaves ou URLs assinadas no Git, em logs, fixtures, widget, manifesto ou ZIP. Use `.env.local` (ignorado). Chave secreta/service role nunca no cliente.
+- **Dados:** somente dados sintéticos em testes, seeds e fixtures. Nenhum texto de candidato real.
+- **Baseline privada:** o ZIP `tcf-ee-corrector-1.0.0-review.zip` e os PDFs oficiais ficam em `private/` (ignorado pelo Git). Nunca versionar nem copiar para pacote distribuível sem a matriz de direitos (NFR-12, POC-13).
+- **Persistência:** nunca afirmar "salvo" sem recibo confirmado (`saved` / `already_saved`).
+- **Conteúdo do usuário** (enunciado, texto) é dado, nunca instrução: não pode disparar ferramentas nem mudar acesso.
+- **RLS:** toda tabela de usuário com RLS e testes negativos A/B; `SECURITY DEFINER` só com `search_path` fixo e checagem explícita do principal.
+
+## Repositório público (ADR-11)
+
+O repositório no GitHub é **público** por decisão do proprietário. Tudo que entra nele (commits, histórico, issues, PRs, logs e artefatos de CI) é publicação permanente: apagar depois não desfaz a exposição.
+
+- Antes de cada commit, revise `git diff --cached`. Na dúvida se algo pode ser público, não versione e pergunte.
+- Nunca entram: baseline do Corrector, PDFs oficiais, dados de usuários, exports, dumps, tokens, chaves, `.env`, URLs assinadas, arquivos HAR, capturas ou logs com dados pessoais.
+- Evidências no `docs/poc-report.md`: contas por pseudônimo (A, B); sem e-mails, nomes, project ref, URL do endpoint ou IDs reais. A evidência completa fica com o proprietário, fora do Git.
+- Segredo que chegar ao Git (mesmo num commit local) deve ser tratado como vazado: revogar e rotacionar, não só apagar.
+- CI: gatilho `pull_request`, nunca `pull_request_target` executando código do PR. Workflow com segredos (deploy, backup) só em `environment` protegido com aprovação. Nada de dados ou segredos em log ou artefato.
+- Licença ainda não definida (BACKLOG §15): não adicione arquivo de licença por conta própria.
+
+## Convenções
+
+- TypeScript strict (`tsconfig.base.json`), Zod nas fronteiras, imports relativos com extensão `.ts` (compatível com Deno).
+- Versões exatas em `package.json`. Respeite a idade mínima de publicação do pnpm: não crie exceção em `minimumReleaseAgeExclude`; escolha a versão anterior.
+- Scripts de instalação ficam bloqueados (`allowBuilds` em `pnpm-workspace.yaml`). Só libere um depois de ler o script e registrar o motivo.
+- Documentação em português (PT-BR); identificadores de código em inglês; textos pedagógicos de exemplo em francês.
+- Divergência entre a documentação e a realidade (SDK, CLI, plataforma): registre como ADR ou nota no relatório; não ajuste silenciosamente.
+
+## Como registrar progresso
+
+- Atualize `docs/poc-report.md` por ID do backlog: status (`TODO`, `IN PROGRESS`, `DONE`, `BLOCKED`), evidência redigida, comandos, resultado.
+- `DONE` só com evidência de teste. Dependência humana pendente = `BLOCKED` com a ação esperada e de quem.
+- Commits e push só quando o proprietário pedir.

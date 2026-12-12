@@ -1,0 +1,16 @@
+{
+  "name": "@tcf/poc-contracts",
+  "version": "0.0.0-poc",
+  "private": true,
+  "description": "Contratos das ferramentas de teste da PoC (ARCHITECTURE §3.2). Não é o schema de produção (BE-02).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}

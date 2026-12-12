@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Documento | PRD |
-| Revisão | 1.0 — 12/12/2026 |
+| Revisão | 1.1 — 12/12/2026 (repositório de código público) |
 | Produto | TCF Canada Writing Coach |
 | Identificador | `tcf-canada-writing-coach` |
 | Release alvo | `1.0.0` |
@@ -57,6 +57,7 @@ A experiência principal é conversar com o ChatGPT, receber a avaliação em se
 | Revisões vinculadas | Cada texto revisado é nova versão imutável, preserva avaliação anterior |
 | Corrector + Tracker juntos | Release 1.0.0 só após ambos entregues; PoC não é lançamento |
 | Solução híbrida | Código/migrations controlados pelo mantenedor, modelo do ChatGPT para avaliação |
+| Repositório de código público (12/12/2026) | Tudo que entra no Git, inclusive histórico, issues, PRs e logs de CI, é publicação permanente: sem segredos, dados reais, baseline privada do Corrector, PDFs oficiais ou evidências não redigidas (ADR-11) |
 
 **Conflitos a administrar:** custo zero não permite prometer disponibilidade contínua, backups sem falhas ou perda zero; consentimento de armazenamento não elimina confirmações exigidas pelo ChatGPT; ter um servidor público HTTPS não garante que a plataforma permita instalar o plugin em qualquer plano. A PoC deve resolver o caminho técnico ou registrar o bloqueio. Não relaxar privacidade nem rotular dados não salvos como salvos para cumprir metas.
 
@@ -234,7 +235,7 @@ Metas de planejamento (não resultados medidos):
 
 ## 10. Decisões propostas ainda a validar
 
-Estas escolhas completam a arquitetura aprovada, mas não foram explicitamente determinadas pelo owner: região do banco (avaliar região disponível no Canadá/alternativa e informar transferências), método de login (preferência por OAuth social para evitar custo/limite de e-mail transacional), limiar estatístico inicial de 10 usuários distintos, retenção ativa até exclusão/solicitação e backups de 30 dias com expurgo, RPO/RTO, limites de payload e política de quota, idiomas da UI (PT-BR inicialmente, arquitetura traduzível), política para importações marcadas como externas, e nome/domínio público/ícone final. Validar com owner e política aplicável antes de coletar dados reais. Direito de redistribuição dos PDFs e elegibilidade de publicação são pendências externas, não decisões já resolvidas.
+Estas escolhas completam a arquitetura aprovada, mas não foram explicitamente determinadas pelo owner: região do banco (avaliar região disponível no Canadá/alternativa e informar transferências), método de login (preferência por OAuth social para evitar custo/limite de e-mail transacional), limiar estatístico inicial de 10 usuários distintos, retenção ativa até exclusão/solicitação e backups de 30 dias com expurgo, RPO/RTO, limites de payload e política de quota, idiomas da UI (PT-BR inicialmente, arquitetura traduzível), política para importações marcadas como externas, nome/domínio público/ícone final, e licença do código-fonte do repositório público (sem arquivo de licença, todos os direitos ficam reservados). Validar com owner e política aplicável antes de coletar dados reais. Direito de redistribuição dos PDFs e elegibilidade de publicação são pendências externas, não decisões já resolvidas.
 
 ## 11. Handoff para engenharia
 

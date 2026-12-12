@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Revisão | 1.0 — 12/12/2026 |
+| Revisão | 1.1 — 12/12/2026 (repositório de código público, ADR-11) |
 | Release alvo | 1.0.0 |
 | Status inicial | Todas as tarefas abertas; nenhuma infraestrutura provisionada |
 | Documentos | [PRD](PRD.md) · [Arquitetura](ARCHITECTURE.md) |
@@ -44,7 +44,7 @@ flowchart TD
 
 | ID | Pri. | Dependências | Trabalho e critérios de aceite |
 |---|---|---|---|
-| POC-01 | P0 | — | Criar/reutilizar repositório privado somente com scaffold de PoC, `AGENTS.md`, documentação e env.example sem segredos. Fixar versões de runtime/SDK; comandos locais documentados; CI mínimo lint/test. |
+| POC-01 | P0 | — | Criar/reutilizar repositório (público por decisão do proprietário, ADR-11) somente com scaffold de PoC, `AGENTS.md`, documentação e env.example sem segredos; `.gitignore` cobre segredos, `private/`, dumps e exports. Confirmar secret scanning e push protection ativos no GitHub. Fixar versões de runtime/SDK; comandos locais documentados; CI mínimo lint/test, sem segredos. |
 | POC-02 | P0 | POC-01 | Confirmar cotas Free, projetos disponíveis, região, superfícies/planos e caminhos de instalação. Registrar docs atuais, limitações e matriz de acesso prevista; não ativar serviços pagos. |
 | POC-03 | P0 | POC-02 | Com autorização humana, configurar projeto Supabase Free de teste; migration `poc_assessments` com owner, constraints, request_id e RLS; criar A/B sintéticos. Testes DB de owner/anon e unique passam. |
 | POC-04 | P0 | POC-03 | Implementar login e consentimento OAuth 2.1 mínimo; discovery, challenge, redirect, PKCE, token válido/expirado/escopo errado. Fluxo via cliente MCP real, não apenas login portal. **T0-02**. |
@@ -97,6 +97,8 @@ Decisão recomendada: GO / NO-GO / GO condicional
 Aceite explícito do proprietário:
 ```
 
+O relatório fica no repositório público (ADR-11): contas por pseudônimo, sem e-mails, nomes, project ref, URL do endpoint, IDs reais ou capturas com dados pessoais. A evidência completa fica com o proprietário, fora do Git.
+
 Se `NO-GO`, interromper E1+. Se `GO condicional`, registrar quais requisitos mudam e obter aprovação específica antes de implementar a parte afetada. Não ocultar limitações nem alterar metas sem autorização.
 
 ## 3. E1 — Fundação de backend, dados e privacidade
@@ -123,7 +125,7 @@ Se `NO-GO`, interromper E1+. Se `GO condicional`, registrar quais requisitos mud
 
 | ID | Pri. | Dependências | Trabalho e critérios de aceite | PRD |
 |---|---|---|---|---|
-| COR-01 | P0 | G1, POC-13 | Recuperar pacote original `tcf-ee-corrector-1.0.0-review.zip`, preservar instruções e metodologia; validar hash e diff do corpo original. Criar inventário privado de referências e pacote redistribuível conforme direitos. | FR-01/04, NFR-12 |
+| COR-01 | P0 | G1, POC-13 | Recuperar pacote original `tcf-ee-corrector-1.0.0-review.zip`, preservar instruções e metodologia; validar hash e diff do corpo original. Criar inventário privado de referências (fora do Git) e pacote redistribuível conforme direitos; só o pacote aprovado entra no repositório público. | FR-01/04, NFR-12 |
 | COR-02 | P0 | COR-01 | Implementar contagem FEI compartilhada, convenções explícitas, limites e partes T3; testes de whitespace Unicode, hífen, apóstrofo, sinais isolados, títulos e CRLF. | FR-03 |
 | COR-03 | P0 | COR-01,02 | Implementar validadores de score/faixa, CECRL e IRCC versionados; verificar manual p.25 e tabela IRCC p.2, sem extrapolar 0–3. Backend não avalia linguagem nem inventa nota. | FR-04/05 |
 | COR-04 | P0 | COR-01, BE-02 | Mapear sete seções a payload estruturado; evidências/erros/estilo, spans, conformidade, referências, versões e limitações. Output completo ou parcial coerente. | FR-01/02/04 |
@@ -178,7 +180,7 @@ Se `NO-GO`, interromper E1+. Se `GO condicional`, registrar quais requisitos mud
 |---|---|---|---|---|
 | BET-01 | P0 | G2, BE-11, POC-13 | Preparar pacote beta `1.0.0-beta.1`, manifesto/Skills/MCP endpoint real, direitos revisados, assinatura/checksum opcional e instruções de instalação suportada. Não incluir segredo nem arquivo privado sem permissão. | FR-20, NFR-12 |
 | BET-02 | P0 | BET-01 | Aprovar política de privacidade, consentimento, retenção e suporte; instrução de não enviar PII/sensíveis reais. Preparar roteiro beta com dados fictícios primeiro. | FR-06/16, NFR-04/05 |
-| BET-03 | P0 | BET-02 | Convidar participantes autorizados; pelo menos duas contas independentes; fluxo real com avaliações consentidas, confirmação de save, revisão, histórico e feedback. Registrar falhas sem coletar textos para telemetria. | FR-20 |
+| BET-03 | P0 | BET-02 | Convidar participantes autorizados; pelo menos duas contas independentes; fluxo real com avaliações consentidas, confirmação de save, revisão, histórico e feedback. Registrar falhas sem coletar textos para telemetria. Feedback de participantes não vai para issues públicas com textos ou identificação. | FR-20 |
 | BET-04 | P0 | BET-03 | Testar falhas: API indisponível, timeout após commit, consentimento revogado, payload inválido, quota simulada, plugin desatualizado e importação de fallback. Nenhuma afirmação falsa de save. | FR-19, NFR-02/06/09 |
 | BET-05 | P0 | BET-03, BE-09 | Medir custo/latência, bytes reais por avaliação, capacidade, uso Auth/Functions e alerta; simular pausa/restauração e verificar dados/identidade/RLS. | NFR-03/06/08 |
 | BET-06 | P0 | BET-03, COR-08 | Revisar casos pedagógicos com exemplos sintéticos e feedback voluntário; ajustar versão metodológica se houver alteração, registrar regressão e evitar promessas oficiais. | FR-01..05, NFR-09/10 |
@@ -265,7 +267,7 @@ Os testes pedagógicos verificam estrutura, conformidade, justificativa e limite
 
 ## 12. Definition of Done (DoD)
 
-Uma história só é concluída quando código e documentação estão revisados; requisitos e critérios de aceite demonstrados; testes unitários/integração pertinentes passam; nenhum segredo ou dado real em logs/fixtures; autorização verificada em todas as camadas; comportamento de erro e estado vazio tratados; mudanças de schema/versionamento documentadas; e evidência associada ao ID registrada no PR/issue. Para tarefa de infraestrutura, registrar configuração real sem divulgar credenciais. Para tarefa dependente do ChatGPT, teste manual real complementa testes automatizados — mock não comprova acesso do host.
+Uma história só é concluída quando código e documentação estão revisados; requisitos e critérios de aceite demonstrados; testes unitários/integração pertinentes passam; nenhum segredo ou dado real em logs/fixtures, nem no histórico do Git, issues, PRs ou artefatos de CI (repositório público, ADR-11); autorização verificada em todas as camadas; comportamento de erro e estado vazio tratados; mudanças de schema/versionamento documentadas; e evidência associada ao ID registrada no PR/issue. Para tarefa de infraestrutura, registrar configuração real sem divulgar credenciais. Para tarefa dependente do ChatGPT, teste manual real complementa testes automatizados — mock não comprova acesso do host.
 
 ## 13. Pós-lançamento (P2)
 
@@ -278,7 +280,7 @@ Uma história só é concluída quando código e documentação estão revisados
 
 ## 14. Prompt inicial para Codex
 
-Copie os três documentos para `docs/` de um repositório privado e mantenha o pacote de referência original em local privado. Não versionar PDFs sem verificar licença. O seguinte prompt inicia apenas o primeiro épico:
+Copie os três documentos para `docs/` do repositório (público, ADR-11) e mantenha o pacote de referência original fora do Git (`private/`, ignorado). Não versionar PDFs, a baseline nem qualquer material sem direito de redistribuição. O seguinte prompt inicia apenas o primeiro épico:
 
 ```text
 Leia docs/PRD.md, docs/ARCHITECTURE.md e docs/BACKLOG.md por inteiro.
@@ -289,6 +291,8 @@ Comece por POC-01 e POC-02: inventário e scaffold mínimo.
 Use dados sintéticos e serviços gratuitos. Não crie o plugin final,
 não provisione produção, não publique nem ative cobrança. Não
 implemente E1+ ou o Corrector completo antes de G0 aprovado pelo owner.
+O repositório é público: nada de segredos, dados reais, baseline
+privada ou evidências não redigidas em commits, issues, PRs ou logs.
 
 Implemente a tabela mínima, OAuth 2.1 real, RLS, MCP Streamable HTTP,
 as duas tools de teste, idempotência e widget simples conforme seção 3
@@ -315,4 +319,5 @@ do owner antes de qualquer desenvolvimento dos demais épicos.
 - [ ] Aprovar retenção, backups, RPO/RTO, limiar de analytics e política de exclusão (G1).
 - [ ] Confirmar direitos dos seis documentos e versão redistribuível da metodologia (G0/G2).
 - [ ] Aprovar idiomas, identidade, domínio e páginas legais antes da publicação (G3/G4).
+- [ ] Definir a licença do código-fonte do repositório público; sem arquivo de licença, todos os direitos ficam reservados (antes de aceitar contribuições externas; no máximo G4).
 - [ ] Resolver capacidade Free conforme medições; não ativar serviços pagos automaticamente (G3).

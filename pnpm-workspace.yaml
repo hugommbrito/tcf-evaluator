@@ -1,0 +1,9 @@
+packages:
+  - "packages/*"
+  - "apps/*"
+
+# Scripts de instalação ficam bloqueados por padrão (cadeia de suprimentos).
+# deno: o postinstall só copia o binário do pacote opcional @deno/<plataforma>;
+# o bin.cjs faz a mesma cópia na primeira execução, então não precisamos liberá-lo.
+allowBuilds:
+  deno: false
