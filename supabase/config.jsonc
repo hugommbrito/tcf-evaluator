@@ -451,6 +451,14 @@
     }
   },
 
+  // TCF (POC-05): o servidor MCP valida o JWT no próprio código (withSupabase) e precisa deixar
+  // passar sem token a descoberta OAuth (metadata RFC 9728 e o 401 com WWW-Authenticate).
+  "functions": {
+    "mcp": {
+      "verify_jwt": false
+    }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

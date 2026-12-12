@@ -21,6 +21,10 @@ const desired: Record<string, string | boolean> = {
   oauth_server_enabled: true,
   oauth_server_allow_dynamic_registration: true,
   oauth_server_authorization_path: "/oauth/consent",
+  // C-1: acrescenta a URL do servidor MCP ao `aud` dos tokens do servidor OAuth. A função vem da
+  // migration poc_save_and_token_hook e precisa existir no banco ANTES de o hook ser ligado.
+  hook_custom_access_token_enabled: true,
+  hook_custom_access_token_uri: "pg-functions://postgres/public/custom_access_token_hook",
 };
 
 // Login Google (decisão do proprietário): só entra quando o cliente OAuth do Google existir.

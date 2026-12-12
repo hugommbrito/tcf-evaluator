@@ -14,16 +14,18 @@
     "typecheck": "tsc -p tsconfig.json && pnpm -r --if-present typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check:deno": "deno check --no-lock packages/poc-contracts/src/index.ts",
+    "check:deno": "deno check --no-lock packages/poc-contracts/src/index.ts && deno check --no-lock --config supabase/functions/mcp/deno.json supabase/functions/mcp/index.ts",
     "test:db": "supabase test db",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:deno",
     "poc:deploy-web": "bash scripts/poc/deploy-web.sh",
     "poc:configure-auth": "node scripts/poc/configure-auth.ts",
     "poc:users": "node scripts/poc/create-test-users.ts",
-    "poc:oauth-flow": "node scripts/poc/oauth-flow.ts"
+    "poc:oauth-flow": "node scripts/poc/oauth-flow.ts",
+    "poc:mcp-smoke": "node scripts/poc/mcp-smoke.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
+    "@modelcontextprotocol/client": "2.5.0",
     "@types/node": "24.19.5",
     "deno-cli": "npm:deno@2.9.9",
     "supabase": "3.6.0",
