@@ -3,6 +3,8 @@
 > Objetivo: observar o comportamento **real** do ChatGPT ao gravar pelo servidor MCP da PoC e confirmar que nunca há falso "salvo". O resultado decide a experiência de "salvar automaticamente" do PRD (C-5 do relatório).
 > Documento público (ADR-11): registre evidências sem e-mail, URL do projeto, tokens ou capturas com dados pessoais.
 
+> Faz parte do [guia de testes no ChatGPT](poc-teste-chatgpt.md) (seção 3).
+
 ## Preparação
 
 - Conexão MCP criada na conta A (Plus) pelo fluxo "Add custom MCP server" (POC-07) e, se disponível, o plugin `tcf-poc-test` 0.2.0 instalado pelo app desktop (POC-09).

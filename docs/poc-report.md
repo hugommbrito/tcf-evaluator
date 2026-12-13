@@ -186,7 +186,7 @@ Fontes: help.openai.com, artigos 12584461 (servidores MCP customizados), 2000125
 
 ## Pendências do proprietário
 
-1. **Testes no ChatGPT (conta A):** POC-07 (conectar, gravar, ler em conversa nova), POC-08 (widget), POC-11 pelo [roteiro do T0-09](runbooks/poc-t0-09-roteiro.md) e, no app desktop, POC-09 (Skill + referência `REF-TCF-7Q4X`).
+1. **Testes no ChatGPT (conta A):** seguir o [guia de testes no ChatGPT](runbooks/poc-teste-chatgpt.md) — POC-07 (conectar, gravar, ler em conversa nova), POC-08 (widget), POC-11 ([roteiro do T0-09](runbooks/poc-t0-09-roteiro.md)) e, no app desktop, POC-09 (Skill + referência `REF-TCF-7Q4X`).
 2. **Conta B (POC-10):** um amigo com conta pessoal independente conecta o mesmo servidor e usa. Uma conta Free nova serve como teste negativo, não como substituta.
 3. **Testador Google** (POC-04): `POC_TESTER_EMAILS` no `.env.local` e o mesmo e-mail como usuário de teste no Google Cloud (modo Testing).
 4. **Política de referências (POC-13):** aceitar ou ajustar `docs/poc-matriz-direitos.md`.
