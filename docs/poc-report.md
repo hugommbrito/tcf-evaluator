@@ -40,7 +40,7 @@
 
 ## Evidência consolidada
 
-Bateria completa rodada em **2026-12-13T00:37Z** (12/12 à noite no horário local), commit `f226867`, contra o projeto de teste; CI verde no mesmo commit.
+Bateria completa rodada em **2026-12-13T00:37Z** (12/12 à noite no horário local), commit `f226867`, contra o projeto de teste. O CI não rodou nesse commit (subiu no mesmo push do `132cbf8`, e o GitHub roda só no último commit do push); o `132cbf8`, que contém o mesmo código e mais este relatório, passou no CI.
 
 | Verificação | Comando | Resultado |
 |---|---|---|
@@ -61,7 +61,7 @@ Bateria completa rodada em **2026-12-13T00:37Z** (12/12 à noite no horário loc
 | Campo | Valor |
 |---|---|
 | Data | 12/12/2026 (E0 executado no mesmo dia; bateria consolidada em 2026-12-13T00:37Z) |
-| Commits | `2fcdcec` (documentos v1.0) … `f226867` (evidência consolidada); CI verde em todos os commits desde o POC-01, exceto um, corrigido (widget desatualizado, pego pela verificação do POC-08) |
+| Commits | `2fcdcec` (documentos v1.0) … `f226867` (evidência consolidada); CI verde no último commit de cada push desde o POC-01, exceto um, corrigido no push seguinte (widget desatualizado, pego pela verificação do POC-08) |
 | Ambiente | Local: macOS 27.2.1, Apple Silicon (arm64). CI: GitHub Actions `ubuntu-latest` |
 | Versões fixadas | Node 24.24.0 · pnpm 12.29.0 · TypeScript 7.0.2 · Deno 2.9.9 · Supabase CLI 3.6.0 · Zod 4.6.7 · Vitest 5.1.2 · Biome 2.6.10 |
 | SDK MCP | `@modelcontextprotocol/server` 2.5.0 + `@supabase/server` 1.10.0 + `@supabase/middleware` 1.0.0 na Edge Function (fixados em `supabase/functions/mcp/deno.json`); `@modelcontextprotocol/client` 2.5.0 nos scripts |
