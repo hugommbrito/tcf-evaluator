@@ -1,15 +1,67 @@
 # Relatório G0 — PoC técnica (E0)
 
-> Documento vivo. Atualizar por ID do backlog com evidência redigida. `DONE` só com evidência; dependência humana = `BLOCKED`.
+> Documento vivo, no modelo do BACKLOG §2.2. `DONE` só com evidência; dependência humana = `BLOCKED`.
 > **Documento público (ADR-11):** contas por pseudônimo; sem e-mails, nomes, project ref, URL do endpoint, IDs reais ou capturas com dados pessoais.
-> Decisão G0: **não tomada**. Nenhum item de E1+ está autorizado.
+> **Decisão G0: não tomada.** Nenhum item de E1+ está autorizado até o aceite explícito do proprietário no fim deste documento.
+
+## Resumo executivo (12/12/2026)
+
+- **O que a PoC já provou, com testes automatizados contra o projeto real:** servidor MCP remoto em Streamable HTTP (protocolos 2025-11-25 e 2026-07-28), OAuth 2.1 completo com Supabase Auth (descoberta, DCR, PKCE, consentimento, refresh, token expirado e adulterado recusados), audiência do token amarrada ao servidor MCP (C-1 resolvido), gravação atômica e idempotente sob concorrência e com resposta perdida, isolamento total entre usuários por MCP, RPC e REST, widget MCP Apps servido e validado, portal alternativo com importação/exportação, backup criptografado e restauração testados, custo zero.
+- **O que falta, e depende do host (ChatGPT) e de pessoas:** conectar e usar no ChatGPT da conta A (POC-07), ver o widget renderizado (T0-06), observar as confirmações reais de escrita (T0-09), instalar o pacote com Skill (T0-07), e — o risco crítico — uma **segunda conta pessoal independente** usar o mesmo serviço (T0-08).
+- **Recomendação atual:** **aguardar a evidência do host antes de decidir.** A parte própria do sistema está pronta para um GO; a decisão depende dos testes no ChatGPT (regras abaixo).
+
+## Decisão recomendada
+
+**Estado: AGUARDANDO EVIDÊNCIA DO HOST** (nem GO nem NO-GO).
+
+| Resultado dos testes no ChatGPT | Recomendação |
+|---|---|
+| Conta A (Plus) conecta com OAuth, grava e lê em conversa nova (T0-03); widget renderiza ou o texto basta (T0-06); nenhum falso "salvo" e a UX de confirmação é aceita (T0-09); Skill + MCP funcionam juntos (T0-07); conta B independente instala e usa (T0-08); política de referências aceita (T0-11) | **GO** |
+| A funciona, mas B só funciona com plano pago, ou a Skill só funciona pelo app desktop, ou o widget não renderiza | **GO condicional:** beta restrito (ex.: só contas pagas), instruções nas descrições das ferramentas sem Skill, ou texto + portal (alternativas da ARCHITECTURE §3.3). Cada mudança de requisito exige aceite específico do proprietário |
+| O Plus não conecta MCP customizado com OAuth, ou nenhuma conta pessoal independente consegue usar | **NO-GO** do caminho plugin; avaliar portal manual + correção independente (alternativa 5 da ARCHITECTURE §3.3) mediante novo aceite |
+
+## Checklist G0 (BACKLOG §2.1)
+
+| Critério | Situação |
+|---|---|
+| MCP remoto responde via Streamable HTTP; Inspector lista e valida os contratos | ✅ T0-01 |
+| OAuth funciona em ChatGPT real; não autenticado/expirado/forjado bloqueado | ⏳ bloqueios ✅ (sem token, inválido, forjado, **expirado**, sessão sem audiência); ChatGPT real pendente (POC-07) |
+| A registra uma avaliação sintética; a mesma linha é recuperada em conversa nova | ⏳ T0-03 (POC-07) |
+| B não lê nem altera dados de A por nenhum caminho testado | ✅ T0-04 |
+| Retry e timeout não duplicam; conflito de payload rejeitado | ✅ T0-05 |
+| Widget renderiza dentro da superfície alvo e existe fallback textual | ⏳ fallback e recurso ✅; renderização no ChatGPT pendente |
+| Skill + MCP + referência de teste funcionam no pacote instalado | ⏳ pacote validado e instalado localmente; teste no app pendente |
+| B instala e opera em conta pessoal independente; restrições de plano registradas | ⛔ T0-08 aguarda a conta de um amigo |
+| Confirmações de escrita observadas; recusa sem falso "salvo"; comportamento aceito | ⏳ servidor ✅ (`poc:faults`); observação no ChatGPT e aceite pendentes |
+| Portal alternativo funciona para consulta/importação manual | ✅ T0-10 |
+| Direitos e acessibilidade das referências com solução aprovada | ⏳ matriz e política prontas; aceite e leitura no ChatGPT pendentes |
+| Só serviços gratuitos e plano de backup viável; riscos residuais aceitos | ✅ T0-12 (aceite dos riscos pendente) |
+| GO registrado com evidência e data | ⏳ |
+
+## Evidência consolidada
+
+Bateria completa rodada em **2026-12-13T00:37Z** (12/12 à noite no horário local), commit `f226867`, contra o projeto de teste; CI verde no mesmo commit.
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Lint, tipos, testes unitários, `deno check` | `corepack pnpm check` | 40/40 unitários, sem erros |
+| Banco (pgTAP) local | `corepack pnpm test:db` | 51/51 |
+| Banco (pgTAP) no projeto remoto | `supabase test db --remote` | 51/51 |
+| OAuth 2.1 de ponta a ponta | `poc:oauth-flow` | 18/18 |
+| Token expirado e renovação | `poc:token-expiry` | 6/6 (jwt_exp temporário de 60 s, restaurado para 3600 s) |
+| Servidor MCP com cliente oficial | `poc:mcp-smoke` | 19/19 |
+| Concorrência, resposta perdida, isolamento | `poc:isolation` | 23/23 |
+| Falhas simuladas (T0-09, lado do servidor) | `poc:faults` | 8/8 |
+| Portal: importação/exportação | `poc:portal` | 13/13 |
+| Pacote de teste do plugin | `poc:plugin-build` | 27/27 |
+| Backup e restauração | `poc:backup`, `poc:restore-test` | backup 17 s; restauração conferida em 50 s |
 
 ## Cabeçalho
 
 | Campo | Valor |
 |---|---|
-| Data | 12/12/2026 (início do E0) |
-| Commits | `2fcdcec` (documentos v1.0), `1042a1f` (esqueleto POC-01 + revisão 1.1); CI run #1 verde |
+| Data | 12/12/2026 (E0 executado no mesmo dia; bateria consolidada em 2026-12-13T00:37Z) |
+| Commits | `2fcdcec` (documentos v1.0) … `f226867` (evidência consolidada); CI verde em todos os commits desde o POC-01, exceto um, corrigido (widget desatualizado, pego pela verificação do POC-08) |
 | Ambiente | Local: macOS 27.2.1, Apple Silicon (arm64). CI: GitHub Actions `ubuntu-latest` |
 | Versões fixadas | Node 24.24.0 · pnpm 12.29.0 · TypeScript 7.0.2 · Deno 2.9.9 · Supabase CLI 3.6.0 · Zod 4.6.7 · Vitest 5.1.2 · Biome 2.6.10 |
 | SDK MCP | `@modelcontextprotocol/server` 2.5.0 + `@supabase/server` 1.10.0 + `@supabase/middleware` 1.0.0 na Edge Function (fixados em `supabase/functions/mcp/deno.json`); `@modelcontextprotocol/client` 2.5.0 nos scripts |
@@ -23,7 +75,7 @@
 | POC-01 | DONE | Workspace pnpm, TS strict, Biome, Vitest, `supabase init`, `AGENTS.md` + `CLAUDE.md`, `.env.example` sem valores, `.gitignore` (segredos, `private/`, dumps, HAR). `corepack pnpm check` local: lint limpo, typecheck ok, 30 testes ok, `deno check` ok. CI run #1 no GitHub (12/12/2026): `install --frozen-lockfile`, lint, typecheck, test e `check:deno` verdes em 21 s. Repositório público por decisão do proprietário (ADR-11, N-11); configuração do GitHub feita pelo proprietário (N-12). SDK escolhido no POC-02; a versão é fixada quando a dependência entrar (POC-05). |
 | POC-02 | DONE | Pesquisa documental concluída: seção [POC-02](#poc-02--pesquisa-documental-12122026). Documentação não prova capacidade de conta: lacunas que só o teste real resolve estão em §2.5 (C-1, C-4). Nenhum serviço ativado. |
 | POC-03 | DONE | Migration `poc_assessments`: titular vindo do token, INSERT só nas colunas `request_id`/`task`/`score`, RLS de leitura/inserção própria, sem UPDATE/DELETE, nada para `anon`; `auto_expose_new_tables: false` (N-07). 25 testes pgTAP (estrutura e privilégios, A grava e lê só o próprio, unique por titular, limites de tarefa/nota, A não grava em nome de B nem define `created_at`, B não vê A, mesmo `request_id` permitido em outro titular, token sem `sub` bloqueado, `anon` bloqueado) passando no local, no CI (job `db`) e no **projeto remoto**. Projeto Free `tcf-poc` criado em `ca-central-1` com autorização do proprietário (12/12/2026); migration aplicada com `supabase db push --remote`; `supabase test db --remote`: 25/25. Verificação pós-teste (somente leitura): 0 linhas e 0 usuários residuais, pgTAP não fica instalado, `anon` sem SELECT, `authenticated` só com SELECT, RLS ativa. JWKS do Auth com chave ES256 (assimétrica), requisito do `withSupabase`. Usuários A/B sintéticos existem só dentro da transação de teste. O projeto preexistente da organização não foi alterado. |
-| POC-04 | IN PROGRESS | Tela de consentimento (`apps/poc-web`) na Vercel com CSP, `frame-ancestors 'none'`, `no-referrer`, `noindex` e texto não confiável tratado como texto; build conferido contra vazamento de segredos. Config de Auth aplicada via Management API (12/12/2026): Site URL, cadastro aberto desligado, servidor OAuth 2.1 + DCR, `/oauth/consent`, Google, e **hook de token do C-1**. `poc:oauth-flow` **18/18** (descoberta, DCR, PKCE, consentimento, verificador errado e código reutilizado recusados, assinatura ES256, token adulterado, refresh, negação) e, com o hook, `aud = ["authenticated", "<projeto>/functions/v1/mcp"]`. Achados: sem CIMD; sem `iss` no redirect (ChatGPT usará `/connector/oauth/{callback_id}`); `offline_access` anunciado; a decisão de consentimento exige consultar o pedido antes. **Falta:** login Google real (testador pré-cadastrado), token expirado e o fluxo OAuth interativo num cliente MCP real (Inspector web ou ChatGPT, com login humano na tela). |
+| POC-04 | IN PROGRESS | Tela de consentimento (`apps/poc-web`) na Vercel com CSP, `frame-ancestors 'none'`, `no-referrer`, `noindex` e texto não confiável tratado como texto; build conferido contra vazamento de segredos. Config de Auth aplicada via Management API (12/12/2026): Site URL, cadastro aberto desligado, servidor OAuth 2.1 + DCR, `/oauth/consent`, Google, e **hook de token do C-1**. `poc:oauth-flow` **18/18** (descoberta, DCR, PKCE, consentimento, verificador errado e código reutilizado recusados, assinatura ES256, token adulterado, refresh, negação) e, com o hook, `aud = ["authenticated", "<projeto>/functions/v1/mcp"]`. Achados: sem CIMD; sem `iss` no redirect (ChatGPT usará `/connector/oauth/{callback_id}`); `offline_access` anunciado; a decisão de consentimento exige consultar o pedido antes. **Token expirado:** `poc:token-expiry` 6/6 — token de 60 s aceito, depois recusado (`INVALID_JWT`), refresh emite token novo aceito com a audiência do MCP, `jwt_exp` restaurado. **Falta:** login Google real (testador pré-cadastrado) e o fluxo OAuth interativo num cliente MCP real com login humano (acontece no POC-07). |
 | POC-05 | DONE | Edge Function `mcp` (Streamable HTTP, sem estado, `verify_jwt = false`) com `save_test_assessment` (RPC idempotente) e `get_test_assessments` (leitura com RLS); schemas estritos dos contratos compartilhados com Node, `outputSchema` e anotações (`readOnlyHint`, `idempotentHint`, `destructiveHint`, `openWorldHint`). Camadas: Origin (403 fora da lista), `withOAuthProtectedResource` (RFC 9728 + `WWW-Authenticate`), `withSupabase` exigindo emissor do projeto e audiência do MCP (C-1). **Evidência (12/12/2026):** sem token → 401 com `resource_metadata`; metadata aponta o servidor de autorização; Origin estranha → 403; token inválido → 401; função inexistente → 404 "Requested function was not found". `poc:mcp-smoke` **13/13** com o cliente oficial: protocolo 2025-11-25 (legacy) e 2026-07-28 (auto) negociados, tools/list com anotações e schemas fechados, `saved` → `already_saved` com o mesmo id, `IDEMPOTENCY_CONFLICT`, `user_id` forjado rejeitado, B não vê A, mesmo `request_id` em B sem conflito, sessão comum do portal recusada (C-1). **MCP Inspector 2.19.0 (CLI)**: `tools/list --strict` sem problemas de portabilidade e `tools/call get_test_assessments` com `structuredContent`. 42 testes pgTAP passando no local, no CI e no remoto. |
 | POC-06 | DONE | `poc:isolation` **23/23** contra o projeto de teste (12/12/2026). **Idempotência:** 6 chamadas MCP simultâneas com o mesmo `request_id` → 1 `saved` + 5 `already_saved`, mesmo id, 1 linha; 10 RPC simultâneas → 1 `saved`, mesmo id; corrida com 5 notas diferentes → 1 vence e 4 recebem `IDEMPOTENCY_CONFLICT` (HTTP 409), 1 linha. **Resposta perdida:** repetição após resposta descartada devolve o mesmo id com `already_saved`; requisição abortada no meio do caminho tinha gravado e a retentativa recuperou o registro (`already_saved`, 1 linha). **Isolamento (token OAuth e sessão comum de B):** REST por id de A e sem filtro não devolvem linhas de A; insert com `user_id` escolhido, update e delete na linha de A → 403; linha de A intacta; RPC de B com o `request_id` de A grava linha própria; hook de token não é chamável pela API (403); anônimo com chave publicável → 401 em leitura e RPC; token de B com `sub` de A → 401 no REST e `INVALID_JWT` no MCP. Achado: N-20. |
 | POC-07 | TODO | Conta A (Plus) tem a opção "Add custom MCP server" na interface (N-13). Falta a conexão real, que depende do servidor (POC-05). |
@@ -34,14 +86,14 @@
 | POC-12 | DONE | **Feito (12/12/2026):** portal mínimo no `poc-web` (Vercel): login (senha ou Google), lista dos próprios registros com a origem, importação de JSON e exportação no mesmo formato; sem IA. Formato versionado `poc-import-0.1` no pacote de contratos (registros estritos: titular, id, data ou origem no arquivo são recusados; até 50 registros e 100 KB; 10 testes unitários). A importação reaproveita a RPC idempotente. Migration `poc_assessment_source`: coluna `source` derivada do token no banco (`mcp` se o token tem `client_id`, senão `manual_import`), sem privilégio de escrita para o cliente; 5 testes pgTAP (51 no total, local e remoto). **Evidência:** `poc:portal` **13/13** pelo mesmo caminho da página (sessão por senha, contrato, RPC, RLS): arquivos com `user_id`, origem forjada ou versão errada recusados sem gravar nada; importação, reimportação sem duplicar e conflito; origem `manual_import`; exportação reimportada só com `already_saved`; B não vê A; gravação com token OAuth aparece como `mcp`. Regressão após a migration: `poc:oauth-flow` 18/18, `poc:mcp-smoke` 19/19, `poc:isolation` 23/23. **Teste manual no navegador (proprietário, 12/12/2026):** login com o usuário sintético A, importação de `docs/samples/poc-import-exemplo.json` e exportação; o arquivo exportado (23 registros, formato `poc-import-0.1`) traz os 3 registros do exemplo e o histórico de A. |
 | POC-13 | IN PROGRESS | **Feito (12/12/2026):** inventário e matriz de direitos das seis fontes em [docs/poc-matriz-direitos.md](poc-matriz-direitos.md): edição, páginas, URL oficial, cláusula de uso e decisão para repo público, pacote e metodologia. Resultado: nenhuma fonte é redistribuível inteira; CECR permite extratos de até 500 palavras sem fim comercial com « © Conseil de l'Europe, 2021 »; a página do IRCC permite reprodução não comercial com condições; da FEI, só link e paráfrase. O exemplo de prova de EE proíbe fotocopiar **ou conservar**: a cópia feita em `private/references/` foi apagada. Base privada (5 PDFs + prompt original) em `private/references/` com `SHA256SUMS`. Tabela IRCC TCF Canada → NCLC (EE) conferida e igual à ARCHITECTURE §6.2. Limites técnicos de Skill documentados no POC-02/POC-09 (ZIP ≤ 100 MB, 5.000 entradas; limite por Skill informado só no erro); o pacote de teste tem 4,5 KiB. **Falta:** (a) aceite do proprietário à política de referências proposta na matriz; (b) leitura de referência após instalação no ChatGPT (código `REF-TCF-7Q4X`, POC-09); (c) o pacote revisado `tcf-ee-corrector-1.0.0-review.zip` segue não localizado (necessário no COR-01, não no G0). |
 | POC-14 | DONE | **Custo:** US$ 0 — Supabase Free (plano confirmado pelo proprietário; o token da Management API tem escopo restrito ao projeto e não lê a organização), Vercel Hobby, subdomínios gratuitos (`*.supabase.co`, `*.vercel.app`), sem domínio próprio. **Uso medido em 12/12/2026:** banco 12 MB de 500 MB (quase tudo estrutura do Supabase; `poc_assessments` 56 kB com 11 linhas), 2 usuários, 16 clientes OAuth de teste, 202 requisições de API no dia, bundle da função 2,5 MB. **Login:** Google (gratuito, cliente do proprietário); e-mail embutido inviável (2/h, só para o time). **Região:** `ca-central-1`. **Backup:** `scripts/poc/backup.sh` (roles, schema e dados com `auth.users`, AES-256-GCM, `SHA256SUMS`, contagens de referência) em 17 s. **Restore:** `scripts/poc/restore-test.sh` num banco local isolado em 50 s: contagens e assinaturas idênticas, RLS e hook funcionando; schema igual salvo privilégios padrão (N-21). Runbook: [docs/runbooks/poc-backup-restore.md](runbooks/poc-backup-restore.md). |
-| POC-15 | TODO | Ao final do E0. |
+| POC-15 | IN PROGRESS | Relatório consolidado (este documento): resumo, decisão recomendada com regras, checklist G0, evidência consolidada no commit `f226867`, alternativas e ADRs. **Falta:** resultados dos testes no ChatGPT e da conta B, recomendação final e aceite do proprietário. |
 
 ## Matriz T0
 
 | Teste | PASS/FAIL/BLOCKED | Evidência | Limitação / ação |
 |---|---|---|---|
 | T0-01 | PASS | Inspector CLI 2.19.0 lista e executa as ferramentas; `poc:mcp-smoke` 13/13; descoberta e erros conferidos com curl (12/12/2026) | Inspector web com OAuth interativo junto com o T0-02 |
-| T0-02 | Parcial | `poc:oauth-flow` 18/18; servidor MCP recusa sem token, com token inválido e com sessão comum sem a audiência do MCP (12/12/2026) | Faltam: fluxo interativo num cliente MCP real, token expirado, login Google. Escopos limitados aos do Supabase (C-7) |
+| T0-02 | Parcial | `poc:oauth-flow` 18/18; `poc:token-expiry` 6/6 (expirado recusado, refresh aceito); MCP recusa sem token, com token inválido, forjado e com sessão sem a audiência do MCP (12/12/2026) | Falta o fluxo interativo no ChatGPT (POC-07) e o login Google. Escopos limitados aos do Supabase (C-7) |
 | T0-03 | — | — | POC-07 |
 | T0-04 | PASS | `poc:isolation` 23/23 e `poc:mcp-smoke` 13/13: nenhum dado de A por MCP, RPC ou REST; escrita, alteração e exclusão negadas; token forjado recusado; pgTAP de RLS (12/12/2026) | Risco residual N-20 (alcance do token OAuth) |
 | T0-05 | PASS | `poc:isolation`: concorrência (6 via MCP, 10 via RPC), corrida com payloads diferentes, resposta perdida e requisição abortada → sempre 1 linha, mesmo id ou conflito (12/12/2026) | Recibo é a própria retentativa idempotente; `get_operation_receipt` fica para o BE-06 |
@@ -134,12 +186,14 @@ Fontes: help.openai.com, artigos 12584461 (servidores MCP customizados), 2000125
 
 ## Pendências do proprietário
 
-1. **Testador Google** (POC-04): gravar `POC_TESTER_EMAILS` no `.env.local` com o seu e-mail Google e incluí-lo como usuário de teste na tela de consentimento do Google Cloud (modo Testing). Com o cadastro aberto desligado, a conta precisa existir antes do primeiro login.
-2. **Conta B:** uma conta Free nova serve como teste negativo (a documentação diz que Free não tem extensões de plugin), mas não substitui uma conta paga independente para o T0-08.
-3. **Baseline do Corrector (POC-13):** o prompt do GPT original e os seis documentos oficiais foram localizados na máquina do proprietário. Faltam as duas peças revisadas do pacote `tcf-ee-corrector-1.0.0-review.zip` (`SKILL.md` revisado e `references/assessment-methodology.md`).
-5. **Política de referências (POC-13):** aceitar ou ajustar a política proposta em `docs/poc-matriz-direitos.md`.
+1. **Testes no ChatGPT (conta A):** POC-07 (conectar, gravar, ler em conversa nova), POC-08 (widget), POC-11 pelo [roteiro do T0-09](runbooks/poc-t0-09-roteiro.md) e, no app desktop, POC-09 (Skill + referência `REF-TCF-7Q4X`).
+2. **Conta B (POC-10):** um amigo com conta pessoal independente conecta o mesmo servidor e usa. Uma conta Free nova serve como teste negativo, não como substituta.
+3. **Testador Google** (POC-04): `POC_TESTER_EMAILS` no `.env.local` e o mesmo e-mail como usuário de teste no Google Cloud (modo Testing).
+4. **Política de referências (POC-13):** aceitar ou ajustar `docs/poc-matriz-direitos.md`.
+5. **Desligar as falhas simuladas** depois da rodada do T0-09: `supabase secrets unset POC_FAULT_INJECTION --remote`.
 6. **Exemplo de prova de EE da FEI:** o documento proíbe conservá-lo; ainda há uma cópia no Downloads do proprietário (decisão dele).
-7. **Nome do produto:** a marca TCF® é registrada; decidir antes da publicação se o nome muda.
+7. **Nome do produto:** a marca TCF® é registrada; decidir antes de qualquer publicação.
+8. **Pacote revisado do Corrector** (`tcf-ee-corrector-1.0.0-review.zip`): localizar antes do COR-01 (não bloqueia o G0).
 
 Resolvidas em 12/12/2026: Node 24.24.0 instalado pelo proprietário e fixado (N-02); Docker escolhido para o ambiente local (N-06); login por Google; organização Supabase no plano Free e projeto novo `tcf-poc` em `ca-central-1`; conta A (Plus) com opção de MCP customizado (N-13); publicação do prompt original autorizada; token da Management API e cliente OAuth do Google criados pelo proprietário.
 
@@ -197,12 +251,35 @@ Ver [docs/poc-matriz-direitos.md](poc-matriz-direitos.md) (POC-13). Política pr
 
 ## Alternativas / ADRs
 
-Nenhuma ADR nova ainda. Candidatas em §2.5 (C-1, C-3, C-4, C-8).
+**ADRs aceitas pelo proprietário durante o E0:** ADR-11 (repositório público) e ADR-12 (hospedagem web da PoC na Vercel Hobby), registradas na ARCHITECTURE.
 
-## Decisão recomendada
+**Candidatas, a formalizar no BE-01 com aceite do proprietário:**
 
-Não avaliada — E0 em andamento.
+| Candidata | Decisão proposta | Origem |
+|---|---|---|
+| Audiência do token | Hook de token acrescenta a URL do MCP ao `aud` dos tokens com `client_id`; o MCP exige essa audiência e o emissor | C-1 (resolvido na PoC) |
+| SDK MCP | `@modelcontextprotocol/server` v2 + `@supabase/server` na Edge Function; `ext-apps` 2.x no widget | POC-02 §2.4, POC-05 |
+| Política de referências | Link + paráfrase; extratos do CECR dentro da licença; tabela IRCC com fonte; nenhum PDF distribuído | POC-13 |
+| Origem do registro | Derivada do token no banco (`mcp` × `manual_import`), nunca informada pelo cliente | POC-12 |
+| Formato do `mcp.json` | Formato da OpenAI (auth em `extensions["com.openai"]`), mesmo falhando no schema portátil | N-22 |
+| Privilégios padrão | Migration inicial revoga privilégios padrão do `public` para `anon`/`authenticated`, além do teste-guarda | N-21 |
+| Alcance do token OAuth | Restringir o uso do token de cliente OAuth fora do MCP (políticas por `client_id` ou só RPC) | N-20 |
+
+**Alternativas prontas se os testes no ChatGPT falharem** (ARCHITECTURE §3.3): conexão individual por usuário pelo "Add custom MCP server" (já disponível no Plus); ferramentas textuais + portal se o widget falhar (o fallback textual e o portal estão prontos); instruções nas descrições das ferramentas se a Skill não carregar; portal manual se a integração não for viável para amigos.
+
+## Como reproduzir a evidência
+
+Pré-requisitos: `.env.local` preenchido (ver `.env.example`), Docker em execução para o banco local, Node 24.24.0.
+
+```sh
+corepack pnpm check && corepack pnpm test:db
+corepack pnpm exec supabase test db --remote --yes
+corepack pnpm poc:oauth-flow && corepack pnpm poc:token-expiry
+corepack pnpm poc:mcp-smoke && corepack pnpm poc:isolation
+corepack pnpm poc:faults        # exige POC_FAULT_INJECTION=on na função
+corepack pnpm poc:portal && corepack pnpm poc:plugin-build
+```
 
 ## Aceite explícito do proprietário
 
-Pendente.
+Pendente. Registrar aqui: decisão (GO / GO condicional / NO-GO), data, requisitos alterados (se houver) e riscos residuais aceitos.
