@@ -30,7 +30,8 @@
     "poc:plugin-install": "bash scripts/poc/install-test-plugin.sh",
     "poc:portal": "node scripts/poc/portal-import.ts",
     "build:widget": "pnpm --filter @tcf/poc-widget build",
-    "poc:faults": "node scripts/poc/fault-injection.ts"
+    "poc:faults": "node scripts/poc/fault-injection.ts",
+    "poc:token-expiry": "node scripts/poc/token-expiry.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

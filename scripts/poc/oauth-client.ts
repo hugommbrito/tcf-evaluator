@@ -31,12 +31,28 @@ export async function passwordSession(email: string, password: string): Promise<
   return String((await ok(res, "login por senha"))["access_token"]);
 }
 
+export type OAuthTokens = {
+  accessToken: string;
+  refreshToken: string;
+  clientId: string;
+  tokenUrl: string;
+};
+
 /** Access token emitido pelo servidor OAuth para um cliente registrado por DCR. */
 export async function oauthAccessToken(
   email: string,
   password: string,
   resource: string,
 ): Promise<string> {
+  return (await oauthTokens(email, password, resource)).accessToken;
+}
+
+/** Tokens completos (access + refresh) do fluxo OAuth, para testes de expiração e renovação. */
+export async function oauthTokens(
+  email: string,
+  password: string,
+  resource: string,
+): Promise<OAuthTokens> {
   const { url, auth, publishable } = supabase();
   const meta = await ok(
     await fetch(`${url}/.well-known/oauth-authorization-server/auth/v1`),
@@ -108,5 +124,10 @@ export async function oauthAccessToken(
     }),
     "troca do código",
   );
-  return String(tokens["access_token"]);
+  return {
+    accessToken: String(tokens["access_token"]),
+    refreshToken: String(tokens["refresh_token"]),
+    clientId,
+    tokenUrl: String(meta["token_endpoint"]),
+  };
 }
