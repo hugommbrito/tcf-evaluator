@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Revisão | 1.1 — 12/12/2026 (repositório de código público, ADR-11) |
+| Revisão | 1.2 — 16/12/2026 (repositório público, ADR-11; G0 = GO) |
 | Release alvo | 1.0.0 |
 | Status inicial | Todas as tarefas abertas; nenhuma infraestrutura provisionada |
 | Documentos | [PRD](PRD.md) · [Arquitetura](ARCHITECTURE.md) |
@@ -62,19 +62,21 @@ flowchart TD
 
 ### 2.1 Checklist G0 — evidência mínima
 
-- [ ] MCP remoto responde via Streamable HTTP; Inspector lista e valida os contratos.
-- [ ] OAuth funciona em ChatGPT real; não autenticado/expirado/forjado bloqueado.
-- [ ] A registra uma avaliação sintética; a mesma linha é recuperada em conversa nova.
-- [ ] B não lê nem altera dados de A por nenhum caminho testado.
-- [ ] Retry e timeout não duplicam; conflito de payload rejeitado.
-- [ ] Widget renderiza dentro da superfície alvo do ChatGPT e existe fallback textual.
-- [ ] Skill + MCP + referência de teste funcionam no pacote instalado.
-- [ ] B consegue instalar e operar em conta pessoal independente; restrições de plano registradas.
-- [ ] Confirmações de escrita observadas; usuário recusa e sistema não declara salvo; comportamento aceito pelo owner.
-- [ ] Portal alternativo funciona para consulta/importação manual; caminho documentado.
-- [ ] Direitos e acessibilidade das referências têm solução aprovada para beta e futura publicação.
-- [ ] Projeto usa apenas serviços gratuitos e plano de backup é viável; riscos residuais aceitos.
-- [ ] GO registrado com evidência e data, não presumido.
+> Concluído: **G0 = GO** em 16/12/2026. Evidência de cada item em [docs/poc-report.md](poc-report.md).
+
+- [x] MCP remoto responde via Streamable HTTP; Inspector lista e valida os contratos.
+- [x] OAuth funciona em ChatGPT real; não autenticado/expirado/forjado bloqueado.
+- [x] A registra uma avaliação sintética; a mesma linha é recuperada em conversa nova.
+- [x] B não lê nem altera dados de A por nenhum caminho testado.
+- [x] Retry e timeout não duplicam; conflito de payload rejeitado.
+- [x] Widget renderiza dentro da superfície alvo do ChatGPT e existe fallback textual.
+- [x] Skill + MCP + referência de teste funcionam no pacote instalado.
+- [x] B consegue instalar e operar em conta pessoal independente; restrições de plano registradas.
+- [x] Confirmações de escrita observadas; usuário recusa e sistema não declara salvo; comportamento aceito pelo owner.
+- [x] Portal alternativo funciona para consulta/importação manual; caminho documentado.
+- [x] Direitos e acessibilidade das referências têm solução aprovada para beta e futura publicação.
+- [x] Projeto usa apenas serviços gratuitos e plano de backup é viável; riscos residuais aceitos.
+- [x] GO registrado com evidência e data, não presumido.
 
 ### 2.2 Template obrigatório do relatório PoC
 
@@ -313,11 +315,11 @@ do owner antes de qualquer desenvolvimento dos demais épicos.
 
 ## 15. Decisões abertas antes de dados reais
 
-- [ ] Aprovar comportamento real de confirmação de escrita e alternativa de contingência (G0).
-- [ ] Confirmar caminho de instalação para amigos e superfícies/planos suportados (G0).
+- [x] Aprovar comportamento real de confirmação de escrita e alternativa de contingência (G0). — 16/12/2026: o ChatGPT grava sem confirmação; aceito pelo proprietário; registro recuperável mantido (poc-report T0-09, N-24).
+- [x] Confirmar caminho de instalação para amigos e superfícies/planos suportados (G0). — 16/12/2026: conexão individual por "Add custom MCP server" (contas Plus e Free); Skill pelo app desktop (poc-report T0-07, T0-08).
 - [ ] Aprovar região/transferência de dados e método de login sem custos imprevistos (G0/G1).
 - [ ] Aprovar retenção, backups, RPO/RTO, limiar de analytics e política de exclusão (G1).
-- [ ] Confirmar direitos dos seis documentos e versão redistribuível da metodologia (G0/G2).
+- [ ] Confirmar direitos dos seis documentos e versão redistribuível da metodologia (G0/G2). — Direitos: política aceita em 16/12/2026 (ADR-13, `docs/poc-matriz-direitos.md`). Falta a versão redistribuível da metodologia (G2).
 - [ ] Aprovar idiomas, identidade, domínio e páginas legais antes da publicação (G3/G4).
 - [ ] Definir a licença do código-fonte do repositório público; sem arquivo de licença, todos os direitos ficam reservados (antes de aceitar contribuições externas; no máximo G4).
 - [ ] Resolver capacidade Free conforme medições; não ativar serviços pagos automaticamente (G3).

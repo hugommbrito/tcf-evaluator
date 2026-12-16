@@ -2,7 +2,7 @@
 
 Corretor de Expression Écrite do TCF Canada integrado ao ChatGPT, com histórico e acompanhamento de progresso. Gratuito, sem monetização.
 
-**Estado:** prova de conceito técnica (E0). Nada aqui é o produto final, e nenhum serviço de produção existe. O próximo marco é o gate G0 (ver [docs/poc-report.md](docs/poc-report.md)).
+**Estado:** prova de conceito técnica (E0) concluída, com **G0 = GO** em 16/12/2026 ([relatório](docs/poc-report.md)). Próxima fase: E1, fundação de dados e segurança. Nenhum serviço de produção existe ainda.
 
 ## Documentação
 

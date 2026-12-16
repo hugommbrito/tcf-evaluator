@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Revisão | 1.2 — 12/12/2026 (ADR-11: repositório público; ADR-12: hospedagem web da PoC na Vercel) |
+| Revisão | 1.3 — 16/12/2026 (ADR-11: repositório público; ADR-12: hospedagem web da PoC na Vercel; ADR-13: política de referências) |
 | Release alvo | 1.0.0 |
 | Estado | Proposta aprovada conceitualmente; integração e operação a validar |
 | Referências internas | [PRD](PRD.md) · [Backlog](BACKLOG.md) |
@@ -25,6 +25,7 @@
 | ADR-10 | Gates e fases: PoC antes de schema definitivo | Eliminar maior risco: compatibilidade do host, autenticação, escrita e UI. Não tratar criação de plugin como prova de funcionamento. |
 | ADR-11 | Repositório GitHub público (decisão do proprietário, 12/12/2026) | Transparência e GitHub Actions sem limite de minutos. Em troca, histórico, issues, PRs, logs e artefatos de CI são públicos e permanentes: apagar depois não desfaz a exposição. A segurança não pode depender de sigilo do código; baseline privada, PDFs oficiais, dados, segredos e evidências não redigidas ficam fora do Git (§4). |
 | ADR-12 | Hospedagem web da PoC na Vercel Hobby (decisão do proprietário, 12/12/2026) | Substitui o Cloudflare Pages para a tela de consentimento OAuth e o portal mínimo da PoC: a CLI já estava instalada e autenticada, o que dispensou configuração manual. Hobby verificado em 12/12/2026: 100 GB de transferência, 1 milhão de requisições CDN e 1 milhão de invocações por mês; ao exceder, a conta é pausada, sem cobrança e sem compra de uso extra. Os termos de uso (eventual restrição a uso não comercial) não foram lidos e devem ser confirmados antes do beta. A hospedagem do portal do produto é decidida no TRK-08, com uso medido. |
+| ADR-13 | Política de referências (decisão do proprietário, 16/12/2026) | Nenhum PDF ou página oficial no repositório público nem no pacote do plugin; metodologia distribuída em texto próprio, com fatos parafraseados, seção/página, URL oficial e data; extratos do CECR só dentro da licença (≤ 500 palavras, não comercial, « © Conseil de l'Europe, 2021 »); da FEI, só link e paráfrase; tabela IRCC com fonte; o exemplo de prova de EE da FEI não é mantido. Base privada em `private/`. Matriz completa em `docs/poc-matriz-direitos.md` (POC-13). |
 
 ## 2. Diagrama de contexto
 

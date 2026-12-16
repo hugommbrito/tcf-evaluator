@@ -9,18 +9,17 @@ Instruções para agentes de código (Codex, Claude Code) e desenvolvedores. Fon
 - [docs/BACKLOG.md](docs/BACKLOG.md) — itens por ID, dependências, critérios de aceite, testes.
 - [docs/poc-report.md](docs/poc-report.md) — estado atual da PoC, evidências e pendências.
 
-## Fase atual: E0 (PoC técnica). Gate G0 ainda não aprovado.
+## Fase atual: E1 (fundação). G0 = GO em 16/12/2026.
 
-**Permitido:** somente itens `POC-01` a `POC-15`, na ordem de dependências do backlog.
+O proprietário registrou **G0 = GO** em `docs/poc-report.md` (seção "Aceite explícito do proprietário").
 
-**Proibido até o proprietário registrar G0 = GO em `docs/poc-report.md`:**
+**Permitido:** itens `BE-01` a `BE-11` (E1), na ordem de dependências do backlog. A PoC (`apps/poc-*`, `plugins/tcf-poc-test`, `scripts/poc`, migrations `poc_*`) é referência e evidência: reutilize o aprendizado, não necessariamente o código, e remova dados e ferramentas de teste do ambiente final (BACKLOG §3).
 
-- Implementar E1–E7: schema de produção, Corrector completo, Tracker, dashboard final, simulado, exportação, analytics.
-- Criar o plugin definitivo (`tcf-canada-writing-coach`), publicar, submeter ao diretório da OpenAI.
-- Provisionar produção, coletar dados reais, ativar qualquer serviço pago ou cobrança.
-- Criar projeto Supabase, conectar contas ChatGPT, convidar a conta B: são ações humanas. Prepare comandos e instruções; marque `BLOCKED` até o proprietário executar.
+**Proibido até o G1 aprovado:** E2–E7 (Corrector integrado, Tracker e portal do produto, simulado, exportação/analytics, beta, release).
 
-Se o host ou um serviço não oferecer um recurso necessário: registre a falha no relatório e pare no gate. Nunca simule sucesso. Mock, código gerado ou teste local **não** comprovam funcionamento no ChatGPT Web.
+**Sempre proibido sem aprovação específica do proprietário:** publicar ou submeter o plugin, provisionar produção, coletar dados reais, ativar serviço pago, mudar visibilidade ou permissões de acesso.
+
+Se o host ou um serviço não oferecer um recurso necessário: registre a falha e pare no gate. Nunca simule sucesso. Mock, código gerado ou teste local **não** comprovam funcionamento no ChatGPT.
 
 ## Comandos
 
