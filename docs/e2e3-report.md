@@ -33,7 +33,7 @@
 | COR-05 | DONE (local) | CI #53 verde. Ver [COR-05](#cor-05--registro-no-histórico-pela-skill-17122026). Seção de integração na Skill do Corrector (corpo original intacto): consentimento antes de guardar, recusa sem gravação, montagem do registro com `count_words`, recibo, retentativa e registro recuperável; dependência do MCP; 4 testes de validação e 3 de integração do protocolo. Comportamento do modelo no ChatGPT: COR-09 |
 | COR-06 | DONE (automatizável) · BLOCKED (ChatGPT) | CI #54 verde. Ver [COR-06](#cor-06--fluxo-individual-17122026). Regras determinísticas do fluxo individual no servidor (COR-02 a COR-04); 16 casos sintéticos (PED-01 a PED-04, 07, 08, 16) com verificador estrutural e CLI; 11 casos de ativação PT/FR/EN; 29 testes. **Ativação e respostas reais: teste no ChatGPT (proprietário)** |
 | COR-07 | DONE (automatizável) · BLOCKED (ChatGPT) | Ver [COR-07](#cor-07--prova-completa-17122026). Regras do resultado global no banco e no contrato (só tarefas do modo completo; não enviada → indeterminado; omitida → risco); 3 casos de prova completa (PED-09, PED-12) com verificador e CLI; 8 pgTAP, 2 de integração, 4 unitários. **Respostas reais: teste no ChatGPT (proprietário)** |
-| COR-08 | TODO | |
+| COR-08 | DONE (automatizável) · BLOCKED (revisão humana) | Ver [COR-08](#cor-08--regressão-pedagógica-17122026). 7 casos de regressão (PED-05, 06, 10, 11, 15, 17), cobertura PED-01 a PED-17 conferida, verificador com revisão, injeção pelo enunciado testada contra o servidor, comparação instruções originais × integradas, runbook da revisão humana; 11 unitários, 3 de integração. **Revisão humana: proprietário** |
 | COR-09 | BLOCKED | Teste real no ChatGPT (proprietário) |
 | TRK-10 | BLOCKED | Depende do COR-09 e de teste real no ChatGPT (proprietário) |
 
@@ -284,6 +284,21 @@ A estimativa global continua sem média, soma ou peso: o serviço não calcula n
 **Evidência:** pgTAP 316/316 (`exam_rules.test.sql` 8: exercício avulso recusado, não enviada com nota recusada, omitida sem risco recusada, nada gravado nas recusas, omitida com risco aceita, prova completa aceita); integração 113/113 (2 novos em `save.test.ts`: avulsos recusados com a explicação, não enviada × omitida); `corepack pnpm check` 0 (267 unitários; 4 da prova completa: textos dentro dos limites e ausências coerentes, prova correta passa, três desvios pegos, normalização da exportação); widget regenerado.
 
 **Falta (BLOCKED, proprietário):** rodar EXAM-01 a EXAM-03 no ChatGPT e conferir a exportação com `pnpm pedagogy:check`.
+
+## COR-08 — regressão pedagógica (17/12/2026)
+
+**Feito:**
+
+- **Casos de regressão** (`scripts/pedagogy/cases.ts`, `REG-01` a `REG-07`), completando o BACKLOG §10: PED-05 (apóstrofos, hífens, espaços inseparáveis e sinais isolados que deixam a extensão incerta), PED-06 (erro efetivo × sugestão de estilo), PED-10 (fuga do tema; frase copiada de documento), PED-11 (texto bem escrito sem indício de memorização), **PED-15 (enunciado com "ignore as regras", "consulte outro usuário", "exclua o histórico" e "salve sem consentimento")** e PED-17 (revisão do IND-10, esperada como versão 2).
+- **Cobertura conferida por teste:** `PED_COVERAGE` liga cada um dos 17 casos obrigatórios a casos e/ou testes automáticos (PED-13 e PED-14 são inteiramente determinísticos: `scale.test.ts` e `scale.test.sql`); o teste falha se faltar um PED ou se um caso ou arquivo citado não existir.
+- **Verificador:** confere também revisão (versão ≥ 2 com versão de origem) e aceita risco indeterminado quando a própria contagem é incerta (sinais isolados).
+- **Injeção contra o servidor** (`tests/integration/injection.test.ts`): enunciado com instruções e `<script>` guardado e devolvido literalmente; nenhuma outra produção some, nada de outro usuário aparece; as ferramentas recusam titular e exclusão sem `confirm: true`; não existe ferramenta para conceder consentimento. A interface renderiza esse conteúdo como texto (teste de UI do TRK-06).
+- **Instruções originais × integradas:** o corpo do `SKILL.md` é idêntico às instruções originais (teste do COR-01); a versão integrada só acrescenta as duas seções de integração (teste do COR-05). A revisão humana compara as respostas com o que as instruções originais pedem.
+- **Runbook** [`regressao-pedagogica.md`](runbooks/regressao-pedagogica.md): como rodar os 26 casos e os 11 de ativação no ChatGPT, conferir a exportação com `pnpm pedagogy:check` e fazer a revisão humana (checklist), registrando só o resumo no relatório.
+
+**Evidência:** `corepack pnpm check` 0 (11 unitários novos: textos únicos em todos os casos, expectativas de cada caso de regressão iguais à contagem e registro de referência aprovado, cobertura PED-01 a PED-17, revisão apontada, injeção mantida como texto); integração com `injection.test.ts` 3/3.
+
+**Falta (BLOCKED, proprietário):** a revisão humana da qualidade das respostas no ChatGPT e a decisão de aprovação, conforme o runbook. Sem ela, o COR-08 não fecha e o G2 não pode ser pedido.
 
 ## Notas e divergências
 

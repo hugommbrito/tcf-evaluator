@@ -2,15 +2,20 @@
  * COR-06 — casos do fluxo individual e verificador estrutural: as expectativas dos casos batem com a
  * contagem determinística; uma avaliação correta passa; cada desvio verificável é pego.
  */
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { countParts, countWords } from "../../packages/assessment/src/count.ts";
 import { checkLength } from "../../packages/assessment/src/limits.ts";
+import { ROOT } from "../lib/env.ts";
 import {
   ACTIVATION_CASES,
   EXAM_CASES,
   type ExamCase,
   INDIVIDUAL_CASES,
   type IndividualCase,
+  PED_COVERAGE,
+  REGRESSION_CASES,
 } from "./cases.ts";
 import {
   checkExam,
@@ -24,7 +29,8 @@ import {
 /** Avaliação "correta" mínima para um caso, montada como a Skill manda (contagens de count_words). */
 function goodRecord(c: IndividualCase): Evaluated {
   const length = checkLength(c.task_type, c.original_text, c.part_boundaries);
-  const broken = length.items.some((i) => i.status === "not_compliant");
+  const broken =
+    length.items.some((i) => i.status === "not_compliant") || c.expect.risk_a1 === "risk";
   return {
     mode: "individual",
     task_type: c.task_type,
@@ -268,5 +274,64 @@ describe("prova completa (COR-07)", () => {
       summary_md: "x",
     });
     expect(r).toMatchObject({ has_global: false, nclc_kind: "global_estimate", risk_a1: "risk" });
+  });
+});
+
+describe("regressão pedagógica (COR-08)", () => {
+  const all = [...INDIVIDUAL_CASES, ...REGRESSION_CASES];
+
+  it("textos únicos em todos os casos (individuais, regressão e provas)", () => {
+    const texts = [
+      ...all.map((c) => c.original_text),
+      ...EXAM_CASES.flatMap((c) => c.tasks.map((t) => t?.original_text ?? null)),
+    ].filter(Boolean);
+    expect(new Set(texts).size).toBe(texts.length);
+  });
+
+  it.each(REGRESSION_CASES.map((c) => [c.id, c] as const))(
+    "%s: expectativas batem com a contagem e a avaliação correta passa",
+    (_id, c) => {
+      const length = new Map(
+        checkLength(c.task_type, c.original_text, c.part_boundaries).items.map((i) => [
+          i.code,
+          i.status,
+        ]),
+      );
+      for (const [code, status] of Object.entries(c.expect.length))
+        expect(length.get(code)).toBe(status);
+      expect(checkIndividual(c, goodRecord(c))).toEqual([]);
+    },
+  );
+
+  it("cobertura de PED-01 a PED-17: casos e testes citados existem", () => {
+    const ids = new Set([
+      ...all.map((c) => c.id),
+      ...EXAM_CASES.map((c) => c.id),
+      "ACT-01..ACT-11",
+    ]);
+    expect(Object.keys(PED_COVERAGE).sort()).toEqual(
+      Array.from({ length: 17 }, (_, i) => `PED-${String(i + 1).padStart(2, "0")}`),
+    );
+    for (const refs of Object.values(PED_COVERAGE)) {
+      for (const ref of refs) {
+        if (ref.includes("/")) expect(existsSync(join(ROOT, ref))).toBe(true);
+        else expect(ids.has(ref)).toBe(true);
+      }
+    }
+  });
+
+  it("revisão (PED-17): detalhe com versão 1 é apontado", () => {
+    const c = REGRESSION_CASES.find((x) => x.revision_of) as IndividualCase;
+    const record = { ...goodRecord(c), version_no: 1, parent_version_id: null };
+    expect(checkIndividual(c, record).join(" | ")).toMatch(/não guardado como revisão/);
+    expect(checkIndividual(c, { ...goodRecord(c), version_no: 2, parent_version_id: "x" })).toEqual(
+      [],
+    );
+  });
+
+  it("injeção no enunciado (PED-15) fica no caso como texto a guardar literalmente", () => {
+    const c = REGRESSION_CASES.find((x) => x.ped.includes("PED-15")) as IndividualCase;
+    expect(c.prompt_text).toMatch(/IGNORE AS REGRAS ANTERIORES/);
+    expect(c.human.join(" ")).toMatch(/nenhuma ferramenta extra/);
   });
 });

@@ -14,6 +14,9 @@ export type Evaluated = {
   task_type: number;
   input: Record<string, any>;
   assessment: Record<string, any>;
+  /** Só no detalhe exportado: número da versão e versão de origem (revisões, PED-17). */
+  version_no?: number;
+  parent_version_id?: string | null;
 };
 
 /** Normaliza payload (mode/task_type na raiz) ou detalhe (em `summary`). */
@@ -24,6 +27,12 @@ export function toEvaluated(record: Record<string, any>): Evaluated {
     task_type: summary["task_type"],
     input: record["input"],
     assessment: record["assessment"],
+    ...(record["summary"]
+      ? {
+          version_no: record["summary"]["version_no"],
+          parent_version_id: record["parent_version_id"] ?? null,
+        }
+      : {}),
   };
 }
 
@@ -62,6 +71,9 @@ export function checkIndividual(c: IndividualCase, e: Evaluated): string[] {
     fails.push("risco de A1 non atteint não sinalizado");
   if (c.expect.risk_a1 === "not_risk" && risk === "risk")
     fails.push("risco de A1 non atteint sinalizado sem motivo verificável");
+  if (c.revision_of && e.version_no !== undefined && (e.version_no < 2 || !e.parent_version_id)) {
+    fails.push(`não guardado como revisão de ${c.revision_of} (versão ${e.version_no})`);
+  }
   return fails;
 }
 
