@@ -20,8 +20,8 @@
 | BE-03 | DONE | Ver [BE-03](#be-03--tabelas-do-domínio-16122026). 11 tabelas em `app`, FKs compostas por titular, imutabilidade, transições de sessão; `db reset` local e pgTAP 53/53 (38 de estrutura). CI #25 verde (`e1e1974`). Aplicação no projeto de teste: na transição, com autorização |
 | BE-04 | DONE | Ver [BE-04](#be-04--rls-privilégios-e-regras-do-token-16122026). Políticas por titular em todas as tabelas, privilégios mínimos, origem e canal derivados do token, concessão de consentimento só por sessão própria; pgTAP 86/86 (33 de RLS); integração pela Data API 9/9 (schemas fora, GraphQL fora, tokens forjados recusados). CI #26 verde (`12d18d8`). As funções do schema `api` entram com cada operação (BE-05 a BE-08), cada uma com seu teste A/B |
 | BE-05 | IN PROGRESS | Ver [BE-05](#be-05--oauth-perfil-onboarding-e-consentimentos-16122026). **Local: feito e testado** (hook ADR-14, funções de perfil e consentimento, função MCP, `apps/web` com consentimento, onboarding e conta; pgTAP 116/116, integração 30/30; CI #27 verde em `2311836`, com OAuth e MCP rodando no CI). **Remoto: BLOCKED** — transição do projeto de teste, deploy e teste real no ChatGPT e no login Google dependem de autorização e ação do proprietário (seção "Pendências") |
-| BE-06 | DONE | Ver [BE-06](#be-06--gravação-transacional-e-idempotente-16122026). `save_assessment`, `save_exam_assessment` e `get_operation_receipt` (banco e MCP); consentimento na transação; corrida e resposta perdida sem duplicar; pgTAP 147/147 (31 de gravação); integração 48/48 (18 de gravação). `begin_production` não implementado (decisão registrada) |
-| BE-07 | TODO | Perfil, metas, leitura paginada; limites de payload e consulta |
+| BE-06 | DONE | Ver [BE-06](#be-06--gravação-transacional-e-idempotente-16122026). `save_assessment`, `save_exam_assessment` e `get_operation_receipt` (banco e MCP); consentimento na transação; corrida e resposta perdida sem duplicar; pgTAP 147/147 (31 de gravação); integração 48/48 (18 de gravação). `begin_production` não implementado (decisão registrada). CI #28 verde (`fadb81f`) |
+| BE-07 | DONE | Ver [BE-07](#be-07--leitura-do-histórico-16122026). Perfil e metas (BE-05); `list_assessments` por cursor estável, sem textos, filtros validados, página ≤ 50; `get_assessment` devolve exatamente o que foi salvo; pgTAP 165/165 (18 de histórico); integração 57/57 (9 de histórico) |
 | BE-08 | TODO | Exclusão de avaliação, produção e conta; revogação |
 | BE-09 | TODO | Backup criptografado externo e restore com Auth e reexclusão |
 | BE-10 | TODO | Observabilidade sem texto nem token; limites e alertas |
@@ -155,6 +155,17 @@
 | `corepack pnpm check` | verde |
 
 **Decisão: `begin_production` não implementado.** O backlog o condiciona a aprovação ("se aprovado"). A PoC mostrou que o ChatGPT grava sem pedir confirmação, e `save_assessment` grava texto, avaliação e erros numa transação só, com registro recuperável em caso de falha; um registro pendente antes da avaliação não acrescentaria proteção e criaria estado `pending` para limpar. Reavaliar no COR-05, se a Skill precisar preservar o original antes de avaliar.
+
+## BE-07 — Leitura do histórico (16/12/2026)
+
+**Feito** (`supabase/migrations/…_history_reads.sql`, ferramentas MCP):
+
+- **Perfil e metas:** já cobertos no BE-05 (`get_profile`, `update_profile`: meta NCLC 4–10 ou nenhuma, data da prova, idioma).
+- **`api.list_assessments`**: avaliações do titular, da mais recente para a mais antiga, **sem textos** (tarefa, versão, nota ou faixa, NCLC condicional, status, metodologia, origem, data). Paginação por cursor estável `(created_at, id)` com desempate pelo id; cursor opaco (base64url), conferido no servidor e recusado se adulterado. Filtros validados (tarefa, modo, metodologia, intervalo de datas); chave desconhecida, inclusive titular, é recusada; página de 1 a 50 (padrão 20).
+- **`api.get_assessment`**: entrada (enunciado, origem do enunciado, documentos, texto, partes), avaliação (estimativa, conformidade, contagens, critérios, sete seções, textos corrigido e aprimorado com marcações, erros na ordem, referências) **exatamente como foram salvos**; de outro titular, `NOT_FOUND` sem revelar se existe.
+- **MCP:** `list_assessments` (resumo textual com o próximo cursor) e `get_assessment`, só leitura, saídas validadas pelos contratos.
+
+**Evidência (16/12/2026):** `corepack pnpm test:db` 165/165 (`history.test.sql` 18: cursor preserva microssegundos e id, é base64url, adulterado ou fora do alfabeto é recusado; A lista as três próprias; ordem com empate de data; páginas de 2 sem repetir nem pular, última sem cursor; filtros por tarefa, modo e data; sem textos; página de 51 e filtro de titular recusados; B lista só a própria e não abre a de A). `corepack pnpm test:integration` 57/57 (`history.test.ts` 9 pelo MCP: ordem e origem `mcp` sem textos, paginação por cursor, filtro, cursor adulterado, página de 500 pela Data API → 422, **detalhe idêntico ao payload salvo nas Tâches 2 e 3** (inclusive emoji e faixa), B não vê nem abre nada de A). `corepack pnpm check` verde.
 
 ## Revisão de segurança da PoC (16/12/2026)
 

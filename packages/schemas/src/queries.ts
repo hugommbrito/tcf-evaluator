@@ -60,6 +60,8 @@ export const ListAssessmentsOutput = z.strictObject({
   next_cursor: Cursor.nullable(),
 });
 
+export type ListAssessmentsOutput = z.infer<typeof ListAssessmentsOutput>;
+
 export const GetAssessmentInput = z.strictObject({ assessment_id: z.uuid() });
 
 export const AssessmentDetail = z.strictObject({

@@ -11,11 +11,17 @@ export type Database = {
             [_ in never]: never
           }
           Functions: {
-            "get_operation_receipt":
+            "get_assessment":
+{ Args: { "p_assessment_id": string }; Returns: Json
+                           },
+"get_operation_receipt":
 { Args: { "p_operation": string,"p_request_id": string }; Returns: Json
                            },
 "get_profile":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"list_assessments":
+{ Args: { "p_filters"?: Json }; Returns: Json
                            },
 "save_assessment":
 { Args: { "p_payload": Json }; Returns: Json
