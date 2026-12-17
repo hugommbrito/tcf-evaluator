@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| Revisão | 1.3 — 16/12/2026 (ADR-11: repositório público; ADR-12: hospedagem web da PoC na Vercel; ADR-13: política de referências) |
+| Revisão | 1.4 — 16/12/2026 (ADR-14 a ADR-19, formalizadas a partir da PoC; correções de documentação apontadas no relatório da PoC) |
 | Release alvo | 1.0.0 |
-| Estado | Proposta aprovada conceitualmente; integração e operação a validar |
-| Referências internas | [PRD](PRD.md) · [Backlog](BACKLOG.md) |
+| Estado | G0 = GO em 16/12/2026; E1 (fundação) em andamento. Integração validada na PoC; produto em construção |
+| Referências internas | [PRD](PRD.md) · [Backlog](BACKLOG.md) · [Relatório da PoC](poc-report.md) · [Relatório do E1](e1-report.md) |
 
-> Este documento especifica a arquitetura pretendida e os contratos iniciais, não código implantado. SDKs, formatos e permissões devem ser confirmados na PoC. Não inventar endpoints públicos, IDs de plugins, credenciais ou capacidades de uma conta. Não desenvolver a solução completa até G0 = GO.
+> Este documento especifica a arquitetura pretendida e os contratos iniciais, não código implantado. Não inventar endpoints públicos, IDs de plugins, credenciais ou capacidades de uma conta. A PoC (§3) confirmou SDKs, formatos e permissões em 16/12/2026 (G0 = GO); o que ela descobriu está nas ADR-14 a ADR-19. E2–E7 aguardam o G1.
 
 ## 1. Decisões de arquitetura (ADRs)
 
@@ -26,6 +26,12 @@
 | ADR-11 | Repositório GitHub público (decisão do proprietário, 12/12/2026) | Transparência e GitHub Actions sem limite de minutos. Em troca, histórico, issues, PRs, logs e artefatos de CI são públicos e permanentes: apagar depois não desfaz a exposição. A segurança não pode depender de sigilo do código; baseline privada, PDFs oficiais, dados, segredos e evidências não redigidas ficam fora do Git (§4). |
 | ADR-12 | Hospedagem web da PoC na Vercel Hobby (decisão do proprietário, 12/12/2026) | Substitui o Cloudflare Pages para a tela de consentimento OAuth e o portal mínimo da PoC: a CLI já estava instalada e autenticada, o que dispensou configuração manual. Hobby verificado em 12/12/2026: 100 GB de transferência, 1 milhão de requisições CDN e 1 milhão de invocações por mês; ao exceder, a conta é pausada, sem cobrança e sem compra de uso extra. Os termos de uso (eventual restrição a uso não comercial) não foram lidos e devem ser confirmados antes do beta. A hospedagem do portal do produto é decidida no TRK-08, com uso medido. |
 | ADR-13 | Política de referências (decisão do proprietário, 16/12/2026) | Nenhum PDF ou página oficial no repositório público nem no pacote do plugin; metodologia distribuída em texto próprio, com fatos parafraseados, seção/página, URL oficial e data; extratos do CECR só dentro da licença (≤ 500 palavras, não comercial, « © Conseil de l'Europe, 2021 »); da FEI, só link e paráfrase; tabela IRCC com fonte; o exemplo de prova de EE da FEI não é mantido. Base privada em `private/`. Matriz completa em `docs/poc-matriz-direitos.md` (POC-13). |
+| ADR-14 | Audiência do token MCP por Custom Access Token Hook (decisão do proprietário, 16/12/2026; origem: C-1 da PoC) | O servidor OAuth do Supabase emite `aud: "authenticated"` e ignora o parâmetro `resource` (RFC 8707), mas a especificação MCP exige que o servidor confira que o token foi emitido para ele. Um hook de token acrescenta `<projeto>/functions/v1/mcp` (derivado do emissor, sem URL fixa no código) ao `aud` dos tokens com `client_id`; o servidor MCP exige essa audiência e o emissor do projeto. Sessões comuns do portal não recebem a audiência e são recusadas pelo MCP. Trade-off: todo cliente OAuth recebe a audiência (há um único servidor de recursos); o hook fica no caminho do login (erro nele impede a emissão de tokens), por isso tem testes pgTAP; o hook é ligado pela Management API, não pelo `config push` (N-15). Rever se o Supabase suportar RFC 8707 ou se surgir outro servidor de recursos. |
+| ADR-15 | SDK MCP v2 com `@supabase/server` na Edge Function (decisão do proprietário, 16/12/2026; origem: POC-02 §2.4 e POC-05) | `@modelcontextprotocol/server` 2.x (`createMcpHandler`, sem estado, Streamable HTTP) com `@supabase/server` (`withSupabase({ auth: "user", audience, issuer })`, `withOAuthProtectedResource`) e `@supabase/middleware` (`pipeline`). `verify_jwt = false`, porque a descoberta OAuth precisa passar sem token; a função valida o token ela mesma. Widget com `@modelcontextprotocol/ext-apps` 2.x, que exige o SDK v2. Versões exatas no `deno.json` da função e `deno.lock` versionado (N-19). Trade-off: SDK v2 recente (a linha 1.x só recebe correções até cerca de 27/01/2027); o Edge Runtime é compatível com Deno 2.1 e o Deno local é 2.9 (C-6), então cada função é conferida com `supabase functions serve` e deploy de teste. Descartados: SDK 1.x e `mcp-lite`. |
+| ADR-16 | Origem do registro derivada do token (decisão do proprietário, 16/12/2026; origem: POC-12) | O banco preenche `source_kind` a partir do JWT: token com `client_id` (emitido pelo servidor OAuth a um cliente como o ChatGPT) → `mcp`; sessão comum (portal) → `manual_import`. O cliente não tem privilégio de escrita na coluna e o payload não traz origem (o schema estrito recusa o campo). Trade-off: `mcp` significa "gravado por um cliente OAuth", não prova que foi o ChatGPT (registro dinâmico aberto, C-2); `model_label` continua rótulo declarado, não autoritativo. |
+| ADR-17 | `mcp.json` no formato da OpenAI (decisão do proprietário, 16/12/2026; origem: N-22) | O pacote segue o exemplo oficial da OpenAI, com a autenticação em `mcpServers.<nome>.extensions["com.openai"].auth`, embora o `mcp.schema.json` do Agent Plugins 1.0.0 feche o objeto do servidor (`additionalProperties: false`). O validador de schema registra essa falha como esperada; a validação que vale é o instalador do ChatGPT (T0-07). Trade-off: um host que siga só o schema portátil pode recusar o arquivo. Rever quando o schema e a OpenAI convergirem. |
+| ADR-18 | Privilégios padrão revogados nas migrations (decisão do proprietário, 16/12/2026; origem: N-21) | No projeto hospedado, os privilégios padrão dão `ALL` em tabelas, funções e sequências novas do `public` para `anon` e `authenticated`; no local sobram `TRUNCATE`, `REFERENCES`, `TRIGGER` e `MAINTAIN`, e funções novas herdam `EXECUTE` para `PUBLIC`. A migration de fundação revoga os privilégios padrão do papel que roda as migrations (`postgres`) para `anon`, `authenticated` e `PUBLIC`, globalmente e nos schemas da aplicação; toda permissão é concedida explicitamente na migration do objeto. O teste-guarda pgTAP (local, CI e remoto) cria objetos de prova e falha se algum nascer com privilégio para esses papéis, se faltar RLS ou se uma função não tiver `search_path` fixo. Trade-off: padrões de papéis que não controlamos (ex.: `supabase_admin`) ficam cobertos só pelo teste-guarda. |
+| ADR-19 | Dados só por funções da API; consentimento e exclusão de conta só por sessão própria (decisão do proprietário, 16/12/2026; origem: N-20 e N-24) | O token emitido a um cliente OAuth é um JWT comum de usuário e funciona direto na Data API do Supabase, com todos os poderes do titular. Para limitar esse alcance: tabelas da aplicação no schema `app`, que a Data API não expõe; a Data API expõe só o schema `api`, que contém apenas funções `SECURITY INVOKER` (a RLS das tabelas continua valendo); nenhum token lê ou grava tabela diretamente; GraphQL fica fora dos schemas expostos. Conceder consentimento e excluir a conta só aceitam sessão sem `client_id` (tela de consentimento OAuth e portal), então o modelo não liga o armazenamento sozinho, nem induzido por conteúdo do usuário; revogar continua possível pelo MCP. Trade-off: toda leitura vira função (paginação e limites já são exigidos, BE-07); o onboarding de consentimento acontece na tela de consentimento do OAuth (PRD §3.1), não no chat. Alternativa descartada: aceitar o alcance porque a RLS já limita ao titular. |
 
 ## 2. Diagrama de contexto
 
@@ -38,19 +44,21 @@ flowchart LR
     H --> W[MCP App / iframe]
     L -->|tools / HTTPS OAuth| M[Supabase Edge Function MCP]
     W -->|bridge do host / tools| M
-    U --> P[Portal React Cloudflare Pages]
+    U --> P[Portal React — hospedagem no TRK-08]
     P -->|Auth + API sob JWT| A[Supabase Auth]
     H -.->|OAuth authorization code + PKCE| A
-    M -->|token validado e usuário RLS| D[(PostgreSQL)]
-    P -->|JWT / funções autorizadas| D
+    M -->|token validado; funções do schema api; RLS| D[(PostgreSQL)]
+    P -->|JWT; funções do schema api| D
     A --> D
     D -.->|dump criptografado| B[Backup externo]
     O[Mantenedor] -->|agregados somente| P
 ```
 
-O modelo coordena a avaliação e envia dados estruturados ao MCP; não há chamada de IA no servidor. O componente recebe dados via MCP Apps e usa ferramentas autorizadas; não recebe chaves privadas. O portal tem acesso às mesmas operações de domínio via Supabase/RPC autenticado, sem bypass das regras. Usar endpoints adicionais de Edge Functions só quando necessários para operações que não podem ser realizadas diretamente com RLS e RPC. O ZIP contém manifesto, Skills e configuração de conexão; não hospeda o backend.
+O modelo coordena a avaliação e envia dados estruturados ao MCP; não há chamada de IA no servidor. O componente recebe dados via MCP Apps e usa ferramentas autorizadas; não recebe chaves privadas. O portal tem acesso às mesmas operações de domínio via funções autenticadas do schema `api` (ADR-19), sem bypass das regras. Usar endpoints adicionais de Edge Functions só quando necessários para operações que não podem ser realizadas diretamente com RLS e RPC. O ZIP contém manifesto, Skills e configuração de conexão; não hospeda o backend.
 
 ## 3. PoC obrigatória (G0)
+
+> **Concluída:** G0 = GO em 16/12/2026, todos os testes T0 aprovados ([relatório](poc-report.md)). O código da PoC saiu da árvore no BE-01 e está preservado na tag `poc-g0`. Esta seção fica como registro do que foi pedido.
 
 ### 3.1 Objetivo e limites
 
@@ -89,7 +97,7 @@ Construir uma fatia vertical descartável ou evolutiva com dois usuários sinté
 ## 4. Estrutura de repositório e padrões
 
 ```text
-tcf-canada/
+tcf-evaluator/                        # raiz do repositório
 ├── AGENTS.md                         # gates, comandos e regras de segurança
 ├── README.md
 ├── package.json / pnpm-workspace.yaml / lockfile
@@ -114,16 +122,18 @@ tcf-canada/
 │   ├── types/                       # tipos DB gerados e domínio
 │   └── ui/                          # componentes React compartilhados
 ├── supabase/
-│   ├── config.toml
-│   ├── migrations/
-│   ├── functions/mcp-server/
+│   ├── config.jsonc                 # formato da Supabase CLI 3.x (N-01 da PoC)
+│   ├── migrations/                  # schemas app (tabelas) e api (funções), ADR-19
+│   ├── functions/mcp/               # servidor MCP; URL e sufixo de audiência validados na PoC (ADR-14)
 │   ├── functions/_shared/
 │   ├── tests/                       # pgTAP / integração
 │   └── seed.sql                     # dados sintéticos somente
-├── scripts/backup/ / scripts/packaging/
-├── docs/                            # PRD, arquitetura, backlog, ADRs, PoC, runbooks
+├── scripts/lib/ / scripts/security/ / scripts/backup/ / scripts/packaging/
+├── docs/                            # PRD, arquitetura, backlog, ADRs, relatórios, runbooks
 └── .github/workflows/                # CI e deploy controlado
 ```
+
+Cada pasta nasce com o item do backlog que a usa, sem esqueletos vazios: `packages/schemas`, `packages/types`, `scripts/lib` e `scripts/security` no BE-01; `supabase/functions/mcp` e `apps/web` (login, consentimento OAuth e onboarding) no BE-05; `packages/assessment` no COR-02; `apps/dashboard` e `packages/ui` no E3; `plugin/` no E6. A função MCP importa `packages/*/src/*.ts` por caminho relativo com extensão `.ts`; o deploy com bundling inclui esses arquivos (N-09 da PoC).
 
 - Usar TypeScript strict, pnpm, Zod para validação em fronteiras, SDK MCP oficial/compatível, React + Recharts, jsPDF ou biblioteca equivalente após teste de fontes/acentos. Supabase CLI e migrations versionadas. Fixar versões de dependências testadas, não pressupor compatibilidade Deno/Node. Usar Vitest e pgTAP, MCP Inspector, testes de UI e integração real.
 - Domínio desacoplado do transporte: casos de uso `saveAssessment`, `listAssessments`, `compareVersions`, `startMockExam`, `exportHistory` etc.; adapters MCP e portal compartilham contratos e regras de autorização. Operações transacionais implementadas como RPC SQL quando apropriado; não simular transação com várias chamadas HTTP independentes.
@@ -163,13 +173,15 @@ erDiagram
 | `exam_sessions` | `user_id`, `mode`, `status`, `started_at`, `deadline_at`, `submitted_at`, `time_allocation`, `timing_source` | Estados válidos, prazo servidor, sessão pertence ao usuário |
 | `productions` | `user_id`, `session_id` nullable, `task_type`, `prompt_text`, `source_documents` JSONB, `prompt_origin` | Tarefa 1–3; enunciado congelado ao submeter; no simulado uma produção por tarefa |
 | `production_versions` | `user_id`, `production_id`, `parent_version_id`, `version_no`, `original_text`, `part_boundaries`, `status`, `submitted_at`, `content_hash` | Texto submetido imutável; pai da mesma produção/titular; rascunho editável sob condições |
-| `assessments` | `user_id`, `version_id`, `methodology_version`, `schema_version`, `plugin_version`, `source_kind`, `model_label` nullable, `status`, `estimate`, `compliance`, `criteria`, `sections`, `word_counts`, `references`, `created_at` | Estimativa nullable; fontes verificadas ou limitações; avaliação final não sobrescrita |
+| `assessments` | `user_id`, `version_id`, `methodology_version`, `schema_version`, `plugin_version`, `source_kind`, `model_label` nullable, `status`, `estimate`, `compliance`, `criteria`, `sections`, `word_counts`, `references`, `created_at` | Estimativa nullable; fontes verificadas ou limitações; avaliação final não sobrescrita; `source_kind` derivado do token pelo banco (ADR-16) |
 | `exam_assessments` | `user_id`, `session_id`, versão, `global_estimate`, `compliance`, `summary`, `status` | Global baseado em conjunto explícito; sem média automática; se incompleto, estado indeterminado/risco |
 | `exam_assessment_items` | `user_id`, `exam_assessment_id`, `task_type`, `assessment_id` nullable, `missing_reason` | No máximo uma linha por tarefa no resultado; vínculo ao mesmo usuário/sessão; ausência explícita |
 | `identified_errors` | `user_id`, `assessment_id`, `category_code`, `kind` error/style, `span`, `original`, `correction`, `explanation`, `rule_reference` | Trecho ancorado no original; posição validada; contagem sem dupla classificação |
 | `assessment_methodologies` | `version`, `reference_set_id`, `digest`, `changelog`, `released_at` | Somente migrations/admin de release; imutável |
 | `operation_receipts` | `user_id`, `operation`, `request_id`, `payload_hash`, `result_ids`, `created_at` | Unicidade (user, operação, request_id); mesmo payload retorna mesmo recibo |
 | `anonymous_statistics` | período, métrica, coorte, valor agregado | View/RPC ou snapshot sem ID de usuário; não conceder leitura de tabelas brutas ao admin do app |
+
+As tabelas ficam no schema `app`, que a Data API não expõe; clientes (MCP e portal) só chamam funções do schema `api` (ADR-19). Privilégios sempre explícitos na migration de cada objeto (ADR-18).
 
 Usar UUID, `timestamptz` UTC, `date` para data de exame, `smallint` e `check` para enum/range simples. Campos JSONB de feedback têm schema validado e versão; campos usados para filtro/índices (task, status, score, method, timestamps) devem ser colunas ou extrações indexadas; evitar cópias desnecessárias de textos. Sugestão inicial: índice `(user_id, created_at desc, id)`, índices de FK, unique por número de versão e por chave idempotente. Paginação por cursor estável `(created_at,id)`; sem downloads ilimitados em endpoints normais.
 
@@ -222,13 +234,12 @@ Definir transições e transação em servidor. Não permitir feedback em simula
     "sections": [],
     "errors": [],
     "references": [],
-    "source_kind": "chatgpt",
     "model_label": null
   }
 }
 ```
 
-Exemplo ilustrativo parcial de estrutura, não uma resposta pedagógica válida/final nem fixture para teste de aceite. Para `complete`, exigir sete seções identificadas por ID `original`, `corrected`, `evaluation`, `error_analysis`, `suggestions`, `improved`, `observations`, evidência dos três critérios e demais campos obrigatórios. `partial` permite lacunas justificadas, não forçar nota. Representar seções como conteúdo estruturado e Markdown seguro; separar texto original literal da marcação de apresentação e offsets de destaque. Não duplicar original em Markdown persistido se puder renderizá-lo com spans. Para textos corrigidos/aprimorados, armazenar conteúdo literal e marcações separadas. Usar limites de tamanho e paginação.
+Exemplo ilustrativo parcial de estrutura, não uma resposta pedagógica válida/final nem fixture para teste de aceite. O payload não traz origem: `source_kind` é derivado do token pelo banco (ADR-16), e um campo de origem no payload é recusado. Para `complete`, exigir sete seções identificadas por ID `original`, `corrected`, `evaluation`, `error_analysis`, `suggestions`, `improved`, `observations`, evidência dos três critérios e demais campos obrigatórios. `partial` permite lacunas justificadas, não forçar nota. Representar seções como conteúdo estruturado e Markdown seguro; separar texto original literal da marcação de apresentação e offsets de destaque. Não duplicar original em Markdown persistido se puder renderizá-lo com spans. Para textos corrigidos/aprimorados, armazenar conteúdo literal e marcações separadas. Usar limites de tamanho e paginação.
 
 ### 6.2 Validação e mapeamento
 
@@ -237,7 +248,7 @@ Exemplo ilustrativo parcial de estrutura, não uma resposta pedagógica válida/
 - Validação de nota `/20` inteira 0–20 ou `null`, faixa [min,max] válida; nível CECRL `A1 non atteint`, A1–C2 ou desconhecido; NCLC 4–10 ou faixa/null conforme versão de tabela. Aplicar tabela IRCC de EE anexada (4–5→4, 6→5, 7–9→6, 10–11→7, 12–13→8, 14–15→9, 16–20→10). Não extrapolar notas 0–3. A escala CECRL e o vínculo à nota são os da metodologia FEI versionada; conferir manual p. 25 antes de codificar fixtures. Backend não inventa nota nem recalcula estimativa qualitativa; verifica coerência e recusa payload inconsistente sem reescrever silenciosamente a nota.
 - NCLC em tarefa isolada tem `nclc_kind=conditional`. Em global, `global_estimate`; ambos estimados. Se avaliação completa tem falta de dados, risco ou intervalo atravessando categorias, armazenar justificativa, faixas e status; nunca fabricar ponto numérico para preencher gráfico.
 - `references` contém IDs, documento, página/seção, tipo `official_rule` ou `pedagogical_heuristic`, e marca se fonte foi consultada ou baseline utilizada. Não inventar citações. Método incorpora digest da baseline, versões das tabelas e data de vigência.
-- Importações manuais marcadas `source_kind=manual_import`, validadas estruturalmente, sem atestar autoria/autenticidade da avaliação. Não aceitar owner, timestamp administrativo, consentimento ou papel privilegiado a partir de arquivo. Separar histórico importado do produzido no fluxo do plugin se filtro solicitado. Export JSON versionado preserva dados para recuperação, não prova resultado oficial.
+- Importações manuais marcadas `source_kind=manual_import` pelo banco, a partir da sessão do portal (ADR-16), validadas estruturalmente, sem atestar autoria/autenticidade da avaliação. Não aceitar owner, timestamp administrativo, consentimento ou papel privilegiado a partir de arquivo. Separar histórico importado do produzido no fluxo do plugin se filtro solicitado. Export JSON versionado preserva dados para recuperação, não prova resultado oficial.
 
 ## 7. API MCP e ferramentas
 
@@ -248,7 +259,7 @@ Usar schema JSON/Zod para `inputSchema` e `outputSchema`; resultados concisos em
 | `get_profile` | nenhuma | Perfil e consentimentos próprios; read-only |
 | `update_profile` | meta/data/locale opcionais | Perfil atualizado; mutação |
 | `get_consents` | nenhuma | Estado vigente próprio; read-only |
-| `set_consent` | finalidade, escolha, versão da política | Recibo; ação explícita no onboarding/configurações, não inferir consentimento |
+| `set_consent` | finalidade, escolha, versão da política | Recibo. Pelo MCP, só revogação; conceder exige sessão própria, sem `client_id` (tela de consentimento OAuth ou portal, ADR-19). Não inferir consentimento |
 | `begin_production` | request_id, tarefa, enunciado, texto, sessão/revisão opcionais | IDs pendentes; opt-in + mutação; só se PoC aprovar UX |
 | `save_assessment` | request_id, IDs ou input, avaliação estruturada | Recibo de versão e avaliação; mutação idempotente |
 | `save_exam_assessment` | request_id, sessão/inputs, 3 itens ou ausência explícita, resumo global | Transação única e recibo global; mutação |
@@ -267,10 +278,10 @@ Usar schema JSON/Zod para `inputSchema` e `outputSchema`; resultados concisos em
 | `import_assessment` | request_id, registro estruturado | Recibo, marcado importado; mutação |
 | `delete_assessment` | assessment_id, confirmação | Exclusão conforme relações, impacto informado; destrutiva |
 | `delete_production` | production_id, confirmação | Exclusão de versões, avaliações dependentes e recomputação/invalidade global; destrutiva |
-| `delete_account_data` | confirmação reforçada/reautenticação quando aplicável | Recibo de solicitação/execução; destrutiva; sem aceitar ID externo |
+| `delete_account_data` | confirmação reforçada/reautenticação quando aplicável | Recibo de solicitação/execução; destrutiva; sem aceitar ID externo; só sessão própria, sem `client_id` (portal, ADR-19), portanto fora do MCP |
 | `get_anonymous_statistics` | intervalo amplo, métrica permitida | Agregado suprimido se coorte insuficiente; papel admin verificado; read-only |
 
-Portal pode implementar consentimento, importação e exclusão por RPC/Edge com UX equivalente; não é obrigatório expor todas as mutações ao modelo se houver risco. `set_consent` e exclusão de conta devem preferir UI direta do usuário, não invocação implícita. Declaração das ferramentas MCP a confirmar após testes de host; ferramentas administrativas não devem ser visíveis a candidatos se o host permitir separação; mesmo se listadas, sempre negar acesso não autorizado no servidor.
+Portal pode implementar consentimento, importação e exclusão por RPC/Edge com UX equivalente; não é obrigatório expor todas as mutações ao modelo se houver risco. Conceder consentimento e excluir a conta só aceitam sessão própria, sem `client_id` (ADR-19): o ChatGPT grava sem pedir confirmação (N-24 da PoC), então o modelo não pode ligar o armazenamento nem apagar a conta. Declaração das ferramentas MCP a confirmar após testes de host; ferramentas administrativas não devem ser visíveis a candidatos se o host permitir separação; mesmo se listadas, sempre negar acesso não autorizado no servidor.
 
 Códigos: `UNAUTHENTICATED`, `FORBIDDEN`, `CONSENT_REQUIRED`, `NOT_FOUND`, `VALIDATION_ERROR`, `IDEMPOTENCY_CONFLICT`, `VERSION_CONFLICT`, `SESSION_EXPIRED`, `METHOD_UNSUPPORTED`, `QUOTA_LIMIT`, `RATE_LIMIT`, `TEMPORARILY_UNAVAILABLE`. Usar status/erros MCP apropriados e reautenticação conforme protocolo. Não vazar existência de outro usuário. Evitar logs de prompts ou tokens; correlacionar por ID de operação.
 
@@ -311,9 +322,9 @@ Chave idempotente por ação e usuário, gerada pelo cliente/fluxo e reutilizada
 
 ### 8.1 OAuth e autorização
 
-- Supabase Auth como authorization server OAuth 2.1 e conta do serviço. Usar authorization code + PKCE, metadata de authorization server e protected resource, redirects exatos e HTTPS, refresh/reautorização. Verificar suporte de registro dinâmico ou cadastro de client conforme host/documentação e prova real. Provedor social (a definir) ou login permitido; não depender do e-mail de autenticação de teste para uso em escala.
-- Edge Function expõe transport Streamable HTTP e metadata/challenge para clientes MCP. Usar wrappers `withOAuthProtectedResource` e `withSupabase({ auth: 'user' })` se SDK e runtime passarem PoC, ou implementação equivalente segura validada. Checar assinatura, issuer, audiência/resource, expiração, escopos e principal; não aceitar JWT arbitrário do cliente. MCP e portal utilizam principal `auth.uid()` derivado do token validado. Ferramentas privadas exigem OAuth; descoberta pode ser pública conforme protocolo, sem dados pessoais.
-- Políticas `USING (auth.uid() = user_id)` e `WITH CHECK` equivalentes para operações permitidas em todas as tabelas de usuário. `INSERT`, `UPDATE`, `DELETE` grants mínimos; imutabilidade de versões e avaliações via RPC, triggers ou privilégios; negar tabelas privadas ao anon. RLS não é suficiente se RPC `SECURITY DEFINER` ignorar regras: preferir invoker; quando definer indispensável, `search_path` fixado, grants mínimos, check explícito do principal e testes.
+- Supabase Auth como authorization server OAuth 2.1 e conta do serviço. Usar authorization code + PKCE, metadata de authorization server e protected resource, redirects exatos e HTTPS, refresh/reautorização. Registro dinâmico (DCR) validado com o ChatGPT na PoC; como qualquer um pode registrar um cliente, a tela de consentimento recusa redirects fora de uma lista de hosts permitidos (BE-05). Login por Google (decisão do proprietário, 16/12/2026); não depender do e-mail de autenticação embutido, inviável em escala.
+- Edge Function expõe transport Streamable HTTP e metadata/challenge para clientes MCP, com `withOAuthProtectedResource` e `withSupabase({ auth: "user", audience, issuer })` (ADR-15), validados na PoC. Audiência do MCP acrescentada pelo hook de token (ADR-14). Checar assinatura, issuer, audiência/resource, expiração, escopos e principal; não aceitar JWT arbitrário do cliente. MCP e portal utilizam principal `auth.uid()` derivado do token validado. Ferramentas privadas exigem OAuth; descoberta pode ser pública conforme protocolo, sem dados pessoais.
+- Tabelas no schema `app` (não exposto) e API só por funções do schema `api` (ADR-19); privilégios padrão revogados e grants explícitos (ADR-18). Políticas `USING (auth.uid() = user_id)` e `WITH CHECK` equivalentes para operações permitidas em todas as tabelas de usuário. `INSERT`, `UPDATE`, `DELETE` grants mínimos; imutabilidade de versões e avaliações via RPC, triggers ou privilégios; negar tabelas privadas ao anon. RLS não é suficiente se RPC `SECURITY DEFINER` ignorar regras: preferir invoker; quando definer indispensável, `search_path` fixado, grants mínimos, check explícito do principal e testes.
 - Service role apenas em tarefas operacionais restritas, nunca no navegador, widget, manifesto ou caminho normal de gravação. Admin de aplicativo com claim/role controlada no servidor (não metadata editável pelo usuário) e acesso somente a agregações. Isolar chave de administração e documentar acesso emergencial. RLS não restringe proprietário com privilégios de banco; esclarecer isso na política.
 - Testes negativos: token de outro app, scope insuficiente, token expirado, manipulação de ID, FK cruzada, tentativa via REST/RPC/export, acesso a objeto assinado de outro usuário, elevação de role, bypass de consentimento e SQL injection.
 
@@ -330,12 +341,12 @@ Gerar agregações server-side apenas de usuários com consentimento vigente, co
 ## 9. Interface MCP Apps e portal
 
 - Bundle React para widget, recursos versionados `ui://tcf/dashboard-v1.html`; usar `text/html;profile=mcp-app`, metadata de recurso e domínio/CSP verificados conforme documentação atual. Ferramenta `show_dashboard` liga recurso via `_meta.ui.resourceUri`; separar ferramentas de dados sem UI para evitar renderização repetida. Conteúdo inicial e atualizações seguem outputSchema e bridge do host. Não injetar segredo em `_meta` nem depender de acesso irrestrito a browser/network. Validar componente em iframe e no portal; se SDK divergir, manter adaptadores de dados separados.
-- Portal React/Cloudflare Pages usa SDK de autenticação e RPC/Edge com RLS; páginas públicas de apresentação, suporte, política/termos e fluxo de consentimento. Sem API de IA própria. Login de candidatos sem plugin; importação JSON versionada; marcar manual. Exportação CSV com UTF-8 (BOM opcional), neutralização de fórmulas (`=`, `+`, `-`, `@` e separadores perigosos); PDF com fontes/acentos, paginação e nota de estimativa. Exportar JSON completo para restore pelo usuário. Preferir geração em cliente quando seguro e viável para reduzir armazenamento; se servidor gerar, link assinado curto, autorização antes de gerar e expurgo.
+- Portal React (hospedagem decidida no TRK-08 com uso medido; a PoC usou Vercel Hobby, ADR-12) usa SDK de autenticação e funções do schema `api`/Edge com RLS; páginas públicas de apresentação, suporte, política/termos e fluxo de consentimento. Sem API de IA própria. Login de candidatos sem plugin; importação JSON versionada; marcar manual. Exportação CSV com UTF-8 (BOM opcional), neutralização de fórmulas (`=`, `+`, `-`, `@` e separadores perigosos); PDF com fontes/acentos, paginação e nota de estimativa. Exportar JSON completo para restore pelo usuário. Preferir geração em cliente quando seguro e viável para reduzir armazenamento; se servidor gerar, link assinado curto, autorização antes de gerar e expurgo.
 - UI tem overview, evolução, histórico, erros, revisões, simulados, configurações e administração agregada (portal separado preferencialmente). Métricas de tarefas e global segregadas. Testar estados sem dados, offline, expirado, parcial, erro, consentimento negado, método antigo e renderização móvel. Nenhuma ação destrutiva sem confirmação clara.
 
 ## 10. Empacotamento, referência e distribuição
 
-Manifesto portátil `plugin.json` com `$schema` Agent Plugins 1.0, `name=tcf-canada-writing-coach`, versão semântica, `displayName=TCF Canada Writing Coach`, categoria `Education & Research`, descrição curta ≤30 caracteres. `mcp.json` com schema MCP portátil e URL HTTPS real a ser configurada após deploy, transport `streamable-http`, autenticação OAuth de acordo com formato vigente. Skills com frontmatter e `agents/openai.yaml` quando necessário; descrições de seleção claras e dependências reais, nunca IDs fictícios. Sem hook local ou stdio no pacote Web. Arquivo `.app.json`/compatibilidade somente para caminho de conexão privada que o exigir; pacote público conforme regras da OpenAI, sem referências de conta que não sejam publicáveis. Validar JSON/YAML/ZIP e recursos referenciados.
+Manifesto portátil `plugin.json` com `$schema` Agent Plugins 1.0, `name=tcf-canada-writing-coach`, versão semântica, `displayName=TCF Canada Writing Coach`, categoria `Education & Research`, descrição curta ≤30 caracteres. `mcp.json` com schema MCP portátil e URL HTTPS real a ser configurada após deploy, transport `streamable-http`, autenticação OAuth no formato da OpenAI (`extensions["com.openai"].auth`, ADR-17). Skills com frontmatter e `agents/openai.yaml` quando necessário; descrições de seleção claras e dependências reais, nunca IDs fictícios. Sem hook local ou stdio no pacote Web. Arquivo `.app.json`/compatibilidade somente para caminho de conexão privada que o exigir; pacote público conforme regras da OpenAI, sem referências de conta que não sejam publicáveis. Validar JSON/YAML/ZIP e recursos referenciados.
 
 Importar a baseline anterior de correção, verificar digest do ZIP original `552f17a09a0c70d3b037a0f8bdb0f69ea8111b25b96e2b50a5ba43551a3e8f54` (calculado no pacote desta conversa). Não publicar os seis PDFs anexados por padrão. Registrar para cada um título, edição, página, licença/condições, fonte e alternativa. Permissões de distribuição também importam para beta compartilhado. O CECR tem aviso de direitos autorais e condições de reprodução; exemplo de prova tem aviso de conservação/cópia. Preparar metodologia derivada em paráfrases, referências de seção e links oficiais verificados; preservar baseline privada fora do repositório público (ADR-11), que recebe somente a versão derivada aprovada; validar que Skills consultam recursos necessários e que não alegam consulta a documentos inacessíveis. Se precisar substituir recurso, registrar alteração e reaprovar metodologia. Não transformar documentos em conteúdo público apenas por estarem disponíveis online.
 
@@ -345,11 +356,11 @@ Distribuição: PoC em contas reais separadas; beta por fluxo suportado de impor
 
 ### 11.1 Ambientes e deploy
 
-`local`: Supabase CLI + seed sintético; `poc`: projeto Free de teste; `production`: só após aprovação. Verificar número de projetos gratuitos permitidos e pausar/encerrar PoC se necessário sem perder evidências. CI: lint/typecheck, testes unitários, migrations + pgTAP, contract tests, build widget/portal, teste de empacotamento; deploy manual aprovado ou workflow protegido, sem segredos em logs. Migrações compatíveis expand/contract; backup antes de mudança destrutiva; rollback de app e plano de restore para schema. URLs distintas, secrets por ambiente. Não copiar produção em dev.
+`local`: Supabase CLI + seed sintético; `test`: o projeto Free de teste da PoC (`tcf-poc`, `ca-central-1`), reaproveitado como ambiente de teste do produto, só com dados sintéticos, depois de retirados os objetos da PoC (com autorização do proprietário); `production`: só após aprovação. O Free permite 2 projetos ativos por conta, somando todas as organizações (POC-02 §2.3): criar produção ou um projeto isolado de restore pode exigir pausar outro projeto, sem perder evidências. CI: lint/typecheck, testes unitários, migrations + pgTAP, contract tests, build widget/portal, teste de empacotamento; deploy manual aprovado ou workflow protegido, sem segredos em logs. Migrações compatíveis expand/contract; backup antes de mudança destrutiva; rollback de app e plano de restore para schema. URLs distintas, secrets por ambiente. Não copiar produção em dev.
 
 ### 11.2 Limites e orçamento
 
-Plano Free verificado tem limite nominal de banco de 500 MB e pode pausar após uma semana de inatividade; conferir quotas vigentes de invocações, egress, Auth, projetos e Pages antes do deploy. Exemplo de planejamento: 100 usuários × 12 avaliações/mês × 20 KB ≈ 24 MB/mês de payload bruto; margem proposta de 400 MB úteis dá ~16,7 meses nesse cenário, mas índices, TOAST, WAL, metadata, sessões, versões e compressão podem alterar substancialmente. Medir `pg_database_size`, tamanhos por tabela/índice, bytes por avaliação, invocações, egress e uso de auth no beta. Alertas operacionais propostos 70/85/95%; ajustar após PoC. Não pagar automaticamente: limitar novas inscrições, oferecer exports, interromper novas escritas de modo transparente antes de falha; nenhum registro existente deve ser apagado para liberar espaço sem política/consentimento. Avaliar custos de domínio (subdomínio gratuito inicial), e-mail de autenticação, GitHub Actions, armazenamento externo e serviços de backup. Assinatura ChatGPT do usuário e limites da conta não são cobertos pelo orçamento do desenvolvedor.
+Plano Free verificado tem limite nominal de banco de 500 MB e pode pausar após uma semana de inatividade; conferir quotas vigentes de invocações, egress, Auth, projetos e hospedagem web antes do deploy. Exemplo de planejamento: 100 usuários × 12 avaliações/mês × 20 KB ≈ 24 MB/mês de payload bruto; margem proposta de 400 MB úteis dá ~16,7 meses nesse cenário, mas índices, TOAST, WAL, metadata, sessões, versões e compressão podem alterar substancialmente. Medir `pg_database_size`, tamanhos por tabela/índice, bytes por avaliação, invocações, egress e uso de auth no beta. Alertas operacionais propostos 70/85/95%; ajustar após PoC. Não pagar automaticamente: limitar novas inscrições, oferecer exports, interromper novas escritas de modo transparente antes de falha; nenhum registro existente deve ser apagado para liberar espaço sem política/consentimento. Avaliar custos de domínio (subdomínio gratuito inicial), e-mail de autenticação, GitHub Actions, armazenamento externo e serviços de backup. Assinatura ChatGPT do usuário e limites da conta não são cobertos pelo orçamento do desenvolvedor.
 
 ### 11.3 Backups e restore
 
@@ -377,6 +388,8 @@ Logs estruturados: `correlation_id`, tool, status, latency, versão, código de 
 | Skill/arquivos não carregam | Alta | T0-07/11; recurso permitido e metodologia versionada; sem falsa citação |
 | OAuth/MCP não funciona no runtime | Crítica | T0-01/02; teste metadata/transport/SDK; alternativa via ADR, não sem auth |
 | Dados cruzados entre usuários | Crítica | RLS/FKs/RPC/testes A/B; bloquear release |
+| Consentimento OAuth induzido: cliente registrado por terceiro (DCR aberto) com nome enganoso | Alta | Tela de consentimento recusa redirect fora da lista de hosts, mostra o destino e avisa; limpeza de clientes antigos; reavaliar CIMD/cliente fixo (BE-05, C-2 da PoC) |
+| Token do cliente OAuth usado fora do MCP | Média | Tabelas fora da Data API, só funções em `api`; consentimento e exclusão de conta só por sessão própria (ADR-19) |
 | Nota inconsistente por modelo/versão | Alta | Rubrica, casos de regressão, evidência humana, metodologia e versão; não garantir nota |
 | Dados não salvos/duplicados | Crítica | Recibos, idempotência, transação, fallback JSON, retry |
 | Quota/pausa/free tier | Alta | Capacidade, alerts, export, backup; sem custo automático |
@@ -396,6 +409,6 @@ Documentação consultada para confirmar capacidade arquitetural; não garante a
 - OpenAI — [Add UI to MCP server](https://developers.openai.com/plugins/build/chatgpt-ui), [Reference](https://developers.openai.com/plugins/reference), [Plugin guidelines](https://developers.openai.com/plugins/plugin-guidelines), [Security & privacy](https://developers.openai.com/plugins/guides/security-privacy).
 - Supabase — [Deploy MCP servers](https://supabase.com/docs/guides/ai-tools/byo-mcp), [MCP authentication](https://supabase.com/docs/guides/auth/oauth-server/mcp-authentication), [OAuth 2.1 server](https://supabase.com/docs/guides/auth/oauth-server), [OAuth flows](https://supabase.com/docs/guides/auth/oauth-server/oauth-flows), [Edge Functions](https://supabase.com/docs/guides/functions), [Securing Edge Functions](https://supabase.com/docs/guides/functions/auth).
 - Supabase — [Pricing](https://supabase.com/pricing), [Database backups](https://supabase.com/docs/guides/platform/backups). Free tier exige estratégia externa de backup.
-- Cloudflare — [Pages platform limits](https://developers.cloudflare.com/pages/platform/limits/).
+- Cloudflare — [Pages platform limits](https://developers.cloudflare.com/pages/platform/limits/) (opção substituída pela Vercel na PoC, ADR-12; portal do produto decidido no TRK-08).
 
 **Referências pedagógicas:** consultar índice da baseline `assessment-methodology.md` e seção 5 do PRD. Arquivos oficiais fornecidos pelo proprietário não estão republicados neste pacote documental.

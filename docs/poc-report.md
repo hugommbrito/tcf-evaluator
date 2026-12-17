@@ -202,8 +202,8 @@ Resolvidas: decisão G0 = GO, política de referências e riscos residuais aceit
 
 Candidatas a ADR ou a ajuste nos documentos. Nenhuma muda requisito; todas aguardam ciência do proprietário.
 
-- **N-01 — Supabase CLI 3.x usa `supabase/config.jsonc`**, não `config.toml` como na árvore da ARCHITECTURE §4 (desde a CLI 3.4.0; o TOML continua aceito). Ajustar o documento na próxima revisão.
-- **N-02 — Versão do Node.** O Node 24 está em manutenção até abril/2028 e basta para as ferramentas (as Edge Functions rodam em Deno). Mas o MCP Inspector 2.19.0 exige Node ≥ 24.22.1, e o fixado é 24.16.0. Resolvido em 12/12/2026: Node 24.24.0 instalado pelo proprietário via nvm e fixado em `.nvmrc` (substitui `.node-version`; o CI lê o mesmo arquivo); `engines` exige ≥ 24.22.1. Reavaliar o Node 26 (LTS ativo) no BE-01.
+- **N-01 — Supabase CLI 3.x usa `supabase/config.jsonc`**, não `config.toml` como na árvore da ARCHITECTURE §4 (desde a CLI 3.4.0; o TOML continua aceito). Corrigido na ARCHITECTURE rev. 1.4 (16/12/2026).
+- **N-02 — Versão do Node.** O Node 24 está em manutenção até abril/2028 e basta para as ferramentas (as Edge Functions rodam em Deno). Mas o MCP Inspector 2.19.0 exige Node ≥ 24.22.1, e o fixado é 24.16.0. Resolvido em 12/12/2026: Node 24.24.0 instalado pelo proprietário via nvm e fixado em `.nvmrc` (substitui `.node-version`; o CI lê o mesmo arquivo); `engines` exige ≥ 24.22.1. Reavaliado no BE-01 (16/12/2026): fica o Node 24, em manutenção até abril/2028, porque o MCP Inspector 2.19.0 exige `^24.22.1`.
 - **N-03 — Deno fixado via npm** (`"deno-cli": "npm:deno@2.9.9"`), não instalado globalmente. Ao adicionar `deno` direto, o pnpm 12 o converte em `devEngines.runtime`, o que declara Deno como runtime do projeto inteiro e faz todo comando `npm` falhar no repositório. O alias evita isso. O postinstall do pacote fica bloqueado (`allowBuilds: deno: false`): ele só copia o binário já baixado, e o `bin.cjs` faz o mesmo na primeira execução. O Edge Runtime é compatível com Deno 2.1, não 2.9 (C-6).
 - **N-04 — Idade mínima de publicação do pnpm respeitada.** O Biome 2.6.11 saiu no dia (12/12/2026, ~14h34 UTC) e foi barrado; fixado 2.6.10. Regra registrada no `AGENTS.md`: não criar exceções.
 - **N-05 — Ambiente local do mantenedor.** O Homebrew instalado é a versão Intel (x86_64, Rosetta) num Mac Apple Silicon, sem suporte no macOS 27: não há binários prontos e `deno`/`gh` exigiriam compilar do zero. Por isso as ferramentas foram fixadas via npm no projeto. O `gh` não foi instalado (opcional).
@@ -255,17 +255,17 @@ Ver [docs/poc-matriz-direitos.md](poc-matriz-direitos.md) (POC-13). Política pr
 
 **ADRs aceitas pelo proprietário durante o E0:** ADR-11 (repositório público) e ADR-12 (hospedagem web da PoC na Vercel Hobby), registradas na ARCHITECTURE.
 
-**Candidatas, a formalizar no BE-01 com aceite do proprietário:**
+**Candidatas formalizadas no BE-01** (aceitas pelo proprietário em 16/12/2026, registradas na ARCHITECTURE rev. 1.4):
 
-| Candidata | Decisão proposta | Origem |
+| Candidata | Decisão registrada | Origem |
 |---|---|---|
-| Audiência do token | Hook de token acrescenta a URL do MCP ao `aud` dos tokens com `client_id`; o MCP exige essa audiência e o emissor | C-1 (resolvido na PoC) |
-| SDK MCP | `@modelcontextprotocol/server` v2 + `@supabase/server` na Edge Function; `ext-apps` 2.x no widget | POC-02 §2.4, POC-05 |
-| Política de referências | Link + paráfrase; extratos do CECR dentro da licença; tabela IRCC com fonte; nenhum PDF distribuído | POC-13 |
-| Origem do registro | Derivada do token no banco (`mcp` × `manual_import`), nunca informada pelo cliente | POC-12 |
-| Formato do `mcp.json` | Formato da OpenAI (auth em `extensions["com.openai"]`), mesmo falhando no schema portátil | N-22 |
-| Privilégios padrão | Migration inicial revoga privilégios padrão do `public` para `anon`/`authenticated`, além do teste-guarda | N-21 |
-| Alcance do token OAuth | Restringir o uso do token de cliente OAuth fora do MCP (políticas por `client_id` ou só RPC) | N-20 |
+| Audiência do token | ADR-14 | C-1 (resolvido na PoC) |
+| SDK MCP | ADR-15 | POC-02 §2.4, POC-05 |
+| Política de referências | ADR-13 (já registrada no G0) | POC-13 |
+| Origem do registro | ADR-16 | POC-12 |
+| Formato do `mcp.json` | ADR-17 | N-22 |
+| Privilégios padrão | ADR-18 | N-21 |
+| Alcance do token OAuth | ADR-19: tabelas no schema `app` (fora da Data API), só funções em `api`; consentimento e exclusão de conta só por sessão própria | N-20, N-24 |
 
 **Alternativas prontas se os testes no ChatGPT falharem** (ARCHITECTURE §3.3): conexão individual por usuário pelo "Add custom MCP server" (já disponível no Plus); ferramentas textuais + portal se o widget falhar (o fallback textual e o portal estão prontos); instruções nas descrições das ferramentas se a Skill não carregar; portal manual se a integração não for viável para amigos.
 

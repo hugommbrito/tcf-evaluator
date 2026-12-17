@@ -2,16 +2,16 @@
 
 | Campo | Valor |
 |---|---|
-| Revisão | 1.2 — 16/12/2026 (repositório público, ADR-11; G0 = GO) |
+| Revisão | 1.3 — 16/12/2026 (E1 iniciado; região e login decididos; ADR-14 a ADR-19) |
 | Release alvo | 1.0.0 |
-| Status inicial | Todas as tarefas abertas; nenhuma infraestrutura provisionada |
+| Status | E0 concluído (G0 = GO em 16/12/2026); E1 em andamento ([relatório do E1](e1-report.md)). Produção não provisionada |
 | Documentos | [PRD](PRD.md) · [Arquitetura](ARCHITECTURE.md) |
 
 ## 1. Como executar
 
 Este backlog foi preparado para execução incremental com Codex ou por desenvolvedores. Cada item tem ID estável, dependência, prioridade e condição verificável. IDs `FR-*` e `NFR-*` correspondem ao PRD; `T0-*` à matriz da PoC na arquitetura. P0 = bloqueador do beta; P1 = obrigatório para a release estável; P2 = posterior. Os itens P1 não são opcionais no escopo aprovado de 1.0.0. Marcar tarefas como concluídas somente após evidência de teste, não apenas geração de código.
 
-**Regra fundamental:** iniciar somente E0. E1–E7 ficam bloqueados até G0 = GO registrado pelo proprietário. Nenhum agente deve criar o plugin definitivo, provisionar produção, publicar, coletar dados reais ou ativar cobrança por conta própria. Credenciais e aprovações são ações humanas quando necessárias. Se o host não oferecer recurso requerido, registrar falha e parar no gate, não simular sucesso.
+**Regra fundamental:** G0 = GO foi registrado pelo proprietário em 16/12/2026; E1 está liberado. E2–E7 ficam bloqueados até o G1 aprovado pelo proprietário. Nenhum agente deve criar o plugin definitivo, provisionar produção, publicar, coletar dados reais ou ativar cobrança por conta própria. Credenciais e aprovações são ações humanas quando necessárias. Se o host não oferecer recurso requerido, registrar falha e parar no gate, não simular sucesso.
 
 ### 1.1 Sequência e gates
 
@@ -123,6 +123,8 @@ Se `NO-GO`, interromper E1+. Se `GO condicional`, registrar quais requisitos mud
 
 **G1:** migrations e rollback/restore testados, RLS e consentimentos verificados, gravação atômica/idempotente e estratégia de exclusão aprovada. Nenhuma falha crítica de segurança aberta.
 
+**Notas do E1 (16/12/2026):** a revisão de segurança da PoC e o destino do código e dos dados de teste estão no [relatório do E1](e1-report.md). No BE-01, cada pasta nasce com o item que a usa, sem esqueletos vazios: `packages/assessment` no COR-02, `apps/web` no BE-05 (só login, consentimento OAuth e onboarding), `apps/dashboard` e `packages/ui` no E3. Tabelas no schema `app` e API só por funções do schema `api` (ADR-19); conceder consentimento e excluir conta só por sessão própria (BE-05, BE-08).
+
 ## 4. E2 — Corrector integrado
 
 | ID | Pri. | Dependências | Trabalho e critérios de aceite | PRD |
@@ -148,7 +150,7 @@ Se `NO-GO`, interromper E1+. Se `GO condicional`, registrar quais requisitos mud
 | TRK-05 | P0 | BE-05,07, TRK-02 | Meta NCLC 4–10/sem meta, data opcional e distância só para EE global defensável; versão de metodologia visível. | FR-10/11 |
 | TRK-06 | P0 | TRK-02..05 | Componentes compartilhados React: overview, histórico, gráficos, erros e revisão. Responsivo, teclado, loading, vazio e erro. | FR-11/12/13, NFR-07 |
 | TRK-07 | P0 | TRK-06, POC-08 | Bundle MCP App, recurso e tool de renderização, bridge para consultas, domínio/CSP, fallback textual. Testar no ChatGPT Web alvo. | FR-13 |
-| TRK-08 | P0 | TRK-06, BE-05,08 | Portal alternativo Cloudflare Pages com login/consent, histórico, gráficos, configuração e exclusão; sem LLM próprio. | FR-16/18 |
+| TRK-08 | P0 | TRK-06, BE-05,08 | Portal alternativo (hospedagem decidida aqui, com uso medido; a PoC usou Vercel Hobby, ADR-12) com login/consent, histórico, gráficos, configuração e exclusão; sem LLM próprio. | FR-16/18 |
 | TRK-09 | P0 | TRK-08, BE-06, COR-04 | Importação JSON validada, idempotente, marcada manual; export JSON para contingência; rejeitar campos owner/admin, schema desconhecido e arquivo inválido. | FR-18/19 |
 | TRK-10 | P0 | TRK-01..09, COR-09 | E2E: avaliação criada em chat A, recuperada em chat B da mesma conta, widget e portal mostram dados consistentes, outro usuário não vê; revisão comparável e exclusão reflete em todas as views. | FR-08..13/16/18 |
 
@@ -317,7 +319,7 @@ do owner antes de qualquer desenvolvimento dos demais épicos.
 
 - [x] Aprovar comportamento real de confirmação de escrita e alternativa de contingência (G0). — 16/12/2026: o ChatGPT grava sem confirmação; aceito pelo proprietário; registro recuperável mantido (poc-report T0-09, N-24).
 - [x] Confirmar caminho de instalação para amigos e superfícies/planos suportados (G0). — 16/12/2026: conexão individual por "Add custom MCP server" (contas Plus e Free); Skill pelo app desktop (poc-report T0-07, T0-08).
-- [ ] Aprovar região/transferência de dados e método de login sem custos imprevistos (G0/G1).
+- [x] Aprovar região/transferência de dados e método de login sem custos imprevistos (G0/G1). — 16/12/2026: Supabase em `ca-central-1` e login por Google, decididos pelo proprietário. Informar a localização dos dados na política de privacidade (BET-02).
 - [ ] Aprovar retenção, backups, RPO/RTO, limiar de analytics e política de exclusão (G1).
 - [ ] Confirmar direitos dos seis documentos e versão redistribuível da metodologia (G0/G2). — Direitos: política aceita em 16/12/2026 (ADR-13, `docs/poc-matriz-direitos.md`). Falta a versão redistribuível da metodologia (G2).
 - [ ] Aprovar idiomas, identidade, domínio e páginas legais antes da publicação (G3/G4).

@@ -3,11 +3,11 @@
 | Campo | Valor |
 |---|---|
 | Documento | PRD |
-| Revisão | 1.2 — 12/12/2026 (repositório público; hospedagem web da PoC na Vercel) |
+| Revisão | 1.3 — 16/12/2026 (G0 = GO; região e login decididos) |
 | Produto | TCF Canada Writing Coach |
 | Identificador | `tcf-canada-writing-coach` |
 | Release alvo | `1.0.0` |
-| Status | Arquitetura aprovada; desenvolvimento condicionado à PoC |
+| Status | G0 = GO em 16/12/2026; E1 (fundação) em andamento. E2–E7 aguardam o G1 |
 | Product owner | Hugo |
 | Modelo de distribuição | Beta com convidados; publicação pública posterior, se aprovada |
 | Modelo de negócio | Gratuito, sem monetização |
@@ -57,6 +57,7 @@ A experiência principal é conversar com o ChatGPT, receber a avaliação em se
 | Revisões vinculadas | Cada texto revisado é nova versão imutável, preserva avaliação anterior |
 | Corrector + Tracker juntos | Release 1.0.0 só após ambos entregues; PoC não é lançamento |
 | Solução híbrida | Código/migrations controlados pelo mantenedor, modelo do ChatGPT para avaliação |
+| Região e login (16/12/2026) | Banco no Supabase em `ca-central-1` (Canadá); login por Google; informar a localização dos dados na política de privacidade |
 | Repositório de código público (12/12/2026) | Tudo que entra no Git, inclusive histórico, issues, PRs e logs de CI, é publicação permanente: sem segredos, dados reais, baseline privada do Corrector, PDFs oficiais ou evidências não redigidas (ADR-11) |
 
 **Conflitos a administrar:** custo zero não permite prometer disponibilidade contínua, backups sem falhas ou perda zero; consentimento de armazenamento não elimina confirmações exigidas pelo ChatGPT; ter um servidor público HTTPS não garante que a plataforma permita instalar o plugin em qualquer plano. A PoC deve resolver o caminho técnico ou registrar o bloqueio. Não relaxar privacidade nem rotular dados não salvos como salvos para cumprir metas.
@@ -235,8 +236,8 @@ Metas de planejamento (não resultados medidos):
 
 ## 10. Decisões propostas ainda a validar
 
-Estas escolhas completam a arquitetura aprovada, mas não foram explicitamente determinadas pelo owner: região do banco (avaliar região disponível no Canadá/alternativa e informar transferências), método de login (preferência por OAuth social para evitar custo/limite de e-mail transacional), limiar estatístico inicial de 10 usuários distintos, retenção ativa até exclusão/solicitação e backups de 30 dias com expurgo, RPO/RTO, limites de payload e política de quota, idiomas da UI (PT-BR inicialmente, arquitetura traduzível), política para importações marcadas como externas, nome/domínio público/ícone final, e licença do código-fonte do repositório público (sem arquivo de licença, todos os direitos ficam reservados). Validar com owner e política aplicável antes de coletar dados reais. Direito de redistribuição dos PDFs e elegibilidade de publicação são pendências externas, não decisões já resolvidas.
+Decididas pelo owner em 16/12/2026: região do banco `ca-central-1` e login por Google (§2). As escolhas seguintes completam a arquitetura aprovada, mas ainda não foram explicitamente determinadas pelo owner: limiar estatístico inicial de 10 usuários distintos, retenção ativa até exclusão/solicitação e backups de 30 dias com expurgo, RPO/RTO, limites de payload e política de quota, idiomas da UI (PT-BR inicialmente, arquitetura traduzível), política para importações marcadas como externas, nome/domínio público/ícone final, e licença do código-fonte do repositório público (sem arquivo de licença, todos os direitos ficam reservados). Validar com owner e política aplicável antes de coletar dados reais. Direito de redistribuição dos PDFs e elegibilidade de publicação são pendências externas, não decisões já resolvidas.
 
 ## 11. Handoff para engenharia
 
-Utilizar [ARCHITECTURE.md](ARCHITECTURE.md) para contratos, dados, operação e segurança; [BACKLOG.md](BACKLOG.md) para ordem de implementação, gates e testes. Começar exclusivamente pelo épico E0. Não criar o plugin final nem implantar o produto completo até decisão GO registrada. A baseline privada de correção deve ser recuperada do pacote anterior, não reconstruída a partir de resumos.
+Utilizar [ARCHITECTURE.md](ARCHITECTURE.md) para contratos, dados, operação e segurança; [BACKLOG.md](BACKLOG.md) para ordem de implementação, gates e testes. O épico E0 foi concluído com G0 = GO registrado em 16/12/2026 ([relatório da PoC](poc-report.md)); o E1 está em andamento. Não criar o plugin final nem implantar o produto completo antes dos gates seguintes. A baseline privada de correção deve ser recuperada do pacote anterior, não reconstruída a partir de resumos.
