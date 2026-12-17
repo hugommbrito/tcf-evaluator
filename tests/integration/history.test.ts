@@ -37,7 +37,9 @@ beforeAll(async () => {
   });
   for (const name of ["save-assessment-t2-complete", "save-assessment-t3-partial"]) {
     const r = await call(mcpA, "save_assessment", fixture(name));
-    ids[name] = (r.structured?.["result"] as { assessment_id: string }).assessment_id;
+    ids[name] = String(
+      (r.structured?.["result"] as { assessment_id?: string } | undefined)?.assessment_id,
+    );
   }
 });
 
@@ -68,14 +70,15 @@ describe("listagem", () => {
     expect(first.text).toContain(cursor);
     const second = await call(mcpA, "list_assessments", { limit: 1, cursor });
     expect(
-      (second.structured?.["items"] as Array<{ assessment_id: string }>)[0]?.assessment_id,
+      (second.structured?.["items"] as Array<{ assessment_id: string }> | undefined)?.[0]
+        ?.assessment_id,
     ).toBe(ids["save-assessment-t2-complete"]);
     expect(second.structured?.["next_cursor"]).toBeNull();
   });
 
   it("filtra por tarefa", async () => {
     const r = await call(mcpA, "list_assessments", { task_type: 3 });
-    expect((r.structured?.["items"] as unknown[]).length).toBe(1);
+    expect((r.structured?.["items"] as unknown[] | undefined)?.length).toBe(1);
   });
 
   it("cursor adulterado: VALIDATION_ERROR", async () => {
