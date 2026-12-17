@@ -18,7 +18,7 @@ CONTAINER="supabase_db_tcf-evaluator"
 TMP="private/restore-tmp/$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$TMP"
 trap 'rm -rf "$TMP"' EXIT
-supa() { corepack pnpm exec supabase "$@" --agent no < /dev/null; }
+supa() { node_modules/.bin/supabase "$@" --agent no < /dev/null; }
 psql_local() { docker exec -i "$CONTAINER" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres "$@"; }
 
 start=$(date +%s)
@@ -31,8 +31,13 @@ echo "descriptografia: ok (AES-256-GCM autenticado)"
 supa db reset --no-seed >/dev/null 2>&1
 echo "banco local recriado pelas migrations (sem seed)"
 
-# Dados com gatilhos e FKs adiados pela própria sessão de restauração.
-{ echo "SET session_replication_role = replica;"; cat "$TMP/data.sql"; } | psql_local >/dev/null
+# Linhas que as migrations já gravam (configuração, metodologias de release) dariam chave duplicada:
+# esvazia as tabelas de app antes, e o backup prevalece. Gatilhos e FKs adiados pela sessão.
+{
+  echo "SET session_replication_role = replica;"
+  echo "DO \$\$ DECLARE r record; BEGIN FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'app' LOOP EXECUTE format('truncate table app.%I cascade', r.tablename); END LOOP; END \$\$;"
+  cat "$TMP/data.sql"
+} | psql_local >/dev/null
 echo "dados: carregados"
 
 supa db query --read-only -o json -f scripts/backup/counts.sql 2>/dev/null > "$TMP/counts.raw"
@@ -54,7 +59,7 @@ print("contagens e assinaturas:", "iguais ao momento do backup" if not bad else 
 sys.exit(1 if bad else 0)
 PY
 
-if corepack pnpm test:db < /dev/null > "$TMP/pgtap.log" 2>&1; then
+if node_modules/.bin/supabase test db --agent no < /dev/null > "$TMP/pgtap.log" 2>&1; then
   echo "pgTAP no banco restaurado: $(grep -E '^Files=' "$TMP/pgtap.log" | sed 's/,  .*//')"
 else
   echo "pgTAP no banco restaurado: FALHOU"; grep -E 'not ok|Failed' "$TMP/pgtap.log" | head -20; exit 1

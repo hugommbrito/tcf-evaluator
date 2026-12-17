@@ -43,6 +43,8 @@ export const ToolError = z.strictObject({
   code: ErrorCode,
   message: z.string().min(1).max(500),
   retryable: z.boolean(),
+  /** Identificador da requisição nos logs (BE-10), para suporte; não identifica o titular. */
+  correlation_id: z.uuid().optional(),
 });
 export type ToolError = z.infer<typeof ToolError>;
 

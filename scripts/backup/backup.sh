@@ -32,7 +32,7 @@ DIR="$DEST/$STAMP"
 mkdir -p "$DIR"
 # Em qualquer falha, não deixa dump em texto puro no disco (contém hashes de senha e tokens do Auth).
 trap 'rm -f "$DIR"/*.sql "$DIR/counts.raw"' EXIT
-supa() { corepack pnpm exec supabase "$@" --agent no < /dev/null; }
+supa() { node_modules/.bin/supabase "$@" --agent no < /dev/null; }
 
 start=$(date +%s)
 supa db dump ${TARGET[@]+"${TARGET[@]}"} --role-only -f "$DIR/roles.sql" >/dev/null 2>&1

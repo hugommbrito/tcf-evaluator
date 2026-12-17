@@ -42,6 +42,8 @@ Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fix
 | `corepack pnpm backup [--remote] [--dest <dir>] [--retention-days <n>]` | Backup criptografado (roles, schema, dados de `auth` e `app`), `SHA256SUMS`, contagens e retenção. Local por padrão; `--remote` só lê o projeto vinculado e exige **autorização do proprietário** ([runbook](docs/runbooks/backup-restore.md)) |
 | `corepack pnpm backup:restore-test <dir>` | Restaura um backup no banco **local**, compara contagens e roda o pgTAP inteiro no restaurado |
 | `corepack pnpm seed:local` | Popula só o stack local com dados sintéticos pelo caminho real (OAuth + MCP), para testar backup |
+| `corepack pnpm ops:health [--remote]` | Verificação de saúde (cota do banco, pausa, clientes OAuth sem uso, idade do backup); sai com 0/1/2. `--remote` só lê e exige **autorização do proprietário** ([runbook](docs/runbooks/operacao-e-alertas.md)) |
+| `corepack pnpm ops:latency [n]` | Latência p50/p95 pelo MCP no stack local (linha de base, NFR-08) |
 | `corepack pnpm gen:types` | Regenera `packages/types/src/database.generated.ts` (schema `api`) a partir do banco local; o CI confere que está em dia |
 | `… supabase db push --remote` / `… supabase test db --remote` | Mesmo comando no projeto de teste hospedado (lê `.env.local`). Mudança remota exige `--yes` e **autorização do proprietário** |
 | `corepack pnpm lint` / `lint:fix` | Biome (lint + formatação) |

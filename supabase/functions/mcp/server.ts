@@ -38,8 +38,17 @@ type ToolResult = {
   structuredContent?: Record<string, unknown>;
 };
 
-export function errorResult(error: ToolError, recovery?: string): ToolResult {
-  const content: ToolResult["content"] = [{ type: "text", text: JSON.stringify(error) }];
+export function errorResult(
+  error: ToolError,
+  recovery?: string,
+  correlationId?: string | null,
+): ToolResult {
+  const content: ToolResult["content"] = [
+    {
+      type: "text",
+      text: JSON.stringify(correlationId ? { ...error, correlation_id: correlationId } : error),
+    },
+  ];
   if (recovery) content.push({ type: "text", text: recovery });
   return { isError: true, content };
 }
@@ -48,7 +57,12 @@ export function errorResult(error: ToolError, recovery?: string): ToolResult {
  * FR-19: falha de gravação nunca vira "salvo". O texto deixa claro que NÃO foi confirmado e devolve
  * o registro recuperável (o próprio payload, com o mesmo request_id) para nova tentativa.
  */
-function notSaved(error: ToolError, payload: unknown, portalUrl: string | null): ToolResult {
+function notSaved(
+  error: ToolError,
+  payload: unknown,
+  portalUrl: string | null,
+  correlationId: string | null,
+): ToolResult {
   const lines = ["NÃO confirmado como salvo."];
   if (error.code === "CONSENT_REQUIRED") {
     lines.push(
@@ -66,7 +80,7 @@ function notSaved(error: ToolError, payload: unknown, portalUrl: string | null):
     );
   }
   lines.push(`Registro recuperável (guarde para tentar de novo): ${JSON.stringify(payload)}`);
-  return errorResult(error, lines.join(" "));
+  return errorResult(error, lines.join(" "), correlationId);
 }
 
 function describeScore(s: {
@@ -115,22 +129,33 @@ function okResult(summary: string, structured: Record<string, unknown>): ToolRes
 /** Chama uma função do schema api e valida a resposta contra o contrato. */
 async function callApi<T>(
   supabase: SupabaseClient,
+  correlationId: string | null,
   tool: string,
   fn: string,
   args: Record<string, unknown>,
   output: z.ZodType<T>,
 ): Promise<{ ok: true; data: T } | { ok: false; error: ToolError }> {
+  const started = performance.now();
   const { data, error } = await supabase.schema("api").rpc(fn, args);
+  const latency_ms = Math.round(performance.now() - started);
   if (error) {
     const mapped = toolErrorFromDb(error);
-    log("warn", "tool_error", { tool, code: mapped.code, db_code: error.code ?? null });
+    log("warn", "tool_call", {
+      correlation_id: correlationId,
+      tool,
+      outcome: "error",
+      code: mapped.code,
+      db_code: error.code ?? null,
+      latency_ms,
+    });
     return { ok: false, error: mapped };
   }
   const parsed = output.safeParse(data);
   if (!parsed.success) {
-    log("error", "contract_mismatch", { tool, fn });
+    log("error", "contract_mismatch", { correlation_id: correlationId, tool, fn, latency_ms });
     return { ok: false, error: toolError("TEMPORARILY_UNAVAILABLE") };
   }
+  log("info", "tool_call", { correlation_id: correlationId, tool, outcome: "ok", latency_ms });
   return { ok: true, data: parsed.data };
 }
 
@@ -147,7 +172,11 @@ function describeProfile(view: ProfileView): string {
   ].join(" · ");
 }
 
-export function buildServer(supabase: SupabaseClient, portalUrl: string | null = null): McpServer {
+export function buildServer(
+  supabase: SupabaseClient,
+  portalUrl: string | null = null,
+  requestId: string | null = null,
+): McpServer {
   const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION });
 
   server.registerTool(
@@ -168,8 +197,10 @@ export function buildServer(supabase: SupabaseClient, portalUrl: string | null =
       },
     },
     async () => {
-      const r = await callApi(supabase, "get_profile", "get_profile", {}, ProfileView);
-      return r.ok ? okResult(describeProfile(r.data), r.data) : errorResult(r.error);
+      const r = await callApi(supabase, requestId, "get_profile", "get_profile", {}, ProfileView);
+      return r.ok
+        ? okResult(describeProfile(r.data), r.data)
+        : errorResult(r.error, undefined, requestId);
     },
   );
 
@@ -193,12 +224,15 @@ export function buildServer(supabase: SupabaseClient, portalUrl: string | null =
     async (args) => {
       const r = await callApi(
         supabase,
+        requestId,
         "update_profile",
         "update_profile",
         { p_patch: args },
         ProfileView,
       );
-      return r.ok ? okResult(describeProfile(r.data), r.data) : errorResult(r.error);
+      return r.ok
+        ? okResult(describeProfile(r.data), r.data)
+        : errorResult(r.error, undefined, requestId);
     },
   );
 
@@ -222,6 +256,7 @@ export function buildServer(supabase: SupabaseClient, portalUrl: string | null =
     async ({ purpose }) => {
       const r = await callApi(
         supabase,
+        requestId,
         "revoke_consent",
         "set_consent",
         { p_purpose: purpose, p_granted: false, p_policy_version: PRIVACY_POLICY_VERSION },
@@ -232,7 +267,7 @@ export function buildServer(supabase: SupabaseClient, portalUrl: string | null =
             `Consentimento de ${purpose === "storage" ? "armazenamento" : "estatísticas"} revogado.`,
             r.data,
           )
-        : errorResult(r.error);
+        : errorResult(r.error, undefined, requestId);
     },
   );
 
@@ -261,6 +296,7 @@ export function buildServer(supabase: SupabaseClient, portalUrl: string | null =
     async (payload) => {
       const r = await callApi(
         supabase,
+        requestId,
         "save_assessment",
         "save_assessment",
         { p_payload: payload },
@@ -268,7 +304,7 @@ export function buildServer(supabase: SupabaseClient, portalUrl: string | null =
       );
       return r.ok
         ? okResult(describeReceipt(r.data), r.data)
-        : notSaved(r.error, payload, portalUrl);
+        : notSaved(r.error, payload, portalUrl, requestId);
     },
   );
 
@@ -292,6 +328,7 @@ export function buildServer(supabase: SupabaseClient, portalUrl: string | null =
     async (payload) => {
       const r = await callApi(
         supabase,
+        requestId,
         "save_exam_assessment",
         "save_exam_assessment",
         { p_payload: payload },
@@ -299,7 +336,7 @@ export function buildServer(supabase: SupabaseClient, portalUrl: string | null =
       );
       return r.ok
         ? okResult(describeReceipt(r.data), r.data)
-        : notSaved(r.error, payload, portalUrl);
+        : notSaved(r.error, payload, portalUrl, requestId);
     },
   );
 
@@ -324,12 +361,15 @@ export function buildServer(supabase: SupabaseClient, portalUrl: string | null =
     async (filters) => {
       const r = await callApi(
         supabase,
+        requestId,
         "list_assessments",
         "list_assessments",
         { p_filters: filters },
         ListAssessmentsOutput,
       );
-      return r.ok ? okResult(describeList(r.data), r.data) : errorResult(r.error);
+      return r.ok
+        ? okResult(describeList(r.data), r.data)
+        : errorResult(r.error, undefined, requestId);
     },
   );
 
@@ -353,12 +393,13 @@ export function buildServer(supabase: SupabaseClient, portalUrl: string | null =
     async ({ assessment_id }) => {
       const r = await callApi(
         supabase,
+        requestId,
         "get_assessment",
         "get_assessment",
         { p_assessment_id: assessment_id },
         AssessmentDetail,
       );
-      if (!r.ok) return errorResult(r.error);
+      if (!r.ok) return errorResult(r.error, undefined, requestId);
       const { summary, assessment } = r.data;
       const text =
         `Tâche ${summary.task_type}, versão ${summary.version_no}, ${describeScore(summary)}, status ${summary.status}, ` +
@@ -396,12 +437,15 @@ export function buildServer(supabase: SupabaseClient, portalUrl: string | null =
     async ({ assessment_id, confirm }) => {
       const r = await callApi(
         supabase,
+        requestId,
         "delete_assessment",
         "delete_assessment",
         { p_assessment_id: assessment_id, p_confirm: confirm },
         DeletionResult,
       );
-      return r.ok ? okResult(deletionText(r.data), r.data) : errorResult(r.error);
+      return r.ok
+        ? okResult(deletionText(r.data), r.data)
+        : errorResult(r.error, undefined, requestId);
     },
   );
 
@@ -425,12 +469,15 @@ export function buildServer(supabase: SupabaseClient, portalUrl: string | null =
     async ({ production_id, confirm }) => {
       const r = await callApi(
         supabase,
+        requestId,
         "delete_production",
         "delete_production",
         { p_production_id: production_id, p_confirm: confirm },
         DeletionResult,
       );
-      return r.ok ? okResult(deletionText(r.data), r.data) : errorResult(r.error);
+      return r.ok
+        ? okResult(deletionText(r.data), r.data)
+        : errorResult(r.error, undefined, requestId);
     },
   );
 
@@ -454,12 +501,15 @@ export function buildServer(supabase: SupabaseClient, portalUrl: string | null =
     async ({ operation, request_id }) => {
       const r = await callApi(
         supabase,
+        requestId,
         "get_operation_receipt",
         "get_operation_receipt",
         { p_operation: operation, p_request_id: request_id },
         Receipt,
       );
-      return r.ok ? okResult(describeReceipt(r.data), r.data) : errorResult(r.error);
+      return r.ok
+        ? okResult(describeReceipt(r.data), r.data)
+        : errorResult(r.error, undefined, requestId);
     },
   );
 

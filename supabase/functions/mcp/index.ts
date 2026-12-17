@@ -49,39 +49,70 @@ const handle = pipeline(
     withSupabase({ auth: "user", audience: MCP_RESOURCE, issuer: ISSUER }),
   ],
   (req, { supabase }) => {
-    const mcp = createMcpHandler(() => buildServer(supabase, PORTAL_URL), {
+    const correlationId = req.headers.get(CORRELATION_HEADER);
+    const mcp = createMcpHandler(() => buildServer(supabase, PORTAL_URL, correlationId), {
       // Só a classe do erro: a mensagem pode conter trecho da entrada (S-07).
-      onerror: (error) => log("error", "mcp_error", { kind: error.name }),
+      onerror: (error) =>
+        log("error", "mcp_error", { correlation_id: correlationId, kind: error.name }),
     });
     return mcp.fetch(req);
   },
 );
 
-function reject(status: number, code: "FORBIDDEN" | "VALIDATION_ERROR", message: string): Response {
-  return Response.json(toolError(code, message), { status });
+const CORRELATION_HEADER = "x-correlation-id";
+
+function reject(
+  status: number,
+  code: "FORBIDDEN" | "VALIDATION_ERROR",
+  message: string,
+  correlationId: string,
+): Response {
+  return Response.json(
+    { ...toolError(code, message), correlation_id: correlationId },
+    { status, headers: { [CORRELATION_HEADER]: correlationId } },
+  );
+}
+
+/** Devolve a resposta com o identificador da requisição no cabeçalho. */
+function withCorrelation(response: Response, correlationId: string): Response {
+  const headers = new Headers(response.headers);
+  headers.set(CORRELATION_HEADER, correlationId);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }
 
 export default {
   async fetch(req: Request): Promise<Response> {
+    // Um id por requisição, gerado aqui (um valor vindo do cliente é substituído).
+    const correlationId = crypto.randomUUID();
+    const started = performance.now();
     const origin = req.headers.get("origin");
     if (origin && !ALLOWED_ORIGINS.has(origin)) {
-      log("warn", "origin_rejected", {});
-      return reject(403, "FORBIDDEN", "Origin não permitida");
+      log("warn", "origin_rejected", { correlation_id: correlationId });
+      return reject(403, "FORBIDDEN", "Origin não permitida", correlationId);
     }
     const declared = Number(req.headers.get("content-length") ?? "0");
     if (declared > LIMITS.requestBytes) {
-      log("warn", "body_too_large", { bytes: declared });
-      return reject(413, "VALIDATION_ERROR", "Requisição grande demais");
+      log("warn", "body_too_large", { correlation_id: correlationId, bytes: declared });
+      return reject(413, "VALIDATION_ERROR", "Requisição grande demais", correlationId);
     }
-    let request = req;
-    if (req.body && !req.headers.has("content-length")) {
-      const body = await req.arrayBuffer();
-      if (body.byteLength > LIMITS.requestBytes) {
-        log("warn", "body_too_large", { bytes: body.byteLength });
-        return reject(413, "VALIDATION_ERROR", "Requisição grande demais");
-      }
-      request = new Request(req, { body });
+    const body = req.body ? await req.arrayBuffer() : null;
+    if (body && body.byteLength > LIMITS.requestBytes) {
+      log("warn", "body_too_large", { correlation_id: correlationId, bytes: body.byteLength });
+      return reject(413, "VALIDATION_ERROR", "Requisição grande demais", correlationId);
     }
-    return handle(request);
+    const headers = new Headers(req.headers);
+    headers.set(CORRELATION_HEADER, correlationId);
+    const request = new Request(req.url, { method: req.method, headers, body });
+    const response = await handle(request);
+    log("info", "request", {
+      correlation_id: correlationId,
+      status: response.status,
+      latency_ms: Math.round(performance.now() - started),
+    });
+    return withCorrelation(response, correlationId);
   },
 };

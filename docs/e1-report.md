@@ -23,8 +23,8 @@
 | BE-06 | DONE | Ver [BE-06](#be-06--gravação-transacional-e-idempotente-16122026). `save_assessment`, `save_exam_assessment` e `get_operation_receipt` (banco e MCP); consentimento na transação; corrida e resposta perdida sem duplicar; pgTAP 147/147 (31 de gravação); integração 48/48 (18 de gravação). `begin_production` não implementado (decisão registrada). CI #28 verde (`fadb81f`) |
 | BE-07 | DONE | Ver [BE-07](#be-07--leitura-do-histórico-16122026). Perfil e metas (BE-05); `list_assessments` por cursor estável, sem textos, filtros validados, página ≤ 50; `get_assessment` devolve exatamente o que foi salvo; pgTAP 165/165 (18 de histórico); integração 57/57 (9 de histórico) |
 | BE-08 | DONE | Ver [BE-08](#be-08--exclusão-desconexão-e-exportação-16122026). Exclusão de avaliação e produção (MCP e banco) com resultado global dependente e recibo removidos; conta só pela sessão própria; exportação; desconexão OAuth; log de exclusões com reaplicação após restore; runbook. pgTAP 194/194 (28 de exclusão); integração 68/68 (11 de exclusão). CI #31 verde (`2ce8982`) |
-| BE-09 | IN PROGRESS | Ver [BE-09](#be-09--backup-e-restauração-16122026). **Local: feito e testado** — backup criptografado com retenção, restore com Auth, contagens idênticas e pgTAP 194/194 no restaurado, ciclo completo no CI. **BLOCKED (proprietário):** executor agendado, destino externo e guarda da senha; backup e restore do projeto hospedado depois da transição; RPO/RTO com volume real |
-| BE-10 | TODO | Observabilidade sem texto nem token; limites e alertas |
+| BE-09 | IN PROGRESS | Ver [BE-09](#be-09--backup-e-restauração-16122026). **Local: feito e testado** — backup criptografado com retenção, restore com Auth, contagens idênticas e pgTAP 194/194 no restaurado, ciclo completo no CI. **BLOCKED (proprietário):** executor agendado, destino externo e guarda da senha; backup e restore do projeto hospedado depois da transição; RPO/RTO com volume real. CI #32 falhou no passo de backup (ver E-10); corrigido no commit do BE-10 |
+| BE-10 | DONE (local) | Ver [BE-10](#be-10--observabilidade-limites-e-alertas-16122026). Correlação por requisição no cabeçalho, nos erros e em logs sem conteúdo (auditado); limite de taxa, pausa de gravações por cota, retrato de saúde, limpeza de clientes OAuth, verificação de saúde e linha de base de latência; runbook. pgTAP 210/210 (16 de operação); integração 73/73 (5 de correlação). O agendamento dos alertas segue a decisão do BE-09 |
 | BE-11 | TODO | Revisão de ameaças e gate G1 |
 
 ## BE-01 — Monorepo, pacotes, migrations e CI (16/12/2026)
@@ -199,6 +199,21 @@
 3. **Backup e restore do projeto hospedado** depois da transição (o backup remoto só lê; o restore hospedado precisa de um projeto isolado, e o Free permite 2 ativos).
 4. **RPO/RTO reais:** medidos com o agendamento rodando e volume do beta; hoje só os tempos do procedimento local.
 
+## BE-10 — Observabilidade, limites e alertas (16/12/2026)
+
+**Feito** (`supabase/migrations/…_operations.sql`, função `mcp`, `scripts/ops/`, [runbook](runbooks/operacao-e-alertas.md)):
+
+- **Correlação:** cada requisição ao MCP recebe um `correlation_id` gerado pelo servidor (o enviado pelo cliente é substituído), devolvido no cabeçalho `x-correlation-id` e em todo erro (`ToolError.correlation_id`, campo opcional novo no contrato), inclusive nas recusas de Origin, tamanho e autenticação. Passado por parâmetro, sem estado global (requisições simultâneas no mesmo worker não se misturam).
+- **Logs estruturados sem conteúdo:** `request` (status, latência), `tool_call` (ferramenta, resultado, código, latência da chamada ao banco), `contract_mismatch` e recusas. Auditoria: depois de 90 chamadas com textos sintéticos, nenhum texto, e-mail, token ou cabeçalho de autorização nos logs.
+- **Limites:** taxa de gravações por titular (120/hora, configurável; `RATE_LIMIT`, e a chamada recusada desfaz o próprio incremento) e **pausa transparente de gravações** pela operação (`QUOTA_LIMIT`, nada salvo; leitura e exportação continuam), checadas dentro da transação de gravação, depois do consentimento.
+- **Retrato de saúde** (`app.health_snapshot`, só agregados): tamanho do banco contra a cota de 500 MB com faixas 70/85/95%, contagens, clientes OAuth e sem uso, pausa. **Limpeza** de clientes OAuth sem consentimento (registro dinâmico aberto, S-01) e de contadores antigos. Todas as funções de operação fora do alcance de `authenticated`.
+- **`corepack pnpm ops:health`**: lê o retrato e a idade do último backup e sai com 0/1/2 para o agendador alertar (sem serviço pago). **`corepack pnpm ops:latency`**: linha de base p50/p95 pelo MCP.
+- **Mensagens:** todos os erros em português, com orientação de ação (consentimento, retentativa com o mesmo `request_id`, exportar quando pausado).
+
+**Evidência (16/12/2026):** `corepack pnpm test:db` 210/210 (`operations.test.sql` 16: funções de operação inacessíveis ao titular; configuração só legível; pausa → `QUOTA_LIMIT` com leitura e exportação liberadas; retomada; limite de 2 por hora → terceira gravação `RATE_LIMIT`, contador correto; retrato com as chaves e sem e-mail, texto ou id; cota estourada → `critical`; limpeza remove só o cliente OAuth antigo sem consentimento). `corepack pnpm test:integration` 73/73 (`observability.test.ts` 5: cabeçalho em toda resposta, id do cliente substituído, `correlation_id` no erro de ferramenta, na recusa de Origin e no 401 com desafio OAuth). Latência local p95: `get_profile` 14 ms, `save_assessment` 33 ms, `list_assessments` 20 ms (sem rede; a meta do NFR-08 é medida no hospedado). `ops:health` local: ok.
+
+**Falta:** agendar `ops:health` junto com o backup e escolher o canal do alerta (decisão do BE-09); rodar `--remote` depois da transição.
+
 ## Revisão de segurança da PoC (16/12/2026)
 
 Feita antes de transformar a PoC em produto (BACKLOG §3), sobre o código da tag `poc-g0`: migrations, pgTAP, Edge Function, contratos, portal, widget, scripts, CI e `config.jsonc`.
@@ -246,6 +261,7 @@ A produção nasce sem nada da PoC: nenhuma migration do produto menciona `poc_*
 - **E-07 — Versão do PostgREST copiada do projeto vinculado.** A CLI grava em `supabase/.temp/rest-version` a versão do PostgREST do projeto vinculado (`v17.1`) e tenta usá-la no stack local, mas essa tag não existe nos registros de imagem. Localmente o arquivo foi renomeado (`rest-version.linked`, estado local ignorado pelo Git), e o stack usa a versão padrão da CLI 3.6.0 (PostgREST v16.7), a mesma do CI. Auth (v2.199.0) e Edge Runtime (v1.81.0) são as mesmas do projeto de teste. Rever na transição: comparar o comportamento da Data API hospedada com o local.
 - **E-08 — Edge Runtime local monta só os arquivos que existiam na criação do contêiner.** Um módulo novo importado pela função (ex.: `packages/schemas/src/deletion.ts`) dá `BOOT_ERROR` até reiniciar o stack (`supabase stop` e `start`). No CI o stack é novo a cada execução.
 - **E-09 — Commit do BE-07 publicado com erro de lint.** O resultado do `check` foi lido por um `grep` encadeado com `&&`, que mascarou o código de saída; o commit `85c0263` subiu com três erros de lint em testes e foi corrigido no `8787165`. Desde então o commit só sai se o `check` terminar com código 0.
+- **E-10 — Ciclo de backup no CI (#32).** O passo falhou no CI e passou na máquina local. Causa provável: os scripts chamavam `corepack pnpm`, que no runner pode tentar baixar o pnpm e pedir confirmação. Os scripts passaram a usar o binário local da CLI (`node_modules/.bin/supabase`). No mesmo ajuste, o restore esvazia as tabelas de `app` recriadas pelas migrations antes de carregar os dados (a configuração do BE-10 é gravada por migration e duplicaria). Os logs do Actions exigem login para leitura, então a causa exata não foi confirmada; o resultado do CI seguinte confirma ou não a correção.
 - **E-06 — Escopo do verificador de segredos.** Confere linhas acrescentadas no diff staged e arquivos versionados; não confere mensagens de commit nem arquivos fora do Git. Mensagens de commit continuam na revisão manual.
 
 ## Pendências do proprietário

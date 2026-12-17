@@ -24,7 +24,9 @@
     "build:web": "pnpm --filter @tcf/web build && node scripts/security/check-secrets.ts --bundle apps/web/dist",
     "backup": "bash scripts/backup/backup.sh",
     "backup:restore-test": "bash scripts/backup/restore-test.sh",
-    "seed:local": "node scripts/backup/seed-local.ts"
+    "seed:local": "node scripts/backup/seed-local.ts",
+    "ops:health": "node scripts/ops/health-check.ts",
+    "ops:latency": "node scripts/ops/latency.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

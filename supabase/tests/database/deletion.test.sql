@@ -117,12 +117,13 @@ select ok(
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-00000000000a', 'be08-a@example.test');
 insert into app.productions (id, user_id, task_type, prompt_origin) values
   ('10000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-00000000000a', 1, 'user_provided');
-select is(app.reapply_deletions(now() - interval '1 hour'), 4, 'reaplica as quatro exclusões registradas');
+-- now() é o início desta transação: só as exclusões feitas neste teste (o banco pode ter outras).
+select is(app.reapply_deletions(now()), 4, 'reaplica as quatro exclusões registradas');
 select is((select count(*)::int from auth.users where id = '00000000-0000-4000-8000-00000000000a'), 0,
   'conta excluída não volta com o restore');
 select is((select count(*)::int from app.productions where user_id = '00000000-0000-4000-8000-00000000000a'), 0,
   'dados restaurados de A removidos de novo');
-update app.deletion_log set deleted_at = now() - interval '40 days';
+update app.deletion_log set deleted_at = now() - interval '40 days' where user_id = '00000000-0000-4000-8000-00000000000a';
 select is(app.purge_deletion_log(interval '30 days'), 4, 'expurgo do log depois da retenção de 30 dias');
 
 select * from finish();
