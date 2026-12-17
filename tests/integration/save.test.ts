@@ -161,6 +161,8 @@ describe("gravação idempotente", () => {
       parent_version_id: saved["t2"].version_id,
     };
     payload["input"]["original_text"] = `${payload["input"]["original_text"]} Merci.`;
+    // Uma palavra a mais: a contagem é conferida pela recontagem (COR-04).
+    payload["assessment"]["word_counts"]["original"] += 1;
     payload["assessment"]["errors"] = [];
     const r = await call(mcpA, "save_assessment", payload);
     expect(r.structured?.["result"]).toMatchObject({

@@ -1,0 +1,191 @@
+{
+  "schema": "SaveAssessmentPayload",
+  "description": "Contagem declarada (104) diferente da recontagem pela convenção da metodologia (COR-04)",
+  "expected_path": "assessment.word_counts.original",
+  "data": {
+    "schema_version": "0.1.0",
+    "plugin_version": "0.1.0",
+    "methodology_version": "0.0.0-test",
+    "request_id": "00000000-0000-4000-8000-0000000000d1",
+    "mode": "individual",
+    "task_type": 1,
+    "link": {
+      "kind": "new"
+    },
+    "input": {
+      "prompt_text": "Enunciado sintético: escreva a uma amiga para contar o seu novo trabalho e convidá-la para um encontro.",
+      "prompt_origin": "original_training",
+      "source_documents": [],
+      "original_text": "Salut Camille,\n\nJe t'écris pour te raconter mon nouveau travail. Depuis lundi, je travaille dans une petite librairie près de la gare. Mes collègues sont très gentils et la patronne m'a expliqué comment ranger les livres. Le matin, il y a peu de clients, alors je lis les nouveautés. L'après-midi, je conseil les étudiants qui cherchent des romans. Je suis contente parce que j'adore les livres depuis toujours. Tu veux venir me voir samedi prochain ? On pourrait déjeuner ensemble après mon travail.\n\nBisous,\nJulie",
+      "part_boundaries": null
+    },
+    "assessment": {
+      "status": "complete",
+      "estimate": {
+        "score": 11,
+        "range": null,
+        "cefr": "B2",
+        "nclc": 7,
+        "nclc_range": null,
+        "nclc_kind": "conditional",
+        "limitations": []
+      },
+      "compliance": {
+        "items": [
+          {
+            "code": "word_count_total",
+            "status": "ok",
+            "detail": "Total: 84 palavras, dentro do limite 60–120."
+          },
+          {
+            "code": "task_genre",
+            "status": "ok",
+            "detail": "Mensagem a uma destinatária definida, como pede o enunciado."
+          },
+          {
+            "code": "recipient_register",
+            "status": "ok",
+            "detail": "Registro informal coerente com uma amiga (Salut, Bisous)."
+          },
+          {
+            "code": "prompt_requests",
+            "status": "ok",
+            "detail": "Conta o novo trabalho e faz o convite."
+          }
+        ],
+        "risk_a1_not_attained": "none"
+      },
+      "word_counts": {
+        "original": 104,
+        "corrected": 84,
+        "improved": 88,
+        "original_parts": null
+      },
+      "criteria": [
+        {
+          "dimension": "linguistique",
+          "cefr": "B2",
+          "summary": "Léxico adequado e frases variadas; um erro de conjugação.",
+          "evidence": [
+            "je conseil les étudiants",
+            "Mes collègues sont très gentils et la patronne m'a expliqué comment ranger les livres"
+          ]
+        },
+        {
+          "dimension": "pragmatique",
+          "cefr": "B2",
+          "summary": "Mensagem organizada do relato ao convite, com conectores simples.",
+          "evidence": ["Le matin, il y a peu de clients, alors je lis les nouveautés"]
+        },
+        {
+          "dimension": "sociolinguistique",
+          "cefr": "B2",
+          "summary": "Registro informal adequado à destinatária.",
+          "evidence": ["Salut Camille", "Bisous"]
+        }
+      ],
+      "sections": [
+        {
+          "id": "original",
+          "content_md": null
+        },
+        {
+          "id": "corrected",
+          "content_md": "Texto corrigido com a correção em negrito (**conseille**). Contagem: ver word_counts."
+        },
+        {
+          "id": "evaluation",
+          "content_md": "Conformidade primeiro (extensão, tarefa, destinatário); evidências por dimensão; nota pedagógica 11/20, B2, NCLC 7 condicional. Estimativa pedagógica, não resultado oficial."
+        },
+        {
+          "id": "error_analysis",
+          "content_md": "« je conseil » → « je conseille »: verbo conseiller no presente, 1ª pessoa do singular. « très gentils » é correto; alternativa de estilo, não erro."
+        },
+        {
+          "id": "suggestions",
+          "content_md": "Variar adjetivos e conectores (comme, car, j'en profite pour)."
+        },
+        {
+          "id": "improved",
+          "content_md": "Versão aprimorada com construções mais naturais, dentro do limite da Tâche 1."
+        },
+        {
+          "id": "observations",
+          "content_md": "Revisar a conjugação dos verbos do primeiro grupo no presente."
+        }
+      ],
+      "corrected": {
+        "text": "Salut Camille,\n\nJe t'écris pour te raconter mon nouveau travail. Depuis lundi, je travaille dans une petite librairie près de la gare. Mes collègues sont très gentils et la patronne m'a expliqué comment ranger les livres. Le matin, il y a peu de clients, alors je lis les nouveautés. L'après-midi, je conseille les étudiants qui cherchent des romans. Je suis contente parce que j'adore les livres depuis toujours. Tu veux venir me voir samedi prochain ? On pourrait déjeuner ensemble après mon travail.\n\nBisous,\nJulie",
+        "highlights": [
+          {
+            "start": 301,
+            "end": 310
+          }
+        ]
+      },
+      "improved": {
+        "text": "Salut Camille,\n\nJe t'écris pour te donner des nouvelles de mon nouveau travail. Depuis lundi, je travaille dans une petite librairie près de la gare. Mes collègues sont vraiment sympathiques et la patronne m'a montré comment classer les livres. Le matin, comme il y a peu de clients, j'en profite pour lire les nouveautés. L'après-midi, je conseille les étudiants qui cherchent des romans. Je suis ravie, car les livres me passionnent depuis toujours. Tu viendrais me voir samedi prochain ? Nous pourrions déjeuner ensemble après mon service.\n\nBisous,\nJulie",
+        "highlights": []
+      },
+      "errors": [
+        {
+          "category_code": "verb_tense_mood",
+          "kind": "error",
+          "span": {
+            "start": 301,
+            "end": 312
+          },
+          "original": "conseil les",
+          "correction": "conseille les",
+          "explanation": "Conjugação: je conseille (presente, 1ª pessoa do singular).",
+          "rule_reference": "Presente dos verbos do 1º grupo",
+          "secondary_tags": ["spelling"]
+        },
+        {
+          "category_code": "lexicon",
+          "kind": "style",
+          "span": {
+            "start": 154,
+            "end": 166
+          },
+          "original": "très gentils",
+          "correction": "vraiment sympathiques",
+          "explanation": "Sugestão de estilo para variar o léxico; não é erro.",
+          "rule_reference": null,
+          "secondary_tags": []
+        }
+      ],
+      "references": [
+        {
+          "id": "fei-1-p19",
+          "document": "Manuel du candidat au TCF (FEI), paráfrase na metodologia",
+          "locator": "p. 19",
+          "kind": "official_rule",
+          "source": "baseline"
+        },
+        {
+          "id": "fei-1-p22",
+          "document": "Manuel du candidat au TCF (FEI), paráfrase na metodologia",
+          "locator": "p. 22",
+          "kind": "official_rule",
+          "source": "baseline"
+        },
+        {
+          "id": "ircc-1-p2",
+          "document": "Tabela TCF Canada → NCLC (IRCC)",
+          "locator": "p. 2",
+          "kind": "official_rule",
+          "source": "baseline"
+        },
+        {
+          "id": "produto-estimativa",
+          "document": "Metodologia do produto, §5.2",
+          "locator": "§5.2",
+          "kind": "pedagogical_heuristic",
+          "source": "baseline"
+        }
+      ],
+      "model_label": null
+    }
+  }
+}

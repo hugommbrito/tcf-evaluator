@@ -49,18 +49,33 @@
       "compliance": {
         "items": [
           {
-            "code": "source_documents",
+            "code": "word_count_total",
+            "status": "not_compliant",
+            "detail": "Total: 36 palavras, fora do limite 120–180 (abaixo)."
+          },
+          {
+            "code": "word_count_part_1",
+            "status": "not_compliant",
+            "detail": "Parte 1 (documentos): 16 palavras, fora do limite 40–60 (abaixo)."
+          },
+          {
+            "code": "word_count_part_2",
+            "status": "not_compliant",
+            "detail": "Parte 2 (posição pessoal): 20 palavras, fora do limite 80–120 (abaixo)."
+          },
+          {
+            "code": "documents_reformulation",
             "status": "not_verifiable",
             "detail": "Documentos da Tâche 3 ausentes."
           }
         ],
-        "risk_a1_not_attained": "not_verifiable"
+        "risk_a1_not_attained": "risk"
       },
       "word_counts": {
-        "original": 38,
+        "original": 36,
         "corrected": null,
         "improved": null,
-        "original_parts": [17, 21]
+        "original_parts": [16, 20]
       },
       "criteria": [
         {

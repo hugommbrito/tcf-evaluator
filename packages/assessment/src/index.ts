@@ -5,3 +5,4 @@
 export * from "./count.ts";
 export * from "./limits.ts";
 export * from "./scale.ts";
+export * from "./sections.ts";
