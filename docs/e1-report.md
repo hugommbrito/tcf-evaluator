@@ -16,8 +16,8 @@
 | ID | Status | Evidência / pendência |
 |---|---|---|
 | BE-01 | DONE | Ver [BE-01](#be-01--monorepo-pacotes-migrations-e-ci-16122026). Local: `pnpm install --frozen-lockfile` sem `node_modules`, `pnpm check` (lint, tipos, 31 testes, `deno check`, varredura de segredos), `db reset` + pgTAP 15/15, prova negativa do teste-guarda, tipos do banco em dia. CI #23 verde no commit `507a051` (jobs `check` e `db`, incluindo varredura de segredos e tipos em dia) |
-| BE-02 | DONE | Ver [BE-02](#be-02--contratos-versionados-16122026). Contratos de avaliação, prova completa, erros, perfil, consentimentos, recibos e consultas; 8 fixtures válidos e 17 inválidos; 72 testes unitários; `deno check` ok |
-| BE-03 | TODO | Migrations das tabelas no schema `app` (ADR-19). Primeira aplicação no projeto de teste exige a transição da seção "Destino da PoC" e **autorização do proprietário** |
+| BE-02 | DONE | Ver [BE-02](#be-02--contratos-versionados-16122026). Contratos de avaliação, prova completa, erros, perfil, consentimentos, recibos e consultas; 8 fixtures válidos e 17 inválidos; 72 testes unitários; `deno check` ok. CI #24 verde (`4c86db5`) |
+| BE-03 | DONE | Ver [BE-03](#be-03--tabelas-do-domínio-16122026). 11 tabelas em `app`, FKs compostas por titular, imutabilidade, transições de sessão; `db reset` local e pgTAP 53/53 (38 de estrutura). Aplicação no projeto de teste: na transição, com autorização |
 | BE-04 | TODO | RLS, grants e funções do schema `api`; testes A/B, anon, FKs cruzadas, escalada de papel |
 | BE-05 | TODO | OAuth (hook do ADR-14 no produto), `apps/web` com login Google, consentimento OAuth e onboarding; S-01, S-04, S-05, S-09, S-10 |
 | BE-06 | TODO | Gravação idempotente, recibos, consentimento checado na transação |
@@ -72,6 +72,24 @@
 **Evidência (16/12/2026):** `corepack pnpm check`: Biome limpo, `tsc` ok, 72/72 testes (18 primitivas, 27 fixtures, 14 regras, 11 do verificador de segredos, 2 da leitura do `.env.local`), `deno check` ok, varredura de segredos sem achados.
 
 **Fica para o E2, de propósito:** contagem FEI (COR-02), coerência nota × CECRL × NCLC pela tabela IRCC (COR-03) e o mapeamento fino das sete seções (COR-04), com nova versão de contrato se mudar a estrutura.
+
+## BE-03 — Tabelas do domínio (16/12/2026)
+
+**Feito** (`supabase/migrations/…_domain_tables.sql`, schema `app`):
+
+- **Tabelas:** `assessment_methodologies`, `profiles`, `user_consents`, `exam_sessions`, `productions`, `production_versions`, `assessments`, `identified_errors`, `exam_assessments`, `exam_assessment_items`, `operation_receipts` (ARCHITECTURE §5.1).
+- **Integridade entre titulares:** toda tabela filha liga-se ao pai por FK composta `(pai, user_id)`; a versão de origem de uma revisão precisa ser da mesma produção e do mesmo titular; linha do resultado global só cita avaliação do mesmo titular e da mesma tarefa (gatilho).
+- **Imutabilidade:** gatilho recusa `UPDATE` em versão submetida, avaliação, erro, resultado global e suas linhas, consentimento (revogar é inserir uma decisão nova), metodologia e recibo. Rascunho (E4) pode mudar texto e ser submetido; depois, não.
+- **Banco calcula o que não pode vir do cliente:** `content_hash` (sha256 do texto em UTF-8) por gatilho; `source_kind` e `via` serão preenchidos pelas funções do BE-04/05/06 a partir do token.
+- **Restrições de domínio:** tarefa 1–3; documentos só na Tâche 3; nota 0–20 dentro da faixa; NCLC 4–10, ponto ou faixa; estimativa sem nota nem faixa exige limitação; resultado indeterminado sem nota; resultado não completo exige limitação; trecho de erro com fim depois do início; 10 categorias de erro; metodologia com digest sha256.
+- **Sessões:** transições `draft → active → submitted | expired | abandoned`; cronometrada só começa com prazo do servidor; prazo e alocação não mudam depois do início; uma produção por tarefa no simulado.
+- **Exclusão:** cascatas a partir de `auth.users`; a FK das linhas do resultado global para a avaliação é `NO ACTION` (checada no fim da instrução): excluir uma avaliação citada num resultado exige excluir o resultado antes (BE-08), e a exclusão da conta apaga tudo na mesma cascata.
+- **Índices:** `(user_id, created_at desc, id desc)` para listagem e cursor; índices das FKs compostas; consentimento vigente por `(user_id, purpose, recorded_at desc)`.
+- **RLS ligada em todas, sem políticas nem privilégios:** tudo negado para `anon` e `authenticated` até o BE-04.
+
+**Evidência (16/12/2026):** `supabase db reset` aplica as duas migrations; `corepack pnpm test:db` 53/53 (`domain_schema.test.sql` 38: tabelas exatas, hash, 6 tentativas de ligação cruzada entre A e B recusadas, 7 de alteração de registro imutável recusadas, rascunho revisado e submetido, 7 restrições de domínio, 4 das linhas do resultado global, 4 de sessão, unicidade por tarefa no simulado e exclusão da conta de A sem sobrar linha e sem tocar em B; `security_guards` 15). `corepack pnpm check` verde; tipos do schema `api` inalterados (ainda sem funções).
+
+**Rollback:** o Supabase não tem migration de desfazer. Estratégia (ARCHITECTURE §11.1): migrations compatíveis (expandir, depois contrair), backup antes de mudança destrutiva e restore testado (BE-09).
 
 ## Revisão de segurança da PoC (16/12/2026)
 
