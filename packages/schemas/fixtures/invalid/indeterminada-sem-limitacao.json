@@ -1,0 +1,101 @@
+{
+  "schema": "SaveAssessmentPayload",
+  "description": "Nota e faixa nulas sem limitação (nota inventada ou omissão silenciosa)",
+  "expected_path": "assessment.estimate.limitations",
+  "data": {
+    "schema_version": "0.1.0",
+    "plugin_version": "0.1.0",
+    "methodology_version": "0.0.0-test",
+    "request_id": "00000000-0000-4000-8000-0000000000a2",
+    "mode": "individual",
+    "task_type": 3,
+    "link": {
+      "kind": "new"
+    },
+    "input": {
+      "prompt_text": null,
+      "prompt_origin": "user_provided",
+      "source_documents": [],
+      "original_text": "Document 1 : les trottinettes sont pratiques en ville. Document 2 : elles sont dangereuses pour les piétons.\n\nÀ mon avis, il faut les garder mais avec des règles strictes 🚦, comme un parking obligatoire et une vitesse limitée.",
+      "part_boundaries": [
+        {
+          "start": 0,
+          "end": 108
+        },
+        {
+          "start": 110,
+          "end": 227
+        }
+      ]
+    },
+    "assessment": {
+      "status": "partial",
+      "estimate": {
+        "score": null,
+        "range": null,
+        "cefr": null,
+        "nclc": null,
+        "nclc_range": null,
+        "nclc_kind": "conditional",
+        "limitations": []
+      },
+      "compliance": {
+        "items": [
+          {
+            "code": "source_documents",
+            "status": "not_verifiable",
+            "detail": "Documentos da Tâche 3 ausentes."
+          }
+        ],
+        "risk_a1_not_attained": "not_verifiable"
+      },
+      "word_counts": {
+        "original": 38,
+        "corrected": null,
+        "improved": null,
+        "original_parts": [17, 21]
+      },
+      "criteria": [
+        {
+          "dimension": "linguistique",
+          "cefr": "B1",
+          "summary": "Resumo sintético (linguistique).",
+          "evidence": ["Trecho sintético de evidência."]
+        }
+      ],
+      "sections": [
+        {
+          "id": "original",
+          "content_md": null
+        },
+        {
+          "id": "evaluation",
+          "content_md": "Conteúdo sintético da seção evaluation."
+        },
+        {
+          "id": "observations",
+          "content_md": "Conteúdo sintético da seção observations."
+        }
+      ],
+      "corrected": null,
+      "improved": null,
+      "errors": [
+        {
+          "category_code": "other",
+          "kind": "style",
+          "span": {
+            "start": 171,
+            "end": 173
+          },
+          "original": "🚦",
+          "correction": null,
+          "explanation": "Emoji não cabe no registro da prova (exemplo de ancoragem UTF-16).",
+          "rule_reference": null,
+          "secondary_tags": ["register"]
+        }
+      ],
+      "references": [],
+      "model_label": "modelo-sintetico"
+    }
+  }
+}

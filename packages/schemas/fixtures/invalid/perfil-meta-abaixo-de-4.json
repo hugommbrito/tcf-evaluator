@@ -1,0 +1,8 @@
+{
+  "schema": "UpdateProfileInput",
+  "description": "Meta NCLC fora de 4–10",
+  "expected_path": "target_nclc",
+  "data": {
+    "target_nclc": 3
+  }
+}

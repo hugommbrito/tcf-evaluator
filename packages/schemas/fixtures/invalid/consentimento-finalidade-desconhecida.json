@@ -1,0 +1,10 @@
+{
+  "schema": "SetConsentInput",
+  "description": "Finalidade fora de storage/analytics",
+  "expected_path": "purpose",
+  "data": {
+    "purpose": "marketing",
+    "granted": true,
+    "policy_version": "0.1.0"
+  }
+}

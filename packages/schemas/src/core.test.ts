@@ -7,7 +7,7 @@ import {
   RequestId,
   SCHEMA_VERSION,
   ToolError,
-} from "./index.ts";
+} from "./core.ts";
 
 const ID_A = "00000000-0000-4000-8000-000000000001";
 const ID_B = "6f1c2d3e-4b5a-4c6d-9e8f-0a1b2c3d4e5f";

@@ -200,20 +200,22 @@ Definir transições e transação em servidor. Não permitir feedback em simula
 
 ## 6. Contrato de avaliação
 
-### 6.1 Payload de domínio — exemplo conceitual
+### 6.1 Payload de domínio — exemplo
+
+Contrato implementado em `packages/schemas` (BE-02, `schema_version` 0.1.0); fixtures sintéticos válidos e inválidos em `packages/schemas/fixtures/`.
 
 ```json
 {
-  "schema_version": "1.0.0",
-  "plugin_version": "1.0.0",
+  "schema_version": "0.1.0",
+  "plugin_version": "0.1.0",
   "methodology_version": "1.0.0",
   "request_id": "00000000-0000-4000-8000-000000000001",
   "mode": "individual",
   "task_type": 2,
-  "production_id": null,
-  "parent_version_id": null,
+  "link": {"kind": "new"},
   "input": {
     "prompt_text": "Enunciado fornecido pelo candidato",
+    "prompt_origin": "user_provided",
     "source_documents": [],
     "original_text": "Texto original completo",
     "part_boundaries": null
@@ -225,19 +227,24 @@ Definir transições e transação em servidor. Não permitir feedback em simula
       "range": null,
       "cefr": null,
       "nclc": null,
+      "nclc_range": null,
       "nclc_kind": "conditional",
       "limitations": ["Exemplo de contrato, sem produção real avaliável"]
     },
     "compliance": {"items": [], "risk_a1_not_attained": "not_verifiable"},
-    "word_counts": {"original": 3, "corrected": null, "improved": null},
+    "word_counts": {"original": 3, "corrected": null, "improved": null, "original_parts": null},
     "criteria": [],
     "sections": [],
+    "corrected": null,
+    "improved": null,
     "errors": [],
     "references": [],
     "model_label": null
   }
 }
 ```
+
+`link` torna o vínculo explícito e exclusivo: `new` (exercício novo: produção, versão 1 e avaliação), `revision` (`production_id` + `parent_version_id`: nova versão imutável da mesma produção) ou `reevaluation` (`version_id`: nova avaliação do mesmo texto, que precisa ser idêntico ao gravado). Substitui o par `production_id`/`parent_version_id` da versão conceitual, que deixava combinações ambíguas.
 
 Exemplo ilustrativo parcial de estrutura, não uma resposta pedagógica válida/final nem fixture para teste de aceite. O payload não traz origem: `source_kind` é derivado do token pelo banco (ADR-16), e um campo de origem no payload é recusado. Para `complete`, exigir sete seções identificadas por ID `original`, `corrected`, `evaluation`, `error_analysis`, `suggestions`, `improved`, `observations`, evidência dos três critérios e demais campos obrigatórios. `partial` permite lacunas justificadas, não forçar nota. Representar seções como conteúdo estruturado e Markdown seguro; separar texto original literal da marcação de apresentação e offsets de destaque. Não duplicar original em Markdown persistido se puder renderizá-lo com spans. Para textos corrigidos/aprimorados, armazenar conteúdo literal e marcações separadas. Usar limites de tamanho e paginação.
 

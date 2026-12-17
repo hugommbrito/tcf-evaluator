@@ -1,0 +1,6 @@
+{
+  "schema": "UpdateProfileInput",
+  "description": "Atualização sem nenhum campo",
+  "expected_path": "",
+  "data": {}
+}

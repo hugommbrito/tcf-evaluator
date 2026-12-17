@@ -1,0 +1,153 @@
+{
+  "schema": "SaveAssessmentPayload",
+  "description": "Avaliação completa sem uma das sete seções",
+  "expected_path": "assessment.sections",
+  "data": {
+    "schema_version": "0.1.0",
+    "plugin_version": "0.1.0",
+    "methodology_version": "0.0.0-test",
+    "request_id": "00000000-0000-4000-8000-0000000000a1",
+    "mode": "individual",
+    "task_type": 2,
+    "link": {
+      "kind": "new"
+    },
+    "input": {
+      "prompt_text": "Enunciado sintético: conte um passeio recente a um amigo e dê sua opinião.",
+      "prompt_origin": "original_training",
+      "source_documents": [],
+      "original_text": "Le week-end dernier, je suis allé au marché de mon quartier avec ma sœur. Nous avons acheté des légumes frais et des fruits pour la semaine. Le vendeur était très sympathique et il nous a donné des conseils pour cuisiner les courgettes. Après, nous avons pris un café sur la place. J'ai trouvé cette sortie très agréable parce que nous parlons rarement ensemble. Je pense que les marchés sont important pour la vie du quartier : ils permettent aux habitants de se rencontrer et d'acheter des produits locaux. À mon avis, la mairie devrait organiser un marché le dimanche aussi.",
+      "part_boundaries": null
+    },
+    "assessment": {
+      "status": "complete",
+      "estimate": {
+        "score": 12,
+        "range": null,
+        "cefr": "B1",
+        "nclc": 8,
+        "nclc_range": null,
+        "nclc_kind": "conditional",
+        "limitations": []
+      },
+      "compliance": {
+        "items": [
+          {
+            "code": "word_count",
+            "status": "ok",
+            "detail": "Contagem dentro do limite (exemplo sintético)."
+          }
+        ],
+        "risk_a1_not_attained": "none"
+      },
+      "word_counts": {
+        "original": 104,
+        "corrected": 104,
+        "improved": 104,
+        "original_parts": null
+      },
+      "criteria": [
+        {
+          "dimension": "linguistique",
+          "cefr": "B1",
+          "summary": "Resumo sintético (linguistique).",
+          "evidence": ["Trecho sintético de evidência."]
+        },
+        {
+          "dimension": "pragmatique",
+          "cefr": "B1",
+          "summary": "Resumo sintético (pragmatique).",
+          "evidence": ["Trecho sintético de evidência."]
+        },
+        {
+          "dimension": "sociolinguistique",
+          "cefr": "B1",
+          "summary": "Resumo sintético (sociolinguistique).",
+          "evidence": ["Trecho sintético de evidência."]
+        }
+      ],
+      "sections": [
+        {
+          "id": "original",
+          "content_md": null
+        },
+        {
+          "id": "corrected",
+          "content_md": "Conteúdo sintético da seção corrected."
+        },
+        {
+          "id": "evaluation",
+          "content_md": "Conteúdo sintético da seção evaluation."
+        },
+        {
+          "id": "error_analysis",
+          "content_md": "Conteúdo sintético da seção error_analysis."
+        },
+        {
+          "id": "suggestions",
+          "content_md": "Conteúdo sintético da seção suggestions."
+        },
+        {
+          "id": "improved",
+          "content_md": "Conteúdo sintético da seção improved."
+        }
+      ],
+      "corrected": {
+        "text": "Le week-end dernier, je suis allé au marché de mon quartier avec ma sœur. Nous avons acheté des légumes frais et des fruits pour la semaine. Le vendeur était très sympathique et il nous a donné des conseils pour cuisiner les courgettes. Après, nous avons pris un café sur la place. J'ai trouvé cette sortie très agréable parce que nous parlons rarement ensemble. Je pense que les marchés sont importants pour la vie du quartier : ils permettent aux habitants de se rencontrer et d'acheter des produits locaux. À mon avis, la mairie devrait organiser un marché le dimanche aussi.",
+        "highlights": [
+          {
+            "start": 393,
+            "end": 403
+          }
+        ]
+      },
+      "improved": {
+        "text": "Le week-end dernier, je suis allé au marché de mon quartier avec ma sœur. Nous avons acheté des légumes frais et des fruits pour la semaine. Le vendeur était très sympathique et il nous a donné des conseils pour cuisiner les courgettes. Ensuite, nous avons pris un café sur la place. J'ai trouvé cette sortie très agréable parce que nous parlons rarement ensemble. Je pense que les marchés sont importants pour la vie du quartier : ils permettent aux habitants de se rencontrer et d'acheter des produits locaux. À mon avis, la mairie devrait organiser un marché le dimanche aussi.",
+        "highlights": [
+          {
+            "start": 237,
+            "end": 244
+          }
+        ]
+      },
+      "errors": [
+        {
+          "category_code": "grammar_agreement",
+          "kind": "error",
+          "span": {
+            "start": 393,
+            "end": 402
+          },
+          "original": "important",
+          "correction": "importants",
+          "explanation": "Concordância do adjetivo com o sujeito plural.",
+          "rule_reference": null,
+          "secondary_tags": []
+        },
+        {
+          "category_code": "cohesion",
+          "kind": "style",
+          "span": {
+            "start": 237,
+            "end": 242
+          },
+          "original": "Après",
+          "correction": "Ensuite",
+          "explanation": "Sugestão estilística de conector; não conta como erro.",
+          "rule_reference": null,
+          "secondary_tags": []
+        }
+      ],
+      "references": [
+        {
+          "id": "fei-manuel-p22",
+          "document": "Manuel du candidat au TCF (FEI), paráfrase",
+          "locator": "p. 22",
+          "kind": "official_rule",
+          "source": "baseline"
+        }
+      ],
+      "model_label": null
+    }
+  }
+}

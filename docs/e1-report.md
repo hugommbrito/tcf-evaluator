@@ -15,8 +15,8 @@
 
 | ID | Status | Evidência / pendência |
 |---|---|---|
-| BE-01 | DONE | Ver [BE-01](#be-01--monorepo-pacotes-migrations-e-ci-16122026). Local: `pnpm install --frozen-lockfile` sem `node_modules`, `pnpm check` (lint, tipos, 31 testes, `deno check`, varredura de segredos), `db reset` + pgTAP 15/15, prova negativa do teste-guarda, tipos do banco em dia. CI: conferido no push e registrado na próxima atualização deste relatório |
-| BE-02 | TODO | Schemas versionados de produção, avaliação, global, erros, consentimentos e recibos, com fixtures sintéticas válidas e inválidas |
+| BE-01 | DONE | Ver [BE-01](#be-01--monorepo-pacotes-migrations-e-ci-16122026). Local: `pnpm install --frozen-lockfile` sem `node_modules`, `pnpm check` (lint, tipos, 31 testes, `deno check`, varredura de segredos), `db reset` + pgTAP 15/15, prova negativa do teste-guarda, tipos do banco em dia. CI #23 verde no commit `507a051` (jobs `check` e `db`, incluindo varredura de segredos e tipos em dia) |
+| BE-02 | DONE | Ver [BE-02](#be-02--contratos-versionados-16122026). Contratos de avaliação, prova completa, erros, perfil, consentimentos, recibos e consultas; 8 fixtures válidos e 17 inválidos; 72 testes unitários; `deno check` ok |
 | BE-03 | TODO | Migrations das tabelas no schema `app` (ADR-19). Primeira aplicação no projeto de teste exige a transição da seção "Destino da PoC" e **autorização do proprietário** |
 | BE-04 | TODO | RLS, grants e funções do schema `api`; testes A/B, anon, FKs cruzadas, escalada de papel |
 | BE-05 | TODO | OAuth (hook do ADR-14 no produto), `apps/web` com login Google, consentimento OAuth e onboarding; S-01, S-04, S-05, S-09, S-10 |
@@ -56,6 +56,22 @@
 | Segredos no diff | `corepack pnpm check:secrets` | nada encontrado |
 
 **Fora do BE-01 (de propósito):** pastas vazias de outros itens. `packages/assessment` nasce no COR-02 (E2), `apps/web` no BE-05 (só login, consentimento OAuth e onboarding), `apps/dashboard` e `packages/ui` no E3. É um desvio da letra do BE-01 ("packages schemas/types/assessment, apps"), registrado no BACKLOG §3.
+
+## BE-02 — Contratos versionados (16/12/2026)
+
+**Feito** (`packages/schemas`, `schema_version` 0.1.0, conferido por Node e Deno):
+
+- **Domínio** (`domain.ts`): versões aceitas, tarefa, modo, nota 0–20 e faixa, CECRL (com "A1 non atteint" e desconhecido), NCLC 4–10 e faixa, trecho UTF-16 com fim exclusivo, 10 categorias de erro estáveis (PRD §6.1) e limites de tamanho (`LIMITS`: corpo de requisição de 256 KiB, texto original de 20.000 caracteres, página de 50 itens etc.).
+- **Avaliação de tarefa** (`assessment.ts`, `SaveAssessmentPayload`): vínculo explícito (`new`, `revision`, `reevaluation`); entrada com enunciado, origem do enunciado, documentos e partes (só Tâche 3); estimativa sem nota inventada (nota e faixa nulas exigem limitação; nota dentro da faixa; NCLC condicional); conformidade; contagens; três dimensões FEI; sete seções; textos corrigido e aprimorado literais com marcações separadas; erros ancorados (o trecho precisa bater com o original); referências oficiais × heurísticas. `complete` exige as sete seções, as três dimensões, texto corrigido e exemplo aprimorado; `partial` exige limitações.
+- **Prova completa** (`exam.ts`, `SaveExamAssessmentPayload`): três linhas (uma por tarefa) com avaliação salva ou motivo de ausência (`not_submitted` × `omitted`, PED-09); `complete` só com as três avaliadas; `indeterminate` sem nota nem faixa; estimativa global sem média.
+- **Conta** (`account.ts`): perfil (idioma, meta NCLC opcional, data da prova), atualização parcial, consentimentos por finalidade com versão da política.
+- **Recibos** (`receipt.ts`) e **consultas** (`queries.ts`): recibo discriminado por operação, só com `saved`/`already_saved`; listagem por cursor opaco e detalhe.
+- **Fixtures** (`packages/schemas/fixtures/`), todos sintéticos e com textos inventados: 8 válidos (Tâche 2 completa, Tâche 3 parcial com emoji ancorado em UTF-16, revisão, reavaliação, prova indeterminada, revogação de consentimento, perfil, listagem) e 17 inválidos (titular e origem injetados, trecho desancorado, documentos fora da Tâche 3, seção faltando, nota fora da faixa ou acima de 20, indeterminada sem limitação, revisão sem pai, versão desconhecida, tarefa repetida, prova completa com ausência, item ambíguo, finalidade desconhecida, meta abaixo de 4, perfil vazio, página grande demais). Cada inválido declara o campo em que precisa falhar.
+- **ARCHITECTURE §6.1** passa a mostrar o contrato implementado (o vínculo `link` substitui o par `production_id`/`parent_version_id`, que permitia combinações ambíguas).
+
+**Evidência (16/12/2026):** `corepack pnpm check`: Biome limpo, `tsc` ok, 72/72 testes (18 primitivas, 27 fixtures, 14 regras, 11 do verificador de segredos, 2 da leitura do `.env.local`), `deno check` ok, varredura de segredos sem achados.
+
+**Fica para o E2, de propósito:** contagem FEI (COR-02), coerência nota × CECRL × NCLC pela tabela IRCC (COR-03) e o mapeamento fino das sete seções (COR-04), com nova versão de contrato se mudar a estrutura.
 
 ## Revisão de segurança da PoC (16/12/2026)
 

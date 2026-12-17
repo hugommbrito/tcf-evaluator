@@ -1,0 +1,9 @@
+{
+  "schema": "SetConsentInput",
+  "description": "Revogação do armazenamento",
+  "data": {
+    "purpose": "storage",
+    "granted": false,
+    "policy_version": "0.1.0"
+  }
+}

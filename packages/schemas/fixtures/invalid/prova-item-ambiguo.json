@@ -1,0 +1,52 @@
+{
+  "schema": "SaveExamAssessmentPayload",
+  "description": "Avaliação e motivo de ausência juntos",
+  "expected_path": "items.0.assessment_id",
+  "data": {
+    "schema_version": "0.1.0",
+    "plugin_version": "0.1.0",
+    "methodology_version": "0.0.0-test",
+    "request_id": "00000000-0000-4000-8000-0000000000a5",
+    "session_id": null,
+    "items": [
+      {
+        "task_type": 1,
+        "assessment_id": "00000000-0000-4000-8000-0000000000d1",
+        "missing_reason": "omitted"
+      },
+      {
+        "task_type": 2,
+        "assessment_id": "00000000-0000-4000-8000-0000000000d2",
+        "missing_reason": null
+      },
+      {
+        "task_type": 3,
+        "assessment_id": null,
+        "missing_reason": "not_submitted"
+      }
+    ],
+    "status": "indeterminate",
+    "global_estimate": {
+      "score": null,
+      "range": null,
+      "cefr": null,
+      "nclc": null,
+      "nclc_range": null,
+      "nclc_kind": "global_estimate",
+      "limitations": ["Tâche 3 ainda não enviada: estimativa global indeterminada."]
+    },
+    "compliance": {
+      "items": [
+        {
+          "code": "task3",
+          "status": "not_verifiable",
+          "detail": "Tarefa ainda não enviada."
+        }
+      ],
+      "risk_a1_not_attained": "not_verifiable"
+    },
+    "summary_md": "Resumo sintético da prova completa.",
+    "references": [],
+    "model_label": null
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "schema": "UpdateProfileInput",
+  "description": "Meta NCLC 8 e remoção da data",
+  "data": {
+    "target_nclc": 8,
+    "exam_date": null
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "schema": "ListAssessmentsInput",
+  "description": "Filtro por tarefa e limite",
+  "data": {
+    "task_type": 2,
+    "limit": 10
+  }
+}

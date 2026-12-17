@@ -1,4 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
+  // Tipos do Node só para os testes (leem fixtures do disco). O código de src/ que vai para a Edge
+  // Function é conferido pelo Deno a partir do index.ts (`pnpm check:deno`), que não inclui testes.
+  "compilerOptions": {
+    "types": ["node"]
+  },
   "include": ["src"]
 }
