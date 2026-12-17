@@ -4,7 +4,7 @@
  * Sai com 0 (ok/aviso leve), 1 (atenção) ou 2 (crítico), para o agendador alertar.
  *
  * Uso: node scripts/ops/health-check.ts [--remote] [--backups <dir>] [--max-backup-age-hours <h>]
- *   --remote: projeto vinculado, só leitura (exige autorização do proprietário).
+ *   --remote: projeto vinculado, só leitura (transação read only; exige autorização do proprietário).
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
@@ -25,12 +25,14 @@ const raw = execFileSync(
   [
     "db",
     "query",
-    ...(remote ? ["--remote"] : []),
-    "--read-only",
+    // Remoto: `--read-only` usa um papel sem acesso a app.health_snapshot (F-04 do
+    // docs/e2e3-report.md); a consulta vai numa transação read only explícita e `--yes` só confirma
+    // o alvo hospedado. Local: `--read-only` com o arquivo (o local não aceita vários comandos).
+    ...(remote
+      ? ["--remote", "--yes", "set transaction read only; select app.health_snapshot() as health"]
+      : ["--read-only", "-f", "scripts/ops/health.sql"]),
     "-o",
     "json",
-    "-f",
-    "scripts/ops/health.sql",
     "--agent",
     "no",
   ],

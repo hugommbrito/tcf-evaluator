@@ -8,8 +8,10 @@
  * Sem `--apply`, só mostra o que mudaria (lê a configuração remota; não altera nada).
  * MUDANÇA REMOTA com `--apply`: só com autorização do proprietário.
  *
- * Uso: node scripts/ops/configure-project.ts [--apply] [--rotate-secrets]
- * Requer em .env.local: SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF, WEB_URL; opcional GOOGLE_OAUTH_*.
+ * Uso: node scripts/ops/configure-project.ts [--apply] [--rotate-secrets] [--google]
+ * Requer em .env.local: SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF, WEB_URL.
+ * O login Google só entra com `--google` (e GOOGLE_OAUTH_* no .env.local): mudar a configuração do
+ * Google exige aprovação específica do proprietário, então o padrão é não enviar nada dele.
  */
 import { env, loadEnv } from "../lib/env.ts";
 
@@ -19,6 +21,7 @@ const ref = env("SUPABASE_PROJECT_REF");
 const webUrl = env("WEB_URL").replace(/\/$/, "");
 const apply = process.argv.includes("--apply");
 const rotateSecrets = process.argv.includes("--rotate-secrets");
+const manageGoogle = process.argv.includes("--google");
 
 const api = `https://api.supabase.com/v1/projects/${ref}`;
 const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
@@ -43,7 +46,7 @@ const auth: Section = {
 };
 const googleId = process.env["GOOGLE_OAUTH_CLIENT_ID"];
 const googleSecret = process.env["GOOGLE_OAUTH_CLIENT_SECRET"];
-if (googleId && googleSecret) {
+if (manageGoogle && googleId && googleSecret) {
   auth.desired["external_google_enabled"] = true;
   auth.desired["external_google_client_id"] = googleId;
   auth.desired["external_google_secret"] = googleSecret;

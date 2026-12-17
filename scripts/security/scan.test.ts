@@ -77,11 +77,12 @@ describe("addedLinesByFile", () => {
 });
 
 describe("modo bundle", () => {
-  it("permite URL do projeto e chave publicável, mas não a chave secreta", async () => {
+  it("permite URL do projeto (com o ref) e chave publicável, mas não a chave secreta", async () => {
     const { PUBLIC_IN_BUNDLE_NAMES, PUBLIC_IN_BUNDLE_PATTERNS } = await import("./scan.ts");
     const values = sensitiveValues(
       [
         ["VITE_SUPABASE_URL", "https://exemplo-local.invalid"],
+        ["SUPABASE_PROJECT_REF", "exemplo-local"],
         ["SUPABASE_SECRET_KEY", "segredo-de-teste-longo"],
       ],
       PUBLIC_IN_BUNDLE_NAMES,

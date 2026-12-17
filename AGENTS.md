@@ -47,6 +47,9 @@ Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fix
 | `corepack pnpm seed:local` | Popula só o stack local com dados sintéticos pelo caminho real (OAuth + MCP), para testar backup |
 | `corepack pnpm ops:health [--remote]` | Verificação de saúde (cota do banco, pausa, clientes OAuth sem uso, idade do backup); sai com 0/1/2. `--remote` só lê e exige **autorização do proprietário** ([runbook](docs/runbooks/operacao-e-alertas.md)) |
 | `corepack pnpm ops:latency [n]` | Latência p50/p95 pelo MCP no stack local (linha de base, NFR-08) |
+| `corepack pnpm ops:smoke-remote` | Fumaça no **projeto de teste**: OAuth + MCP com o usuário sintético A (perfil, consentimento, gravação, listagem, detalhe, exclusão), B sem ver A, Data API só com funções; desfaz o que criou. Mudança remota com dados sintéticos: **autorização do proprietário** |
+| `corepack pnpm deploy:web:test` | Build + varredura do bundle + deploy do `apps/web` no projeto Vercel de teste (`tcf-poc-web`). **Autorização do proprietário** |
+| `node scripts/ops/configure-project.ts [--apply]` / `function-secrets.ts [--apply]` / `rotate-test-users.ts [--apply]` | Auth e Data API do projeto de teste (sem Google, salvo `--google` aprovado); segredos da função `mcp` (não use `supabase secrets set`, F-02); higiene dos usuários sintéticos e clientes OAuth. Sem `--apply`, só simulam. **Autorização do proprietário** |
 | `corepack pnpm gen:types` | Regenera `packages/types/src/database.generated.ts` (schema `api`) a partir do banco local; o CI confere que está em dia |
 | `… supabase db push --remote` / `… supabase test db --remote` | Mesmo comando no projeto de teste hospedado (lê `.env.local`). Mudança remota exige `--yes` e **autorização do proprietário** |
 | `corepack pnpm lint` / `lint:fix` | Biome (lint + formatação) |

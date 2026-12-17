@@ -11,17 +11,23 @@
  * Os achados citam o nome da variável ou do padrão e a localização, nunca o valor.
  */
 
-/** Variáveis do `.env.local` cujos valores são públicos por desenho (e-mails sintéticos example.com). */
+/**
+ * Variáveis do `.env.local` cujos valores são públicos por desenho: e-mails sintéticos example.com e o
+ * endereço do site de teste (página pública de login e consentimento, já citada nos runbooks da PoC).
+ */
 export const PUBLIC_ENV_NAMES: ReadonlySet<string> = new Set([
   "POC_USER_A_EMAIL",
   "POC_USER_B_EMAIL",
+  "WEB_URL",
 ]);
 
 /**
  * No build do site (bundle), estes valores são públicos por desenho: URL do projeto e chave
- * publicável vão ao navegador (quem protege os dados é a RLS). Todo o resto continua proibido.
+ * publicável vão ao navegador (quem protege os dados é a RLS). O ref do projeto é parte da URL, então
+ * também aparece (F-03 do docs/e2e3-report.md). Todo o resto continua proibido.
  */
 export const PUBLIC_IN_BUNDLE_NAMES: ReadonlySet<string> = new Set([
+  "SUPABASE_PROJECT_REF",
   "SUPABASE_URL",
   "SUPABASE_PUBLISHABLE_KEY",
   "VITE_SUPABASE_URL",
