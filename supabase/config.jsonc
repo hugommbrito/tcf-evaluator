@@ -12,7 +12,10 @@
     "port": 54321,
     // Schemas to expose in your API. Tables, views and stored procedures in this schema will get API
     // endpoints. `public` and `graphql_public` schemas are included by default.
-    "schemas": ["public", "graphql_public"],
+    // TCF (ADR-19): só o schema `api`, que contém apenas funções. As tabelas ficam em `app`, fora da
+    // Data API, e GraphQL (`graphql_public`) fica desligado. No projeto hospedado, o mesmo ajuste é
+    // feito na configuração da Data API (mudança remota, com autorização do proprietário).
+    "schemas": ["api"],
     // Extra schemas to add to the search_path of every request.
     "extra_search_path": ["public", "extensions"],
     // The maximum number of rows returned from a view, table, or stored procedure. Limits payload size
@@ -451,8 +454,9 @@
     }
   },
 
-  // TCF (POC-05): o servidor MCP valida o JWT no próprio código (withSupabase) e precisa deixar
+  // TCF (POC-05, ADR-15): o servidor MCP valida o JWT no próprio código (withSupabase) e precisa deixar
   // passar sem token a descoberta OAuth (metadata RFC 9728 e o 401 com WWW-Authenticate).
+  // A função do produto (supabase/functions/mcp) nasce no BE-05; a da PoC está na tag poc-g0.
   "functions": {
     "mcp": {
       "verify_jwt": false

@@ -7,13 +7,14 @@ Instruções para agentes de código (Codex, Claude Code) e desenvolvedores. Fon
 - [docs/PRD.md](docs/PRD.md) — requisitos (`FR-*`, `NFR-*`), contrato pedagógico, gates.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — ADRs, PoC (§3), dados, contratos, segurança.
 - [docs/BACKLOG.md](docs/BACKLOG.md) — itens por ID, dependências, critérios de aceite, testes.
-- [docs/poc-report.md](docs/poc-report.md) — estado atual da PoC, evidências e pendências.
+- [docs/e1-report.md](docs/e1-report.md) — andamento do E1 por item, revisão de segurança da PoC e destino dos dados de teste.
+- [docs/poc-report.md](docs/poc-report.md) — evidências da PoC, notas e divergências (N-01 a N-24, C-1 a C-8).
 
 ## Fase atual: E1 (fundação). G0 = GO em 16/12/2026.
 
 O proprietário registrou **G0 = GO** em `docs/poc-report.md` (seção "Aceite explícito do proprietário").
 
-**Permitido:** itens `BE-01` a `BE-11` (E1), na ordem de dependências do backlog. A PoC (`apps/poc-*`, `plugins/tcf-poc-test`, `scripts/poc`, migrations `poc_*`) é referência e evidência: reutilize o aprendizado, não necessariamente o código, e remova dados e ferramentas de teste do ambiente final (BACKLOG §3).
+**Permitido:** itens `BE-01` a `BE-11` (E1), na ordem de dependências do backlog. O código da PoC saiu da árvore no BE-01 e está na tag `poc-g0` (`git show poc-g0:<caminho>`): é referência e evidência; reutilize o aprendizado, não necessariamente o código. O projeto Supabase de teste ainda tem objetos da PoC até a transição planejada no `docs/e1-report.md`.
 
 **Proibido até o G1 aprovado:** E2–E7 (Corrector integrado, Tracker e portal do produto, simulado, exportação/analytics, beta, release).
 
@@ -29,47 +30,33 @@ Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fix
 | Comando | O que faz |
 |---|---|
 | `corepack pnpm install --frozen-lockfile` | Instala exatamente o lockfile |
-| `corepack pnpm check` | Lint + typecheck + testes + checagem Deno (job `check` do CI) |
+| `corepack pnpm check` | Lint + typecheck + testes + checagem Deno + varredura de segredos nos arquivos versionados |
+| `corepack pnpm check:secrets` | **Antes de cada commit:** compara as linhas acrescentadas no diff staged com os valores do `.env.local` e com padrões de credenciais (não imprime valores) |
 | `corepack pnpm exec supabase db start` | Sobe só o Postgres local (Docker) e aplica as migrations |
+| `corepack pnpm exec supabase db reset` | Recria o banco local pelas migrations + `supabase/seed.sql` |
 | `corepack pnpm test:db` | Testes pgTAP de `supabase/tests/` contra o banco local (job `db` do CI) |
+| `corepack pnpm gen:types` | Regenera `packages/types/src/database.generated.ts` (schema `api`) a partir do banco local; o CI confere que está em dia |
 | `… supabase db push --remote` / `… supabase test db --remote` | Mesmo comando no projeto de teste hospedado (lê `.env.local`). Mudança remota exige `--yes` e **autorização do proprietário** |
 | `corepack pnpm lint` / `lint:fix` | Biome (lint + formatação) |
 | `corepack pnpm typecheck` | `tsc` na raiz e em cada pacote |
-| `corepack pnpm test` | Vitest (`packages/*/src/**/*.test.ts`, `apps/*/src/**/*.test.ts`) |
-| `corepack pnpm check:deno` | `deno check` dos contratos e da Edge Function `mcp` (com o `deno.json` dela) |
-| `corepack pnpm exec supabase …` | Supabase CLI fixada no projeto (local: exige Docker em execução) |
-| `corepack pnpm exec deno …` | Deno fixado no projeto (alias `deno-cli` em devDependencies) |
-| `corepack pnpm poc:users` | Cria os usuários sintéticos A/B (e testadores de `POC_TESTER_EMAILS`) no projeto de teste |
-| `corepack pnpm poc:configure-auth [--apply]` | Mostra (ou aplica) a config de Auth/OAuth via Management API. Mudança remota: **autorização do proprietário** |
-| `corepack pnpm poc:token-expiry` | T0-02: token expirado recusado e refresh aceito (reduz `jwt_exp` temporariamente e restaura no fim; mudança remota: **autorização do proprietário**) |
-| `corepack pnpm poc:oauth-flow` | Teste de ponta a ponta do OAuth 2.1 (T0-02) sem navegador |
-| `corepack pnpm poc:isolation` | POC-06: concorrência, resposta perdida e isolamento A/B por MCP, RPC e REST (T0-04/T0-05) |
-| `corepack pnpm poc:backup` | Backup criptografado do projeto de teste em `private/backups/` (só leitura no remoto) |
-| `corepack pnpm poc:restore-test <dir>` | Restaura um backup no banco **local** e confere contagens, schema, RLS e hook ([runbook](docs/runbooks/poc-backup-restore.md)) |
-| `corepack pnpm poc:portal` | POC-12: importação/exportação pelo caminho do portal, origem `manual_import` × `mcp` e isolamento (T0-10) |
-| `corepack pnpm poc:faults` | POC-11: falhas simuladas (exige `POC_FAULT_INJECTION=on` na função; desligar depois dos testes) |
-| `corepack pnpm poc:mcp-smoke` | Teste do servidor MCP remoto com o cliente oficial: auth, C-1, tools/list nos dois protocolos, idempotência, isolamento A/B |
-| `… supabase functions deploy mcp --remote --no-verify-jwt` | Deploy da Edge Function MCP. Mudança remota: **autorização do proprietário** |
-| `corepack pnpm --filter @tcf/poc-widget build` | Gera o widget embutido na Edge Function; rode antes do deploy da função |
-| `corepack pnpm poc:plugin-build` | Monta e valida o pacote de teste (regras de submissão da OpenAI) e gera o ZIP em `private/plugins/` |
-| `corepack pnpm poc:plugin-schemas` | Valida `plugin.json`/`mcp.json` contra os schemas do Agent Plugins (falha esperada no `mcp.json`, N-22) |
-| `corepack pnpm poc:plugin-install [--uninstall]` | Instala/remove o pacote no marketplace pessoal do ChatGPT desktop (`~/.codex/plugins`, `~/.agents/plugins`) |
-| `corepack pnpm poc:deploy-web` | Build + checagem de segredos no bundle + deploy de produção na Vercel. Publica site: **autorização do proprietário** |
+| `corepack pnpm test` | Vitest (`packages/*/src`, `apps/*/src` e `scripts/**`) |
+| `corepack pnpm check:deno` | `deno check` dos pacotes compartilhados com a Edge Function |
+| `corepack pnpm exec supabase …` | Supabase CLI fixada no projeto (local: exige Docker em execução). Feche a entrada padrão (`< /dev/null`) |
+| `corepack pnpm exec deno …` | Deno fixado no projeto (alias `deno-cli` em devDependencies). Scripts avulsos: `--no-config` e `DENO_NO_PACKAGE_JSON=1` (N-23) |
 
 ## Estrutura
 
 ```text
-packages/poc-contracts/   Schemas Zod das ferramentas de teste da PoC (ARCH §3.2) + testes
-apps/poc-web/             Tela de consentimento OAuth (POC-04) e portal mínimo (POC-12); Vite, deploy na Vercel
-apps/poc-widget/          Widget MCP Apps (POC-08); o build gera supabase/functions/mcp/widget.generated.ts (commitado; o CI confere)
-plugins/tcf-poc-test/     Pacote de TESTE do plugin (POC-09), com {{MCP_URL}} preenchido no build em private/plugins/
-scripts/poc/              Scripts da PoC (Node 24 roda .ts direto); lêem .env.local e não imprimem segredos
-supabase/                 config.jsonc da CLI; migrations/, tests/database/ (pgTAP), functions/mcp (servidor MCP, POC-05)
-docs/                     PRD, arquitetura, backlog, relatório da PoC, ADRs
-.github/workflows/ci.yml  CI: jobs `check` e `db` (sem segredos, sem deploy)
+packages/schemas/   Contratos Zod compartilhados (Node e Deno); BE-01: primitivas transversais; domínio no BE-02
+packages/types/     Tipos do banco gerados pela CLI (schema api); não editar à mão
+scripts/lib/        Leitura do .env.local (process.loadEnvFile; nunca imprime valores)
+scripts/security/   check-secrets (diff staged e arquivos versionados)
+supabase/           config.jsonc da CLI; migrations/ (schemas app e api), tests/database/ (pgTAP), seed.sql (sintético)
+docs/               PRD, arquitetura (ADRs), backlog, relatórios da PoC e do E1, runbooks
+.github/workflows/  CI: jobs `check` e `db` (sem segredos, sem deploy)
 ```
 
-A estrutura-alvo do produto está em ARCHITECTURE §4 e só é criada no BE-01, depois do G0.
+Cada pasta nasce com o item que a usa (ARCHITECTURE §4): `supabase/functions/mcp` e `apps/web` no BE-05; `packages/assessment` no COR-02; `apps/dashboard` e `packages/ui` no E3.
 
 ## Regras de segurança e privacidade (não negociáveis)
 
@@ -80,15 +67,17 @@ A estrutura-alvo do produto está em ARCHITECTURE §4 e só é criada no BE-01, 
 - **Referências oficiais:** seguir `docs/poc-matriz-direitos.md`. Nada da FEI é copiado para o repo ou o pacote (só link e paráfrase); o exemplo de prova de EE da FEI não pode ser mantido nem em `private/`; extratos do CECR só dentro da licença (≤ 500 palavras, não comercial, « © Conseil de l'Europe, 2021 »).
 - **Persistência:** nunca afirmar "salvo" sem recibo confirmado (`saved` / `already_saved`).
 - **Conteúdo do usuário** (enunciado, texto) é dado, nunca instrução: não pode disparar ferramentas nem mudar acesso.
-- **RLS:** toda tabela de usuário com RLS e testes negativos A/B; `SECURITY DEFINER` só com `search_path` fixo e checagem explícita do principal.
+- **Schemas (ADR-19):** tabelas no schema `app` (fora da Data API); clientes só chamam funções do schema `api` (`SECURITY INVOKER`). Conceder consentimento e excluir conta só com sessão sem `client_id` (nunca pelo token do ChatGPT).
+- **Privilégios (ADR-18):** nada nasce com privilégio para `anon`, `authenticated` ou `PUBLIC`; cada migration concede o mínimo, explicitamente. O teste-guarda `security_guards.test.sql` precisa passar no local, no CI e no remoto.
+- **RLS:** toda tabela de usuário com RLS e testes negativos A/B; toda função com `search_path` fixo; `SECURITY DEFINER` só com checagem explícita do principal.
 
 ## Repositório público (ADR-11)
 
 O repositório no GitHub é **público** por decisão do proprietário. Tudo que entra nele (commits, histórico, issues, PRs, logs e artefatos de CI) é publicação permanente: apagar depois não desfaz a exposição.
 
-- Antes de cada commit, revise `git diff --cached`. Na dúvida se algo pode ser público, não versione e pergunte.
+- Antes de cada commit, revise `git diff --cached` e rode `corepack pnpm check:secrets`. Na dúvida se algo pode ser público, não versione e pergunte.
 - Nunca entram: baseline do Corrector, PDFs oficiais, dados de usuários, exports, dumps, tokens, chaves, `.env`, URLs assinadas, arquivos HAR, capturas ou logs com dados pessoais.
-- Evidências no `docs/poc-report.md`: contas por pseudônimo (A, B); sem e-mails, nomes, project ref, URL do endpoint ou IDs reais. A evidência completa fica com o proprietário, fora do Git.
+- Evidências nos relatórios (`docs/poc-report.md`, `docs/e1-report.md`): contas por pseudônimo (A, B); sem e-mails, nomes, project ref, URL do endpoint ou IDs reais. A evidência completa fica com o proprietário, fora do Git.
 - Segredo que chegar ao Git (mesmo num commit local) deve ser tratado como vazado: revogar e rotacionar, não só apagar.
 - CI: gatilho `pull_request`, nunca `pull_request_target` executando código do PR. Workflow com segredos (deploy, backup) só em `environment` protegido com aprovação. Nada de dados ou segredos em log ou artefato.
 - Licença ainda não definida (BACKLOG §15): não adicione arquivo de licença por conta própria.
@@ -103,6 +92,6 @@ O repositório no GitHub é **público** por decisão do proprietário. Tudo que
 
 ## Como registrar progresso
 
-- Atualize `docs/poc-report.md` por ID do backlog: status (`TODO`, `IN PROGRESS`, `DONE`, `BLOCKED`), evidência redigida, comandos, resultado.
+- Atualize `docs/e1-report.md` por ID do backlog: status (`TODO`, `IN PROGRESS`, `DONE`, `BLOCKED`), evidência redigida, comandos, resultado.
 - `DONE` só com evidência de teste. Dependência humana pendente = `BLOCKED` com a ação esperada e de quem.
 - Commits e push só quando o proprietário pedir.

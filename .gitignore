@@ -15,6 +15,10 @@ coverage/
 
 # Baseline privada (ZIP do Corrector, PDFs oficiais) — fica fora do Git (NFR-12)
 private/
+# Rede de segurança: ZIP e PDF não entram nem fora de private/ (baseline, PDFs oficiais, pacotes do
+# plugin). Se um dia um fixture precisar, liberar o caminho exato com `!` e registrar o motivo.
+*.zip
+*.pdf
 
 # Dumps, exports, dados de usuários e capturas de rede — nunca versionar.
 # O repositório é público (ADR-11). Arquivos HAR contêm tokens e cookies.

@@ -1,5 +1,7 @@
 # Runbook — backup e restauração do projeto de teste (PoC, POC-14)
 
+> **Histórico (E0):** os scripts e comandos citados aqui saíram da árvore no BE-01 e estão na tag `poc-g0` (`git checkout poc-g0`). Registro mantido como evidência da PoC.
+
 > Escopo: projeto Supabase Free de **teste** da PoC, só com dados sintéticos. Caminho preliminar; o procedimento de produção é definido no BE-09.
 > Documento público (ADR-11): sem identificadores do projeto, URLs, chaves ou senhas.
 

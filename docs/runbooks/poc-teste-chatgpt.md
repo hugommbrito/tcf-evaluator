@@ -1,5 +1,7 @@
 # Guia — testes da PoC no ChatGPT (POC-07, 08, 09, 10, 11 e login do POC-04)
 
+> **Histórico (E0):** os scripts e comandos citados aqui saíram da árvore no BE-01 e estão na tag `poc-g0` (`git checkout poc-g0`). Registro mantido como evidência da PoC.
+
 > Passo a passo único para a parte da PoC que só um humano pode fazer. Siga na ordem; anote o que cada etapa pede e mande os resultados para registro no `docs/poc-report.md`.
 > Documento público (ADR-11): a URL do servidor e as senhas não ficam aqui. Pegue-as no `.env.local` (comandos abaixo). Nas capturas de tela, esconda e-mails e dados pessoais.
 

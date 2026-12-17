@@ -1,5 +1,7 @@
 # Roteiro — T0-09: confirmações de escrita, recusa, falha e retentativa (POC-11)
 
+> **Histórico (E0):** os scripts e comandos citados aqui saíram da árvore no BE-01 e estão na tag `poc-g0` (`git checkout poc-g0`). Registro mantido como evidência da PoC.
+
 > Objetivo: observar o comportamento **real** do ChatGPT ao gravar pelo servidor MCP da PoC e confirmar que nunca há falso "salvo". O resultado decide a experiência de "salvar automaticamente" do PRD (C-5 do relatório).
 > Documento público (ADR-11): registre evidências sem e-mail, URL do projeto, tokens ou capturas com dados pessoais.
 

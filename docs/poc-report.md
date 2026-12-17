@@ -3,6 +3,7 @@
 > Documento vivo, no modelo do BACKLOG §2.2. `DONE` só com evidência; dependência humana = `BLOCKED`.
 > **Documento público (ADR-11):** contas por pseudônimo; sem e-mails, nomes, project ref, URL do endpoint, IDs reais ou capturas com dados pessoais.
 > **Decisão G0: GO**, registrada pelo proprietário em 16/12/2026 (ver "Aceite explícito do proprietário"). E1 liberado; E2–E7 seguem bloqueados até o G1.
+> **Código da PoC:** saiu da árvore no BE-01 e está preservado na tag `poc-g0` (commit `6148cec`); os comandos `poc:*` citados aqui rodam a partir dela. O andamento do E1 está em [docs/e1-report.md](e1-report.md).
 
 ## Resumo executivo (12/12/2026)
 
@@ -271,7 +272,7 @@ Ver [docs/poc-matriz-direitos.md](poc-matriz-direitos.md) (POC-13). Política pr
 
 ## Como reproduzir a evidência
 
-Pré-requisitos: `.env.local` preenchido (ver `.env.example`), Docker em execução para o banco local, Node 24.24.0.
+Pré-requisitos: `git checkout poc-g0` (o código da PoC não está mais no `main`), `.env.local` preenchido (ver `.env.example` da tag), Docker em execução para o banco local, Node 24.24.0.
 
 ```sh
 corepack pnpm check && corepack pnpm test:db

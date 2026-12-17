@@ -1,0 +1,2 @@
+-- Seed do banco LOCAL, carregado pelo `supabase db reset`. Só dados sintéticos (NFR-04): nunca
+-- textos, e-mails ou identificadores reais. Vazio no BE-01; as tabelas do produto chegam no BE-03.

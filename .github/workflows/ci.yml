@@ -1,4 +1,5 @@
-# CI mínimo da PoC: lint, typecheck, testes, checagem Deno (POC-01) e testes de banco (POC-03).
+# CI do produto (BE-01): lint, tipos, testes, checagem Deno e varredura de segredos (job `check`);
+# migrations, pgTAP e tipos do banco em dia (job `db`).
 # Sem segredos, sem deploy. Actions fixadas por SHA de commit (tag no comentário).
 # Repositório público (ADR-11): logs são públicos. Use `pull_request`, nunca `pull_request_target`.
 name: CI
@@ -37,10 +38,12 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm check:deno
-      - name: Widget gerado em dia com o código-fonte (POC-08)
-        run: pnpm --filter @tcf/poc-widget build && git diff --exit-code supabase/functions/mcp/widget.generated.ts
+      # Sem .env.local no CI: só padrões genéricos de credenciais. A comparação com os valores reais
+      # roda na máquina do mantenedor antes de cada commit (`pnpm check:secrets`).
+      - name: Varredura de segredos nos arquivos versionados
+        run: pnpm check:secrets:tracked
 
-  # Migrations + pgTAP (POC-03) num Postgres local efêmero. Só banco: sem Auth, REST ou funções.
+  # Migrations + pgTAP num Postgres local efêmero. Só banco: sem Auth, REST ou funções.
   db:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -59,3 +62,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec supabase db start
       - run: pnpm test:db
+      - name: Tipos do banco em dia com as migrations
+        run: pnpm gen:types && git diff --exit-code packages/types/src/database.generated.ts

@@ -1,0 +1,13 @@
+{
+  "name": "@tcf/types",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Tipos do banco gerados pela Supabase CLI (schema api). Gerar com `pnpm gen:types`; o CI confere que estão em dia.",
+  "type": "module",
+  "exports": {
+    ".": "./src/database.generated.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

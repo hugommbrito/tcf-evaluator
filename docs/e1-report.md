@@ -1,0 +1,116 @@
+# Relatório do E1 — Fundação de backend, dados e privacidade
+
+> Documento vivo, no estilo do [relatório da PoC](poc-report.md). `DONE` só com evidência de teste; dependência humana = `BLOCKED`, com a ação esperada e de quem.
+> **Documento público (ADR-11):** contas por pseudônimo; sem e-mails, nomes, project ref, URL do endpoint, IDs reais ou capturas com dados pessoais.
+> **Gate:** G0 = GO em 16/12/2026. E1 em andamento; E2–E7 bloqueados até o G1 aprovado pelo proprietário.
+
+## Resumo (16/12/2026)
+
+- **Revisão de segurança da PoC feita** antes de transformar qualquer parte em produto: histórico do Git limpo, padrões que se sustentam e 11 achados (S-01 a S-11), cada um com o item que o resolve.
+- **ADR-14 a ADR-19 aceitas pelo proprietário** e registradas na ARCHITECTURE (rev. 1.4). A ADR-19 muda a forma do banco: tabelas no schema `app`, fora da Data API; clientes só chamam funções do schema `api`.
+- **BE-01 concluído:** o código da PoC saiu da árvore (tag `poc-g0`), a estrutura do produto nasceu com os pacotes `@tcf/schemas` e `@tcf/types`, a migration de fundação, o verificador de segredos e o CI ajustado.
+- **Nenhuma mudança remota no E1 até aqui.** O projeto de teste continua como a PoC o deixou.
+
+## Andamento por item
+
+| ID | Status | Evidência / pendência |
+|---|---|---|
+| BE-01 | DONE | Ver [BE-01](#be-01--monorepo-pacotes-migrations-e-ci-16122026). Local: `pnpm install --frozen-lockfile` sem `node_modules`, `pnpm check` (lint, tipos, 31 testes, `deno check`, varredura de segredos), `db reset` + pgTAP 15/15, prova negativa do teste-guarda, tipos do banco em dia. CI: conferido no push e registrado na próxima atualização deste relatório |
+| BE-02 | TODO | Schemas versionados de produção, avaliação, global, erros, consentimentos e recibos, com fixtures sintéticas válidas e inválidas |
+| BE-03 | TODO | Migrations das tabelas no schema `app` (ADR-19). Primeira aplicação no projeto de teste exige a transição da seção "Destino da PoC" e **autorização do proprietário** |
+| BE-04 | TODO | RLS, grants e funções do schema `api`; testes A/B, anon, FKs cruzadas, escalada de papel |
+| BE-05 | TODO | OAuth (hook do ADR-14 no produto), `apps/web` com login Google, consentimento OAuth e onboarding; S-01, S-04, S-05, S-09, S-10 |
+| BE-06 | TODO | Gravação idempotente, recibos, consentimento checado na transação |
+| BE-07 | TODO | Perfil, metas, leitura paginada; limites de payload e consulta |
+| BE-08 | TODO | Exclusão de avaliação, produção e conta; revogação |
+| BE-09 | TODO | Backup criptografado externo e restore com Auth e reexclusão |
+| BE-10 | TODO | Observabilidade sem texto nem token; limites e alertas |
+| BE-11 | TODO | Revisão de ameaças e gate G1 |
+
+## BE-01 — Monorepo, pacotes, migrations e CI (16/12/2026)
+
+**Feito:**
+
+- **PoC fora da árvore:** `apps/poc-web`, `apps/poc-widget`, `packages/poc-contracts`, `plugins/tcf-poc-test`, `scripts/poc`, a função `mcp`, as três migrations `poc_*` e seus testes pgTAP. Tudo preservado na tag anotada `poc-g0` (commit `6148cec`, último da PoC). Runbooks, relatório e JSON de exemplo ficam em `docs/` com nota apontando para a tag.
+- **`packages/schemas` (`@tcf/schemas`):** primitivas transversais já provadas na PoC: `SCHEMA_VERSION`, `RequestId`, os 12 códigos de erro da ARCHITECTURE §7, `ToolError` estrito, `OperationStatus` e `isConfirmedSave` (só `saved`/`already_saved` confirmam). 18 testes. Conferido também pelo Deno (`check:deno`).
+- **`packages/types` (`@tcf/types`):** tipos do schema `api` gerados pela CLI (`pnpm gen:types`); o job `db` do CI regenera e falha se o arquivo versionado estiver desatualizado.
+- **Migration de fundação** (`supabase/migrations/…_foundation.sql`): schemas `app` e `api` (ADR-19), `USAGE` só para `authenticated`, nada para `anon`; privilégios padrão do papel `postgres` revogados para `PUBLIC`, `anon` e `authenticated`, globalmente e no `public` (ADR-18).
+- **Data API local expõe só `api`** (`supabase/config.jsonc`), o que também tira o GraphQL.
+- **Teste-guarda ampliado** (`security_guards.test.sql`, 15 testes): schemas e `USAGE`; `api` só com funções; `public` sem tabelas; nenhum privilégio de `PUBLIC`/`anon` em relações e funções (lendo `acldefault` quando a ACL é nula, porque ACL nula de função significa `EXECUTE` para `PUBLIC`); `authenticated` sem `TRUNCATE`/`REFERENCES`/`TRIGGER`/`MAINTAIN`; RLS em toda tabela; `search_path` fixo em toda função de `app` e `api`; objetos de prova criados na transação nascem sem privilégio para `PUBLIC`, `anon` e `authenticated`.
+- **Verificador de segredos** (`scripts/security/`): `pnpm check:secrets` compara as linhas acrescentadas no diff staged com os valores do `.env.local` (exceto os e-mails sintéticos) e com padrões de credenciais (JWT, chaves e token do Supabase, URL de projeto, segredo e chave do Google, token do GitHub, chave privada); `check:secrets:tracked` varre todos os arquivos versionados e roda no `pnpm check` e no CI. Nunca imprime valores. 11 testes (credenciais falsas montadas em tempo de execução, para o código-fonte não disparar o push protection do GitHub).
+- **`scripts/lib/env.ts`:** leitura do `.env.local` sem sobrescrever variáveis exportadas e sem imprimir valores. 2 testes.
+- **CI:** sai a conferência do widget da PoC; entram a varredura de segredos (job `check`) e os tipos do banco em dia (job `db`). Actions continuam fixadas por SHA, permissões só de leitura, sem segredos.
+- **`.gitignore`:** `*.zip` e `*.pdf` em qualquer lugar (baseline e PDFs oficiais não entram nem fora de `private/`).
+- **Documentação:** ARCHITECTURE 1.4 (ADR-14 a 19 e correções), PRD 1.3, BACKLOG 1.3, `AGENTS.md`, `README.md`, `.env.example` sem as variáveis da PoC.
+- **Sem dependências novas:** o lockfile só perdeu pacotes da PoC (`zod` 4.6.7 já estava nele); nenhuma versão nova entrou.
+
+**Evidência (16/12/2026, máquina do mantenedor, Node 24.24.0):**
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Instalação reprodutível | `rm -rf node_modules packages/*/node_modules && corepack pnpm install --frozen-lockfile` | ok, lockfile em dia |
+| Lint, tipos, testes, Deno, segredos | `corepack pnpm check` | Biome limpo; `tsc` na raiz e nos 2 pacotes; 31/31 testes; `deno check` ok; varredura sem achados |
+| Banco local | `supabase db reset` + `corepack pnpm test:db` | migration aplicada; pgTAP 15/15 |
+| Prova negativa do guarda | mesma bateria numa transação com padrões permissivos reintroduzidos (privilégios do `public` para `anon`/`authenticated`, `EXECUTE` global para `PUBLIC`, tabela em `app` sem RLS e com `SELECT` para `anon`) | 4 testes falham como esperado (9, 12, 14, 15), apontando os objetos; transação desfeita sem resíduo |
+| Tipos do banco | `corepack pnpm gen:types` duas vezes | saída idêntica |
+| Segredos no diff | `corepack pnpm check:secrets` | nada encontrado |
+
+**Fora do BE-01 (de propósito):** pastas vazias de outros itens. `packages/assessment` nasce no COR-02 (E2), `apps/web` no BE-05 (só login, consentimento OAuth e onboarding), `apps/dashboard` e `packages/ui` no E3. É um desvio da letra do BE-01 ("packages schemas/types/assessment, apps"), registrado no BACKLOG §3.
+
+## Revisão de segurança da PoC (16/12/2026)
+
+Feita antes de transformar a PoC em produto (BACKLOG §3), sobre o código da tag `poc-g0`: migrations, pgTAP, Edge Function, contratos, portal, widget, scripts, CI e `config.jsonc`.
+
+**Histórico do Git (24 commits):** nenhum valor do `.env.local` aparece, exceto os e-mails sintéticos `@example.com`, públicos por desenho. Nenhum JWT, chave `sb_secret_`/`sb_publishable_`/`sbp_`, segredo do Google, chave privada ou ref de projeto. O único e-mail real é o de autor dos commits (dispensado pelo proprietário, N-12).
+
+**O que se sustenta e vira padrão do produto:** titular sempre de `auth.uid()` (default da coluna + `INSERT` só nas colunas permitidas); schemas Zod estritos; RLS + `revoke all` + grants mínimos + teste-guarda; gravação idempotente numa única instrução protegida por `unique`, sem "consultar e depois inserir"; funções `SECURITY INVOKER` com `search_path` fixo; MCP exige emissor e audiência; Origin validada; widget sem rede nem credenciais e sem `innerHTML`; portal com CSP estrita; checagem de segredos no bundle; backup AES-256-GCM; CI só leitura, actions fixadas por SHA.
+
+**Achados** (gravidade pensando no produto com dados reais):
+
+| ID | Gravidade | Achado | Onde resolve | Status |
+|---|---|---|---|---|
+| S-01 | Alta | **Consentimento OAuth induzido por cliente registrado por terceiro.** O registro dinâmico (DCR) é aberto: qualquer um registra um cliente com nome e redirect escolhidos por ele; se o usuário aprovar, o cliente recebe token com a audiência do MCP e lê os dados. A tela da PoC só mostra o domínio de destino e um aviso | BE-05: a tela de consentimento recusa redirect fora de uma lista de hosts (`chatgpt.com`; `localhost` só no ambiente de teste); limpeza de clientes antigos; reavaliar CIMD ou cliente fixo (C-2) | Aberto |
+| S-02 | Média | **Alcance do token (N-20):** o token do ChatGPT vale direto na Data API do Supabase, com todos os poderes do titular, inclusive operações que o MCP não expõe | ADR-19; BE-01 (schemas e exposição só de `api`), BE-03/04 (tabelas em `app`, funções em `api`) | Em andamento (fundação local feita; remoto na transição) |
+| S-03 | Média | **Privilégios padrão (N-21):** objeto novo nasce com privilégios para `anon`/`authenticated` (no hospedado, `ALL`); só o teste-guarda segurava | ADR-18; migration de fundação e guarda ampliado no BE-01 | Resolvido no local e no CI; conferir no remoto na transição |
+| S-04 | Média | **Consentimento não checado no servidor:** o ChatGPT grava sem confirmação (N-24), então um texto com instruções poderia induzir gravação | BE-05/06: `CONSENT_REQUIRED` dentro da transação; conceder só por sessão própria (ADR-19) | Aberto |
+| S-05 | Média | **Ferramentas de teste no ambiente:** injeção de falhas na função (desligada por segredo), `localhost` aceito como Origin e como redirect, login por senha com usuários sintéticos (a senha de B foi passada ao amigo para o T0-08) | Código fora da árvore no BE-01; config de produção só com Google e sem localhost (BE-05); retirada da PoC (seção seguinte) | Em andamento (código removido; remoto na transição) |
+| S-06 | Baixa | Dependências transitivas da função sem lock (N-19); Deno 2.9 local × runtime compatível com Deno 2.1 (C-6) | `deno.lock` versionado e `supabase functions serve` local com a primeira função do produto (BE-05) | Aberto |
+| S-07 | Baixa | Erro mapeado pelo texto da mensagem (`IDEMPOTENCY_CONFLICT`); `onerror` registra `error.message`, que pode conter trecho da entrada | BE-06 (mapear por SQLSTATE), BE-10 (log estruturado sem conteúdo) | Aberto |
+| S-08 | Baixa | Sem limite de tamanho de requisição nem de taxa no MCP; registro DCR sem limite conhecido | BE-07, BE-10 | Aberto |
+| S-09 | Baixa | CSP do portal com `connect-src https://*.supabase.co`; sessão em `localStorage` (mitigada pela CSP estrita) | Fixar o host do projeto no `apps/web` (BE-05) | Aberto |
+| S-10 | Info | Sem caminho para revogar o acesso do ChatGPT (grant e sessões) ao revogar consentimento ou excluir a conta | BE-05, BE-08 | Aberto |
+| S-11 | Info | Um único `.env.local` para tudo: quando houver produção, um script pode atingir o ambiente errado | Documentado no BE-01 (`.env.example`, `scripts/lib/env.ts`); arquivo e escolha explícita do ambiente quando a produção for autorizada | Aberto (sem produção) |
+
+## Destino da PoC
+
+| O quê | Destino | Quando | Status |
+|---|---|---|---|
+| Código (apps, contratos, plugin de teste, scripts, função `mcp`, migrations e testes `poc_*`) | Fora da árvore; preservado na tag `poc-g0`. Peças revisadas são reescritas no produto quando o item chegar (consentimento no BE-05, testes de OAuth e isolamento no BE-04/05, backup no BE-09) | BE-01 | Feito |
+| Relatório, runbooks e JSON de exemplo | Ficam em `docs/` como evidência, com nota apontando para a tag | BE-01 | Feito |
+| Projeto Supabase de teste | Vira o ambiente de **teste** do produto (só dados sintéticos). Transição: script operacional (não migration) remove os objetos `poc_*`; `migration repair` marca as três versões da PoC como revertidas; o hook do produto (ADR-14) entra antes de o da PoC sair e a config do Auth passa a apontar para ele; Data API passa a expor só `api`; clientes OAuth de teste apagados; senhas de A/B trocadas e sessões revogadas (trocar a senha não derruba o refresh token que o conector do amigo já tem); a função `mcp` da PoC é substituída pela do produto | Primeira mudança remota (BE-03/04) | Aguarda **autorização do proprietário** no momento |
+| Tela de consentimento e portal na Vercel | Projeto removido quando o `apps/web` do produto assumir a tela de consentimento | BE-05 | Aguarda autorização |
+| Conectores no ChatGPT (conta A e conta do amigo) e pacote de teste no app desktop | Removidos pelo proprietário e pelo amigo (o pacote local: pasta do plugin em `~/.codex/plugins` e a entrada no catálogo de `~/.agents/plugins`) | Depois do BE-05 | Ação do proprietário |
+| Backups e ZIPs da PoC em `private/` | Mantidos até existir o backup do produto; depois apagados (os dumps contêm tokens de refresh e hashes de senha dos usuários sintéticos) | BE-09 | Pendente |
+
+A produção nasce sem nada da PoC: nenhuma migration do produto menciona `poc_*`.
+
+## Notas e divergências
+
+- **E-01 — Privilégios padrão no local.** Antes da fundação, o papel `postgres` dava a `anon` e `authenticated`, no `public`, `TRUNCATE`/`REFERENCES`/`TRIGGER`/`MAINTAIN` em tabelas e `UPDATE` em sequências; funções novas herdavam `EXECUTE` para `PUBLIC` pelo padrão global do Postgres. Depois da fundação, os únicos padrões do `postgres` que ainda dão algo a esses papéis são os do schema `storage`, do Supabase, fora dos nossos schemas. O hospedado difere (N-21) e é conferido pelo mesmo guarda na transição.
+- **E-02 — A CLI cita o projeto vinculado.** Comandos locais da Supabase CLI escrevem na saída de erro algo como "pass --remote for <nome> (<ref>)". Não copiar saída de terminal para relatórios, issues ou logs sem redigir. O `gen:types` só grava a saída padrão no arquivo; no CI não há projeto vinculado.
+- **E-03 — Tipos gerados sem formatação.** A CLI 3.6.0 avisa que o TypeScript gerado não vem formatado. O arquivo fica como a CLI gera (ignorado pelo Biome, `*.generated.ts`), para a conferência do CI ser um diff exato.
+- **E-04 — `pnpm exec` tenta instalar.** Com pacotes removidos do workspace, o pnpm 12 roda uma instalação antes de `pnpm exec` (`verifyDepsBeforeRun`) e avisa quando falha; some depois do `pnpm install`.
+- **E-05 — Guarda remoto antes da transição.** No projeto de teste, o teste "public sem tabelas" vai falhar enquanto os objetos `poc_*` existirem. É de propósito: o guarda remoto só roda depois da transição.
+- **E-06 — Escopo do verificador de segredos.** Confere linhas acrescentadas no diff staged e arquivos versionados; não confere mensagens de commit nem arquivos fora do Git. Mensagens de commit continuam na revisão manual.
+
+## Pendências do proprietário
+
+Nenhuma bloqueia o BE-02.
+
+1. **Transição do projeto de teste** (BE-03/04): autorizar as mudanças remotas da seção "Destino da PoC" quando forem pedidas.
+2. **Limite de 2 projetos Free ativos por conta** (somando organizações): criar a produção, ou um projeto isolado para testar restore no BE-09, pode exigir pausar o projeto preexistente da organização ou o de teste.
+3. Pendências da PoC que seguem abertas: testador Google, nome do produto (marca TCF®), pacote revisado do Corrector antes do COR-01 ([poc-report](poc-report.md#pendências-do-proprietário)).
+
+## Decisões do proprietário no E1
+
+- **16/12/2026:** plano do BE-01 aprovado como proposto ("pode executar como proposta. commit e push em main"), com as ADR-14 a ADR-19 aceitas, a ADR-19 na opção recomendada (tabelas em `app`, só funções em `api`, consentimento e exclusão de conta só por sessão própria).
