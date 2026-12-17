@@ -10,9 +10,11 @@
  *   - `complete` exige as sete seções, as três dimensões FEI, texto corrigido e exemplo aprimorado;
  *     `partial` exige limitações justificadas; nunca nota inventada (nota e faixa nulas exigem
  *     limitação).
+ * Coerência nota × CECRL × NCLC pelas tabelas da metodologia (COR-03, packages/assessment).
  * O mapeamento fino das sete seções é refinado no COR-04 (E2), com nova versão de contrato.
  */
 import { z } from "zod";
+import { estimateIssues } from "../../assessment/src/scale.ts";
 import { RequestId } from "./core.ts";
 import {
   AssessmentMode,
@@ -80,6 +82,11 @@ export function estimateSchema(kind: "conditional" | "global_estimate") {
           message: "use nclc ou nclc_range, não os dois",
           path: ["nclc_range"],
         });
+        return;
+      }
+      // COR-03: nota × CECRL (grade da FEI, p. 25) × NCLC (tabela do IRCC, p. 2), sem extrapolação.
+      for (const issue of estimateIssues(e)) {
+        ctx.addIssue({ code: "custom", message: issue.message, path: [issue.path] });
       }
     });
 }

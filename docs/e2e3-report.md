@@ -19,7 +19,7 @@
 | Bloco A | DONE (remoto) · BLOCKED (teste real) | Ver [bloco A](#bloco-a--transição-e-publicação-no-projeto-de-teste-16122026). Passos 1 a 9 do runbook no projeto de teste: pgTAP 212/212 no remoto, saúde ok, fumaça OAuth + MCP 19/19. **Teste real no ChatGPT (passo 10): proprietário** |
 | COR-01 | DONE (revisão do proprietário pendente) | Ver [COR-01](#cor-01--baseline-e-versão-redistribuível-17122026). `SHA256SUMS` da baseline como nova referência; corpo do `SKILL.md` idêntico às instruções originais; Skill e metodologia redistribuíveis em `plugin/skills/tcf-ee-corrector`; validação automatizada (12 testes); metodologia `1.0.0-rc.1` no banco com o digest do arquivo. **Revisão do proprietário antes de qualquer distribuição** |
 | COR-02 | DONE | Ver [COR-02](#cor-02--contagem-de-palavras-17122026). `packages/assessment`: contagem pela regra da FEI + convenção do produto, limites inclusivos, partes da Tâche 3; ferramenta MCP `count_words` (só leitura). 28 + 2 testes unitários, 4 de integração |
-| COR-03 | TODO | |
+| COR-03 | DONE | Ver [COR-03](#cor-03--escala-fei-cecrl-e-nclc-17122026). Grade da FEI (p. 25) e tabela do IRCC (p. 2) conferidas e versionadas; coerência nota × CECRL × NCLC no contrato (MCP e portal) e no banco (Data API direta); 24 + 3 testes unitários, 22 pgTAP, 2 de integração |
 | COR-04 | TODO | |
 | TRK-01 | TODO | |
 | TRK-02 | TODO | |
@@ -99,6 +99,19 @@ Autorizado pelo proprietário (passos 1 a 9 do [runbook](runbooks/transicao-ambi
 **Evidência:** `corepack pnpm check` 0 (138 unitários; 28 da contagem — PED-01 59/60/120/121, PED-02 119/120/150/151, PED-03 partes 39/101 com total 140, PED-04 40/80 e 60/120, PED-05 apóstrofo reto e tipográfico, hífen, NBSP, espaço estreito, tabulação, LF × CRLF, U+2028, largura zero, emoji, sinais isolados, Markdown, título fora das partes, fronteira cortando palavra, emoji antes das partes em UTF-16, partes inválidas —; 2 do contrato); pgTAP 212/212; integração 77/77 (4 novos: anotações, contagem com sinais isolados, Tâche 3 por partes, entradas recusadas). Stack reiniciado antes da integração (E-08: módulo novo importado pela função).
 
 **Próximo:** o COR-04 usa a mesma contagem para conferir `word_counts` na gravação.
+
+## COR-03 — escala FEI, CECRL e NCLC (17/12/2026)
+
+**Verificado** nas cópias privadas (COR-01): manual da FEI, versão R, p. 25 (grade nota × nível; a nota 0 não aparece, tratada como « A1 non atteint » por inferência das pp. 22 e 25, como na baseline) e IRCC, p. 2 (TCF Canada, Expression écrite). Sem extrapolação de NCLC para 0–3.
+
+**Feito:**
+
+- `packages/assessment/src/scale.ts`: `cefrForScore`, `nclcForScore`, `cefrForRange`, `nclcForRange` e `estimateIssues`, com as versões das tabelas (`fei-manuel-r-2026-11-p25`, `ircc-tcf-canada-ee-2026-05-27-p2`). Regras de coerência: nível informado (≠ `unknown`) bate com a nota; sem nota, está na faixa; o NCLC segue a faixa quando há faixa (cruzou categorias → faixa de NCLC, nunca ponto) e pode ficar nulo, mas se informado precisa ser o da tabela; 0–3 e faixas abaixo de 4 sem NCLC; sem nota nem faixa, sem NCLC. **O serviço não avalia a língua nem inventa nota**: só recusa o incoerente, sem reescrever.
+- Contrato (`estimateSchema` em `packages/schemas`): a coerência vale para a avaliação de tarefa e para a estimativa global, com mensagem que diz o valor esperado.
+- Banco (migration `…_estimate_coherence.sql`): `app.fei_cefr`, `app.ircc_nclc` e `app.estimate_issue` (mesma regra), chamados nas pré-condições de gravação: quem chama a Data API direto também recebe `VALIDATION_ERROR` com a explicação e nada é salvo.
+- Fixtures: os três válidos com nota 12 traziam nível B1 (a grade dá B2) — corrigidos; três inválidos novos (nível incoerente, ponto de NCLC em faixa que cruza categorias, NCLC para nota 3). Teste de corrida da integração passa a variar o `model_label` (conteúdo diferente sem quebrar a coerência).
+
+**Evidência:** `corepack pnpm check` 0 (165 unitários; 24 da escala — PED-13 com 3/4/5/6/7/9/10/11/12/13/14/15/16/20, 0–3 sem equivalência, NCLC 10 como teto, PED-14 com 11–12 → 7–8, faixas e coerência —, **conferência cruzada com a tabela da metodologia redistribuível**, que o Corrector lê); pgTAP 234/234 (`scale.test.sql` 22: tabelas de 0 a 20, coerência, recusa na gravação de tarefa e no resultado global); integração 79/79 (2 novos: recusa pelo contrato do MCP e pela Data API com a explicação, sem recibo). Stack reiniciado antes da integração (E-08).
 
 ## Notas e divergências
 

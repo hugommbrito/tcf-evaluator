@@ -121,9 +121,10 @@ describe("gravação idempotente", () => {
   it("corrida com 5 conteúdos diferentes no mesmo request_id: 1 vence, 4 em conflito", async () => {
     const requestId = randomUUID();
     const results = await Promise.all(
-      [10, 11, 12, 13, 14].map((score) => {
+      [1, 2, 3, 4, 5].map((n) => {
         const payload = withRequest(fixture("save-assessment-t2-complete"), requestId);
-        payload["assessment"]["estimate"]["score"] = score;
+        // Conteúdo diferente sem quebrar a coerência nota × CECRL × NCLC (COR-03).
+        payload["assessment"]["model_label"] = `modelo-sintetico-${n}`;
         return call(mcpA, "save_assessment", payload);
       }),
     );
@@ -186,6 +187,27 @@ describe("gravação idempotente", () => {
     const r = await rpc("save_assessment", a.accessToken, { p_payload: payload });
     expect(r.status).toBe(422);
     expect((r.body as { message: string }).message).toBe("VALIDATION_ERROR");
+    const receipt = await rpc("get_operation_receipt", a.accessToken, {
+      p_operation: "save_assessment",
+      p_request_id: payload["request_id"],
+    });
+    expect(receipt.status).toBe(404);
+  });
+
+  it("estimativa incoerente (nota 12 com B1) é barrada pelo contrato do MCP (COR-03)", async () => {
+    const payload = withRequest(fixture("save-assessment-t2-complete"));
+    payload["assessment"]["estimate"]["cefr"] = "B1";
+    const r = await call(mcpA, "save_assessment", payload).catch(() => null);
+    expect(r === null || r.isError).toBe(true);
+  });
+
+  it("chamada direta à Data API com NCLC incoerente: 422 com a explicação, nada salvo (COR-03)", async () => {
+    const payload = withRequest(fixture("save-assessment-t2-complete"));
+    payload["assessment"]["estimate"]["nclc"] = 7;
+    const r = await rpc("save_assessment", a.accessToken, { p_payload: payload });
+    expect(r.status).toBe(422);
+    expect(r.body).toMatchObject({ message: "VALIDATION_ERROR" });
+    expect((r.body as { details: string }).details).toMatch(/tabela do IRCC: 8/);
     const receipt = await rpc("get_operation_receipt", a.accessToken, {
       p_operation: "save_assessment",
       p_request_id: payload["request_id"],
