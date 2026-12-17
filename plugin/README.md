@@ -1,0 +1,12 @@
+# plugin/ — fontes das Skills do produto
+
+> **Situação: versão redistribuível pendente de revisão do proprietário. Não distribuir.**
+> O plugin definitivo (manifesto, `mcp.json`, ícones, versão `1.0.0-beta.1`) nasce no E6 (BET-01). Aqui ficam só as fontes das Skills, validadas a cada `pnpm check` (`scripts/plugin/skills.test.ts`). Pacotes de **teste** são montados fora do Git, em `private/plugins`.
+
+| Skill | O que é | Origem |
+|---|---|---|
+| `skills/tcf-ee-corrector` | Corrector de Expression écrite (sete seções, modos individual e completo) | Corpo idêntico às instruções originais do proprietário (`docs/tcf-ee-corrector-instructions.md`), seção de integração e metodologia derivada da baseline privada (COR-01) |
+
+Regras de conteúdo (ADR-13, `docs/poc-matriz-direitos.md`): nenhum PDF ou página oficial; fatos oficiais em paráfrase com página, endereço e data; nada copiado da FEI; do CECR, só paráfrase com atribuição (extratos literais só dentro da licença: até 500 palavras, sem fim comercial, « © Conseil de l'Europe, 2021 »); tabela do IRCC com fonte e aviso de reprodução.
+
+Mudou o texto da metodologia? Crie uma versão nova (`Versão da metodologia` no cabeçalho) e uma migration com o SHA-256 do arquivo: as versões gravadas no banco são imutáveis.

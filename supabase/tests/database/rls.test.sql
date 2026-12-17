@@ -78,7 +78,12 @@ select is_empty(
   $$ select id from app.assessments where id = '30000000-0000-4000-8000-00000000000b' $$,
   'A não lê a avaliação de B nem pelo id'
 );
-select is((select count(*)::int from app.assessment_methodologies), 1, 'metodologias são legíveis');
+-- Todas as versões gravadas por migration (desde o COR-01, 1.0.0-rc.1) e a sintética do teste.
+select is(
+  (select count(*)::int from app.assessment_methodologies),
+  (select count(*)::int from app.assessment_methodologies where version in ('0.0.0-test', '1.0.0-rc.1')),
+  'metodologias são legíveis'
+);
 
 select throws_ok(
   $$ insert into app.productions (user_id, task_type, prompt_origin)

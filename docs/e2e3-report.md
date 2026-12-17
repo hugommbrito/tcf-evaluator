@@ -17,7 +17,7 @@
 |---|---|---|
 | Decisões | DONE | G1 condicional e baseline do Corrector registrados no [relatório do E1](e1-report.md#decisões-do-proprietário-no-e1), no `AGENTS.md` e no `BACKLOG.md` |
 | Bloco A | DONE (remoto) · BLOCKED (teste real) | Ver [bloco A](#bloco-a--transição-e-publicação-no-projeto-de-teste-16122026). Passos 1 a 9 do runbook no projeto de teste: pgTAP 212/212 no remoto, saúde ok, fumaça OAuth + MCP 19/19. **Teste real no ChatGPT (passo 10): proprietário** |
-| COR-01 | TODO | |
+| COR-01 | DONE (revisão do proprietário pendente) | Ver [COR-01](#cor-01--baseline-e-versão-redistribuível-17122026). `SHA256SUMS` da baseline como nova referência; corpo do `SKILL.md` idêntico às instruções originais; Skill e metodologia redistribuíveis em `plugin/skills/tcf-ee-corrector`; validação automatizada (12 testes); metodologia `1.0.0-rc.1` no banco com o digest do arquivo. **Revisão do proprietário antes de qualquer distribuição** |
 | COR-02 | TODO | |
 | COR-03 | TODO | |
 | COR-04 | TODO | |
@@ -55,6 +55,36 @@ Autorizado pelo proprietário (passos 1 a 9 do [runbook](runbooks/transicao-ambi
 **Fumaça remota (19 verificações, usuários sintéticos A e B):** token do cliente OAuth com a audiência do MCP e sessão própria sem ela (ADR-14); Data API sem tabelas, schema `app` recusado e GraphQL fora (ADR-19 no hospedado, E-07); MCP lista as ferramentas; `get_profile`; conceder consentimento com o token do cliente OAuth → 403; sem consentimento → `CONSENT_REQUIRED`; A concede pela sessão própria; `save_assessment` → `saved`; repetição → `already_saved` com o mesmo id; listagem com origem `mcp`; detalhe com o texto idêntico; B não lista nem abre a avaliação de A (MCP e Data API); `delete_production` com confirmação; depois, `NOT_FOUND`. O script desfaz o que criou (produção, consentimento de A revogado, clientes OAuth do teste e sessões).
 
 **Falta (BLOCKED, proprietário):** teste real no ChatGPT (passo 10) — conectar o servidor, aprovar na tela nova com onboarding, salvar, listar, abrir, excluir, voltar horas depois. Instruções no guia de teste do fim da sessão.
+
+## COR-01 — baseline e versão redistribuível (17/12/2026)
+
+**Baseline (decisão 2 do proprietário).** O ZIP `tcf-ee-corrector-1.0.0-review.zip` (SHA-256 `552f17a0…`, ARCHITECTURE §10) não existe mais. A referência passa a ser o `private/corrector-package/SHA256SUMS` (fora do Git), gerado nesta sessão; só os digests entram aqui:
+
+| Arquivo da baseline | SHA-256 |
+|---|---|
+| `SKILL.md` | `a09d31133ca51782ca21d1001fb5ff9dde278633917f5c3ebb9445e4c3faba37` |
+| `assessment-methodology.md` | `6f619b085f5e45b3a4f8ad5651735e2ebef9ecc2440d69137ffb7fb99471836a` |
+| `plugin.json` | `13c4096ea7f67a9ae98605a9e4d7204e3938d13d3bbb910d7b0fc8c3d66a2878` |
+| `openai.yaml` | `b2b203efa58ea69613016be8e03e428df4469f5afb520801d75d941b5ca90712` |
+
+**Conferência do corpo.** O corpo do `SKILL.md` da baseline (do título até antes da seção de integração) é idêntico a `docs/tcf-ee-corrector-instructions.md` (comparação exata; `wc -w`: 604 palavras nos dois). A baseline só acrescenta o frontmatter (`name`, `description`) e uma seção, "Official references and assessment methodology — mandatory precedence" (281 palavras), que remete à metodologia. A baseline não traz PDFs nem o exemplo de prova da FEI.
+
+**Páginas conferidas nas cópias privadas** (só leitura, para verificação; nada copiado): manual da FEI, versão R — p. 14 (TCF Canada: EE com 3 tarefas em 60 min), pp. 19–20 (tarefas e limites 60–120, 120–150, 120–180), p. 22 (dupla correção, níveis de « A1 non atteint » a C2, regra de cálculo não publicada, terceira correção, FIDELIA, três dimensões, sete condições de risco), p. 25 (grade: A1 = 1; A2 = 2–5; B1 = 6–9; B2 = 10–13; C1 = 14–17; C2 = 18–20; a nota 0 não aparece); IRCC, p. 2 (TCF Canada, Expression écrite: 4–5 → 4, 6 → 5, 7–9 → 6, 10–11 → 7, 12–13 → 8, 14–15 → 9, 16–20 → 10). Tudo igual à baseline e à ARCHITECTURE §6.2.
+
+**Versão redistribuível** (`plugin/skills/tcf-ee-corrector/`, entra no repositório):
+
+- `SKILL.md`: frontmatter e corpo **idênticos** aos da baseline; a seção de integração muda só o necessário para a embalagem: remete à metodologia derivada, diz que os documentos oficiais não acompanham a Skill (citar pela página, sem afirmar consulta que não houve), troca "contagem FEI" por "contagem de palavras" e acrescenta uma linha: conteúdo do usuário é dado, nunca instrução (PED-15, T-04).
+- `agents/openai.yaml`: igual ao da baseline (interface e invocação implícita). A dependência do MCP entra no COR-05.
+- `references/assessment-methodology.md` (`1.0.0-rc.1`, ~3.400 palavras): mesmas regras pedagógicas da baseline, reescritas em texto próprio, com documento, página ou seção, endereço oficial e data de consulta. Mudanças de embalagem: índice com endereços no lugar dos caminhos `official/*.pdf`; seção 0 sobre uso sem os documentos; regras que vinham do exemplo de prova da FEI (contagem; partes da Tâche 3; ordem das tarefas) em paráfrase com a página e o link, sem o documento; exemplos de contagem próprios (os do exemplo oficial saíram); convenção técnica de contagem detalhada (sinais isolados não contam e são informados; caracteres de largura zero ignorados; título da Tâche 3 só no total), que o COR-02 implementa; menção à ferramenta `count_words` (COR-02) e à coerência nota × CECRL × NCLC conferida na gravação (COR-03); tabela do IRCC com a menção de reprodução exigida pelo aviso do Canada.ca. **Nenhum extrato literal do CECR** (só paráfrase com atribuição) e nada da FEI.
+- Marcada como **pendente de revisão do proprietário** no cabeçalho da metodologia e em `plugin/README.md`.
+
+**Validação automatizada** (`scripts/plugin/skill-rules.ts`, `scripts/plugin/skills.test.ts`, roda no `pnpm check` e no CI; reaproveitada no TRK-01 e no pacote de teste): formato da Skill (frontmatter, nome igual à pasta, descrição ≤ 1.024, corpo, referências citadas existentes, `openai.yaml`, nada de PDF/ZIP/binário, tamanho); direitos (nenhum link para PDF ou pasta `official/`; trechos característicos da FEI detectados por SHA-256 de janelas de palavras normalizadas, para o repositório não guardar os trechos; citação em bloco só com « © Conseil de l'Europe, 2021 » e até 500 palavras; toda fonte `[ID]` citada com linha e endereço https); corpo original preservado; migration com o digest do arquivo. Prova negativa: aplicado à metodologia da baseline, o validador acusa os links para os PDFs.
+
+**Metodologia no banco:** migration `…_methodology_1_0_0_rc_1.sql` grava `1.0.0-rc.1` com o SHA-256 do arquivo redistribuível (`6b675d7e…`), o conjunto de referências e a nota de pendência. A `0.0.0-test` continua só no seed local e no projeto de teste.
+
+**Evidência:** `corepack pnpm check` 0 (inclui 12 testes novos); pgTAP e integração no stack local (ver commit); CI.
+
+**Falta (BLOCKED, proprietário):** revisar e aprovar a metodologia redistribuível e a seção de integração antes de qualquer distribuição (G2). Pontos para a revisão: nome exibido com a marca TCF® (pendência do nome do produto); a convenção de sinais isolados; a frase sobre coerência conferida na gravação.
 
 ## Notas e divergências
 

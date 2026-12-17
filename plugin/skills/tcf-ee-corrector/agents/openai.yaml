@@ -1,0 +1,6 @@
+interface:
+  display_name: TCF Canada – Expression Écrite Corrector
+  short_description: TCF Canada Writing Corrector
+  default_prompt: Corrija e avalie minha produção escrita do TCF Canada seguindo as sete seções de feedback.
+policy:
+  allow_implicit_invocation: true
