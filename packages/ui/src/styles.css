@@ -1,0 +1,160 @@
+/* Componentes do Tracker (TRK-06). Contraste AA, foco visível, responsivo até telas estreitas (widget). */
+.tcf-dashboard {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #0f172a;
+  line-height: 1.45;
+  max-width: 64rem;
+}
+.tcf-dashboard button,
+.tcf-dashboard select {
+  font: inherit;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid #475569;
+  border-radius: 0.35rem;
+  background: #fff;
+  color: #0f172a;
+  cursor: pointer;
+}
+.tcf-dashboard button:focus-visible,
+.tcf-dashboard select:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+.tcf-dashboard button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.tcf-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  border-bottom: 1px solid #cbd5e1;
+  margin-bottom: 0.75rem;
+}
+.tcf-tabs [role="tab"][aria-selected="true"] {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #fff;
+}
+.tcf-filter {
+  display: block;
+  margin: 0.5rem 0;
+}
+.tcf-panel h2 {
+  font-size: 1.15rem;
+  margin: 0.5rem 0;
+}
+.tcf-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+.tcf-card {
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  background: #f8fafc;
+}
+.tcf-card-label {
+  font-size: 0.85rem;
+  color: #334155;
+  margin: 0;
+}
+.tcf-card-value {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin: 0.2rem 0;
+}
+.tcf-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.5rem 0 1rem;
+  font-size: 0.92rem;
+}
+.tcf-table caption {
+  text-align: left;
+  font-weight: 600;
+  padding: 0.25rem 0;
+}
+.tcf-table th,
+.tcf-table td {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.35rem 0.4rem;
+  text-align: left;
+  vertical-align: top;
+}
+.tcf-table .tcf-gap td {
+  color: #475569;
+  font-style: italic;
+}
+.tcf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.tcf-chart {
+  margin: 0 0 1.25rem;
+}
+.tcf-chart-canvas {
+  overflow-x: auto;
+}
+.tcf-state {
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px dashed #94a3b8;
+}
+.tcf-state-title {
+  font-weight: 600;
+  margin: 0 0 0.25rem;
+}
+.tcf-error {
+  border: 1px solid #b91c1c;
+  background: #fef2f2;
+  color: #7f1d1d;
+}
+.tcf-warning {
+  border-left: 4px solid #b45309;
+  background: #fffbeb;
+  padding: 0.4rem 0.6rem;
+}
+.tcf-notice,
+.tcf-muted {
+  color: #475569;
+  font-size: 0.85rem;
+}
+.tcf-text {
+  white-space: pre-wrap;
+}
+.tcf-diff ins,
+.tcf-examples ins {
+  background: #dcfce7;
+  color: #14532d;
+  text-decoration: none;
+}
+.tcf-diff del,
+.tcf-examples del {
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+mark {
+  background: #fde68a;
+  color: #0f172a;
+  font-weight: 600;
+}
+.tcf-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+@media (max-width: 40rem) {
+  .tcf-table {
+    font-size: 0.85rem;
+  }
+  .tcf-cards {
+    grid-template-columns: 1fr;
+  }
+}

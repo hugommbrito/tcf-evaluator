@@ -24,9 +24,9 @@
 | TRK-01 | DONE | CI #42 verde. Ver [TRK-01](#trk-01--skill-tcf-progress-tracker-17122026). Skill em `plugin/skills/tcf-progress-tracker` (SKILL.md, `agents/openai.yaml` com dependência do MCP, referência de indicadores); validação automatizada, inclusive ferramentas × servidor; 8 testes novos |
 | TRK-02 | DONE | CI #43 verde; reaplicado no projeto de teste (pgTAP 254/254, fumaça 19/19). Ver [TRK-02](#trk-02--séries-de-progresso-17122026). `api.get_progress` e ferramenta MCP: séries por tarefa e EE global separadas, política de versões (first/latest/all), filtros, lacunas sem nota inventada; 20 pgTAP, 6 de integração |
 | TRK-03 | DONE | CI #44 verde; reaplicado no projeto de teste (pgTAP 272/272, fumaça 19/19). Ver [TRK-03](#trk-03--revisões-e-comparação-17122026). `api.compare_revisions` e ferramenta MCP com diff de palavras; revisões concorrentes sem buraco nem duplicata; cadeia inválida recusada; 18 pgTAP, 4 unitários, 6 de integração |
-| TRK-05 | DONE | Ver [TRK-05](#trk-05--meta-nclc-e-distância-17122026). Bloco `target` no `get_progress`: meta 4–10 opcional, limiar pela tabela do IRCC, data e dias até a prova, distância só da EE global completa mais recente; 16 pgTAP, 1 unitário, 1 de integração |
-| TRK-04 | DONE | Ver [TRK-04](#trk-04--padrões-de-erro-17122026). `api.get_error_patterns` e ferramenta MCP: 10 categorias estáveis, erro × estilo, taxa por 100 palavras com denominador e amostra, secundárias sem dupla contagem, exemplos próprios, tendência mensal; 20 pgTAP, 4 de integração |
-| TRK-06 | TODO | |
+| TRK-05 | DONE | CI #45 verde; reaplicado no projeto de teste (pgTAP 288/288, fumaça 19/19). Ver [TRK-05](#trk-05--meta-nclc-e-distância-17122026). Bloco `target` no `get_progress`: meta 4–10 opcional, limiar pela tabela do IRCC, data e dias até a prova, distância só da EE global completa mais recente; 16 pgTAP, 1 unitário, 1 de integração |
+| TRK-04 | DONE | CI #46 verde; reaplicado no projeto de teste (pgTAP 308/308, fumaça 19/19). Ver [TRK-04](#trk-04--padrões-de-erro-17122026). `api.get_error_patterns` e ferramenta MCP: 10 categorias estáveis, erro × estilo, taxa por 100 palavras com denominador e amostra, secundárias sem dupla contagem, exemplos próprios, tendência mensal; 20 pgTAP, 4 de integração |
+| TRK-06 | DONE | Ver [TRK-06](#trk-06--componentes-react-compartilhados-17122026). `packages/ui` com React 19.2.9 e Recharts 3.11.3 (versões exatas, idade mínima respeitada): visão geral, evolução, histórico, erros, revisões, detalhe e painel com abas; estados de carregamento, vazio e erro; 15 testes de renderização |
 | TRK-07 | TODO | |
 | TRK-08 | TODO | |
 | TRK-09 | TODO | |
@@ -184,6 +184,21 @@ Autorizado pelo proprietário (passos 1 a 9 do [runbook](runbooks/transicao-ambi
 - Mesma política de versões do `get_progress` (padrão `first`: o mesmo texto reavaliado não duplica erros); filtros de tarefa, metodologia, período, categoria e número de exemplos (0–5); exemplos próprios mais recentes; tendência mensal.
 
 **Evidência:** pgTAP 308/308 (`errors.test.sql` 20: 10 categorias na ordem, amostra sem duplicar reavaliação, denominador, erros e estilo, taxa total 2,00 e por categoria 1,33, secundária à parte sem dupla contagem, exemplos, `all`, filtro de categoria, sem exemplos, tendência mensal, filtros recusados, **denominador zero → taxa nula**, **sem dados → amostra zero e sem taxa**, isolamento); integração 96/96 (`errors.test.ts` 4 sobre gravações reais: taxa 0,9 com 222 palavras, estilo separado, `all`, entrada estrita, B sem dados nem acesso a A); `corepack pnpm check` 0; tipos regenerados.
+
+## TRK-06 — componentes React compartilhados (17/12/2026)
+
+**Dependências novas** (ADR-04, ARCHITECTURE §4: React + Recharts): `react` e `react-dom` 19.2.9 (publicados há 63 dias), `recharts` 3.11.3 (18 dias), `@types/react` 19.2.18 e `@types/react-dom` 19.2.7 (alinhados ao React 19.2; o 19.3.4 tinha 2 dias e foi evitado). Versões exatas; `pnpm install`: 44 pacotes, "Lockfile passes supply-chain policies", nenhum script de instalação liberado (`allowBuilds` intocado), nenhuma exceção de idade mínima.
+
+**Feito** (`packages/ui`, nasce neste item; os mesmos componentes servem ao widget e ao portal com fontes de dados diferentes — `DataSource`, sem rede nem credenciais nos componentes):
+
+- `Overview`: meta (com o texto de cada estado do TRK-05, distância só quando defensável), data e dias até a prova, última EE global com metodologia, contagens por série e estado vazio.
+- `ProgressChart` (Recharts): uma série por vez — tarefas e EE global nunca no mesmo gráfico; nota pontual em linha sem ligar através de lacunas; **faixa como segmento vertical, nunca ponto médio**; lacuna sem valor (não zero); limiar da meta só na série global; média de treino opcional só com notas pontuais e com n; alerta de metodologias diferentes; **tabela acessível com o mesmo conteúdo e botão para abrir cada registro** (PRD §6.2: cada ponto abre o registro de origem).
+- `HistoryList` (paginação por cursor, estimativa, status, origem, metodologia, comparar versões), `ErrorPatternsView` (erros × estilo, taxa com denominador e amostra, exemplos próprios), `RevisionCompareView` (antes × depois, diff com `<ins>`/`<del>` e texto para leitor de tela, alerta de metodologia), `AssessmentView` (sete seções na ordem e com os títulos de `packages/assessment`; seção 1 com o original exato e destaque **só** dos erros efetivos; **todo conteúdo do modelo ou do usuário como texto, nunca HTML** — SEC-06).
+- `Dashboard`: abas com `role="tablist"`, navegação por setas, Home e End, foco visível; filtro de política de versões; cada painel com carregamento, vazio e erro com "Tentar de novo"; detalhe e comparação com "Voltar".
+- Estilos com contraste AA, foco visível e layout responsivo (cartões em uma coluna em telas estreitas, gráficos com rolagem horizontal).
+- `highlightSegments` passou a devolver a posição de início de cada trecho (chave estável na interface).
+
+**Evidência:** `corepack pnpm check` 0 (216 unitários; 15 de UI renderizados com `react-dom/server`: lacuna e faixa nos dados do gráfico, média só com notas pontuais, estados com papel acessível, meta sem distância indevida, estado vazio, tabela do gráfico com botão por registro, histórico com faixa e origem, erros com denominador e estilo à parte, diff com marcação acessível, **seções na ordem, um único `<mark>` (o erro efetivo) e HTML do usuário escapado**, abas e carregamento inicial); pgTAP 308/308; integração 96/96. Interação real (clique, teclado) é conferida no widget (TRK-07) e no portal (TRK-08).
 
 ## Notas e divergências
 

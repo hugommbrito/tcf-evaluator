@@ -41,7 +41,7 @@ describe("destaques (índices UTF-16)", () => {
       { start: 3, end: 12 },
       { start: 30, end: 99 },
     ]);
-    expect(segs.filter((s) => s.mark !== null)).toEqual([{ text: "Je suis", mark: 0 }]);
+    expect(segs.filter((s) => s.mark !== null)).toEqual([{ text: "Je suis", mark: 0, start: 0 }]);
     expect(segs.map((s) => s.text).join("")).toBe(text);
   });
 
@@ -51,6 +51,6 @@ describe("destaques (índices UTF-16)", () => {
       { kind: "style", span: { start: 3, end: 7 } },
       { kind: "error", span: { start, end: start + 9 } },
     ]);
-    expect(segs.filter((s) => s.mark !== null)).toEqual([{ text: "important", mark: 1 }]);
+    expect(segs.filter((s) => s.mark !== null)).toEqual([{ text: "important", mark: 1, start }]);
   });
 });

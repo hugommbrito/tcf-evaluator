@@ -64,7 +64,8 @@ Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fix
 ```text
 packages/schemas/   Contratos Zod compartilhados (Node e Deno); BE-01: primitivas transversais; domínio no BE-02
 packages/types/     Tipos do banco gerados pela CLI (schema api); não editar à mão
-packages/assessment/ Regras determinísticas do Corrector (contagem de palavras, limites, escala FEI e IRCC), Node e Deno
+packages/assessment/ Regras determinísticas do Corrector (contagem de palavras, limites, escala FEI e IRCC, seções, diff), Node e Deno
+packages/ui/        Componentes React compartilhados do Tracker (React 19 + Recharts, ADR-04): widget e portal
 plugin/skills/      Fontes das Skills (redistribuíveis, pendentes de revisão); validadas por scripts/plugin
 apps/web/           Login, tela de consentimento OAuth com onboarding e página da conta (Vite, sem framework)
 supabase/functions/mcp/  Servidor MCP do produto (Deno); dependências exatas em deno.json + deno.lock

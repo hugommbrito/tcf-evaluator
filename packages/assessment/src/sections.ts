@@ -43,7 +43,8 @@ export const COMPLIANCE_CODES = {
   task_order: "Ordem das tarefas (modo completo)",
 } as const;
 
-export type Segment = { text: string; mark: number | null };
+/** Trecho com a posição de início no texto (UTF-16): também serve de chave estável na interface. */
+export type Segment = { text: string; mark: number | null; start: number };
 
 /**
  * Divide o texto em trechos para exibir destaques (índices UTF-16, fim exclusivo). `mark` é o índice
@@ -62,11 +63,13 @@ export function highlightSegments(
   let cursor = 0;
   for (const span of ordered) {
     if (span.start < cursor) continue;
-    if (span.start > cursor) segments.push({ text: text.slice(cursor, span.start), mark: null });
-    segments.push({ text: text.slice(span.start, span.end), mark: span.mark });
+    if (span.start > cursor) {
+      segments.push({ text: text.slice(cursor, span.start), mark: null, start: cursor });
+    }
+    segments.push({ text: text.slice(span.start, span.end), mark: span.mark, start: span.start });
     cursor = span.end;
   }
-  if (cursor < text.length) segments.push({ text: text.slice(cursor), mark: null });
+  if (cursor < text.length) segments.push({ text: text.slice(cursor), mark: null, start: cursor });
   return segments;
 }
 

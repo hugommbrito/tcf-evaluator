@@ -1,0 +1,25 @@
+{
+  "name": "@tcf/ui",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Componentes React compartilhados entre o widget MCP Apps (apps/dashboard) e o portal (apps/web): visão geral, evolução, histórico, erros, revisões e detalhe da avaliação (TRK-06; ADR-04).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@tcf/assessment": "workspace:*",
+    "@tcf/schemas": "workspace:*",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
+    "recharts": "3.11.3"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7"
+  }
+}
