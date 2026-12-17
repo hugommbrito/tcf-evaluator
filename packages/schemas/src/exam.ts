@@ -76,6 +76,25 @@ export const SaveExamAssessmentPayload = z
         path: ["global_estimate"],
       });
     }
+    // COR-07: tarefa ainda não enviada → global indeterminado; tarefa omitida → risco oficial sinalizado.
+    if (p.items.some((i) => i.missing_reason === "not_submitted") && p.status !== "indeterminate") {
+      ctx.addIssue({
+        code: "custom",
+        message:
+          "com tarefa ainda não enviada (not_submitted), o resultado global fica indeterminado",
+        path: ["status"],
+      });
+    }
+    if (
+      p.items.some((i) => i.missing_reason === "omitted") &&
+      p.compliance.risk_a1_not_attained !== "risk"
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message: "tarefa omitida (omitted) exige risk_a1_not_attained = risk",
+        path: ["compliance", "risk_a1_not_attained"],
+      });
+    }
     if (p.status !== "complete" && p.global_estimate.limitations.length === 0) {
       ctx.addIssue({
         code: "custom",

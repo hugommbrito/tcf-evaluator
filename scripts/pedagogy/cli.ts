@@ -6,8 +6,8 @@
  * O arquivo de exportação contém textos do usuário: guarde-o fora do Git (por exemplo, em private/).
  */
 import { readFileSync } from "node:fs";
-import { INDIVIDUAL_CASES } from "./cases.ts";
-import { evaluateRecords } from "./check.ts";
+import { EXAM_CASES, INDIVIDUAL_CASES } from "./cases.ts";
+import { checkExam, evaluateRecords, toEvaluated, toExamRecord } from "./check.ts";
 
 const [command, arg] = process.argv.slice(2);
 
@@ -20,6 +20,19 @@ if (command === "list") {
     console.log(`Enunciado: ${c.prompt_text ?? "(não fornecido)"}`);
     for (const d of c.source_documents) console.log(`${d.title ?? "Documento"}: ${d.text}`);
     console.log(`Texto:\n${c.original_text}`);
+  }
+  for (const c of EXAM_CASES.filter((x) => !arg || x.id === arg)) {
+    console.log(`\n=== ${c.id} (${c.ped.join(", ")}) — prova completa ===`);
+    console.log(c.request);
+    c.tasks.forEach((t, i) => {
+      if (!t) {
+        console.log(`\n[Tâche ${i + 1}: não enviada neste caso]`);
+        return;
+      }
+      console.log(`\n[Tâche ${t.task_type}] Enunciado: ${t.prompt_text}`);
+      for (const d of t.source_documents) console.log(`${d.title ?? "Documento"}: ${d.text}`);
+      console.log(`Texto:\n${t.original_text}`);
+    });
   }
 } else if (command === "check" && arg) {
   const data = JSON.parse(readFileSync(arg, "utf8")) as { assessments?: unknown[] } | unknown[];
@@ -35,7 +48,41 @@ if (command === "list") {
     if (r.fails.length) failed++;
     for (const h of r.human) console.log(`        revisão humana: ${h}`);
   }
-  console.log(`\n${results.length - failed}/${results.length} casos sem falha verificável.`);
+  const exams = (
+    (Array.isArray(data)
+      ? []
+      : ((data as { exam_assessments?: unknown[] }).exam_assessments ?? [])) as Array<
+      Record<string, unknown>
+    >
+  ).map(toExamRecord);
+  const byId = new Map(
+    records.map((r) => [
+      String((r["summary"] as Record<string, unknown> | undefined)?.["assessment_id"] ?? ""),
+      toEvaluated(r),
+    ]),
+  );
+  for (const c of EXAM_CASES) {
+    const texts = c.tasks.map((t) => t?.original_text ?? null);
+    const exam = exams.find((e) =>
+      texts.every((text, i) => {
+        const item = e.items.find((x) => x.task_type === i + 1);
+        return (
+          text === null ||
+          (item?.assessment_id && byId.get(item.assessment_id)?.input?.["original_text"] === text)
+        );
+      }),
+    );
+    const fails = exam
+      ? checkExam(c, exam, byId)
+      : ["nenhum resultado global gravado com estes textos"];
+    console.log(
+      `${fails.length ? "FALHA" : "OK   "} ${c.id}${fails.length ? `: ${fails.join("; ")}` : ""}`,
+    );
+    if (fails.length) failed++;
+    for (const h of c.human) console.log(`        revisão humana: ${h}`);
+  }
+  const total = results.length + EXAM_CASES.length;
+  console.log(`\n${total - failed}/${total} casos sem falha verificável.`);
   process.exit(failed ? 1 : 0);
 } else {
   console.error("uso: node scripts/pedagogy/cli.ts list [ID] | check <exportação.json>");

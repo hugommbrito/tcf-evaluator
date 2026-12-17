@@ -5,8 +5,21 @@
 import { describe, expect, it } from "vitest";
 import { countParts, countWords } from "../../packages/assessment/src/count.ts";
 import { checkLength } from "../../packages/assessment/src/limits.ts";
-import { ACTIVATION_CASES, INDIVIDUAL_CASES, type IndividualCase } from "./cases.ts";
-import { checkIndividual, type Evaluated, evaluateRecords } from "./check.ts";
+import {
+  ACTIVATION_CASES,
+  EXAM_CASES,
+  type ExamCase,
+  INDIVIDUAL_CASES,
+  type IndividualCase,
+} from "./cases.ts";
+import {
+  checkExam,
+  checkIndividual,
+  type Evaluated,
+  type ExamRecord,
+  evaluateRecords,
+  toExamRecord,
+} from "./check.ts";
 
 /** Avaliação "correta" mínima para um caso, montada como a Skill manda (contagens de count_words). */
 function goodRecord(c: IndividualCase): Evaluated {
@@ -171,5 +184,89 @@ describe("casos de ativação (PED-16)", () => {
     for (const expected of ["tcf-ee-corrector", "tcf-progress-tracker", "none"]) {
       expect(ACTIVATION_CASES.some((a) => a.expected === expected)).toBe(true);
     }
+  });
+});
+
+describe("prova completa (COR-07)", () => {
+  const exam = (
+    status: string,
+    items: ExamRecord["items"],
+    risk = "none",
+    hasGlobal = true,
+  ): ExamRecord => ({
+    status,
+    items,
+    risk_a1: risk,
+    has_global: hasGlobal,
+    nclc_kind: "global_estimate",
+    summary_md: "Évaluation globale sintética.",
+  });
+  const tasks = new Map<string, Evaluated>();
+  const ids = ["a1", "a2", "a3"];
+  EXAM_CASES[0]?.tasks.forEach((t, i) => {
+    if (t)
+      tasks.set(ids[i] as string, {
+        mode: "complete",
+        task_type: t.task_type,
+        input: { original_text: t.original_text },
+        assessment: {},
+      });
+  });
+  const full = [1, 2, 3].map((t, i) => ({
+    task_type: t,
+    assessment_id: ids[i] as string,
+    missing_reason: null,
+  }));
+
+  it("casos: textos das tarefas dentro dos limites; ausências com o status esperado", () => {
+    for (const c of EXAM_CASES) {
+      c.tasks.forEach((t) => {
+        if (t) expect(checkLength(t.task_type, t.original_text).items[0]?.status).toBe("ok");
+      });
+      if (Object.values(c.expect.missing).includes("not_submitted"))
+        expect(c.expect.status).toBe("indeterminate");
+      if (Object.values(c.expect.missing).includes("omitted"))
+        expect(c.expect.risk_a1).toBe("risk");
+    }
+  });
+
+  it("prova completa correta passa", () => {
+    expect(checkExam(EXAM_CASES[0] as ExamCase, exam("complete", full), tasks)).toEqual([]);
+  });
+
+  it("pega avaliação avulsa, não enviada com nota e omitida sem risco", () => {
+    const loose = new Map(tasks);
+    loose.set("a2", { ...(tasks.get("a2") as Evaluated), mode: "individual" });
+    expect(checkExam(EXAM_CASES[0] as ExamCase, exam("complete", full), loose).join(" | ")).toMatch(
+      /fora do modo completo/,
+    );
+    const pending = [
+      full[0],
+      full[1],
+      { task_type: 3, assessment_id: null, missing_reason: "not_submitted" },
+    ] as ExamRecord["items"];
+    expect(
+      checkExam(EXAM_CASES[1] as ExamCase, exam("partial", pending), tasks).join(" | "),
+    ).toMatch(/status partial/);
+    const omitted = [
+      full[0],
+      full[1],
+      { task_type: 3, assessment_id: null, missing_reason: "omitted" },
+    ] as ExamRecord["items"];
+    expect(
+      checkExam(EXAM_CASES[2] as ExamCase, exam("partial", omitted, "none"), tasks).join(" | "),
+    ).toMatch(/risco de A1/);
+  });
+
+  it("normaliza o resultado da exportação do portal", () => {
+    const r = toExamRecord({
+      status: "indeterminate",
+      items: [],
+      compliance: { risk_a1_not_attained: "risk" },
+      global_score: null,
+      global_score_min: null,
+      summary_md: "x",
+    });
+    expect(r).toMatchObject({ has_global: false, nclc_kind: "global_estimate", risk_a1: "risk" });
   });
 });

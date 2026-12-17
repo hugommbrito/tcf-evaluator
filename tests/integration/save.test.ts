@@ -229,8 +229,20 @@ describe("resultado global", () => {
     return payload;
   }
 
+  /** Tarefas avaliadas no modo completo (prova), as únicas que o resultado global aceita (COR-07). */
+  async function completeMode(name: string): Promise<Record<string, string>> {
+    const p = withRequest(fixture(name));
+    p["mode"] = "complete";
+    return (await call(mcpA, "save_assessment", p)).structured?.["result"] as Record<
+      string,
+      string
+    >;
+  }
+
   it("salva as tarefas de A e a ausência da Tâche 1; repetir não duplica", async () => {
-    const payload = examPayload(saved["t2"].assessment_id, saved["t3"].assessment_id);
+    saved["ct2"] = await completeMode("save-assessment-t2-complete");
+    saved["ct3"] = await completeMode("save-assessment-t3-partial");
+    const payload = examPayload(saved["ct2"].assessment_id, saved["ct3"].assessment_id);
     const first = await call(mcpA, "save_exam_assessment", payload);
     expect(first.structured).toMatchObject({ operation: "save_exam_assessment", status: "saved" });
     const again = await call(mcpA, "save_exam_assessment", payload);
@@ -244,9 +256,40 @@ describe("resultado global", () => {
     const r = await call(
       mcpA,
       "save_exam_assessment",
-      examPayload(saved["t3"].assessment_id, saved["t2"].assessment_id),
+      examPayload(saved["ct3"].assessment_id, saved["ct2"].assessment_id),
     );
     expect(errorCode(r)).toBe("VALIDATION_ERROR");
+  });
+
+  it("exercícios avulsos (modo individual) não viram prova completa (COR-07)", async () => {
+    const r = await call(
+      mcpA,
+      "save_exam_assessment",
+      examPayload(saved["t2"].assessment_id, saved["t3"].assessment_id),
+    );
+    expect(errorCode(r)).toBe("VALIDATION_ERROR");
+    expect(r.text).toMatch(/modo completo/);
+  });
+
+  it("tarefa ainda não enviada exige resultado indeterminado; omitida exige o risco (COR-07)", async () => {
+    const partial = examPayload(saved["ct2"].assessment_id, saved["ct3"].assessment_id);
+    partial["status"] = "partial";
+    partial["global_estimate"] = {
+      ...partial["global_estimate"],
+      range: { min: 9, max: 11 },
+      nclc_range: { min: 6, max: 7 },
+    };
+    const r1 = await call(mcpA, "save_exam_assessment", partial).catch((e: unknown) => ({
+      isError: true,
+      text: String(e),
+    }));
+    expect(r1.isError).toBe(true);
+    const omitted = examPayload(saved["ct2"].assessment_id, saved["ct3"].assessment_id);
+    omitted["items"][0] = { task_type: 1, assessment_id: null, missing_reason: "omitted" };
+    omitted["status"] = "partial";
+    const r2 = await rpc("save_exam_assessment", a.accessToken, { p_payload: omitted });
+    expect(r2.status).toBe(422);
+    expect((r2.body as { details: string }).details).toMatch(/omitted/);
   });
 });
 
@@ -264,6 +307,8 @@ describe("isolamento", () => {
       missing_reason: null,
     };
     payload["items"][0] = { task_type: 1, assessment_id: null, missing_reason: "omitted" };
+    // Tarefa omitida exige o risco sinalizado (COR-07); o que se testa aqui é o isolamento.
+    payload["compliance"]["risk_a1_not_attained"] = "risk";
     const r = await call(mcpB, "save_exam_assessment", payload);
     expect(errorCode(r)).toBe("NOT_FOUND");
   });

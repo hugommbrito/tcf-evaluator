@@ -39,7 +39,10 @@ beforeAll(async () => {
     p_policy_version: "0.1.0",
   });
   for (const name of ["save-assessment-t2-complete", "save-assessment-t3-partial"]) {
-    saved[name] = (await call(mcpA, "save_assessment", fixture(name))).structured?.["result"];
+    // Modo completo: só avaliações de prova entram num resultado global (COR-07).
+    saved[name] = (
+      await call(mcpA, "save_assessment", { ...fixture(name), mode: "complete" })
+    ).structured?.["result"];
   }
   const exam = structuredClone(fixture("save-exam-assessment-indeterminate"));
   exam["items"] = [

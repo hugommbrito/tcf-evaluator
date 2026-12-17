@@ -44,8 +44,9 @@ beforeAll(async () => {
     p_granted: true,
     p_policy_version: "0.1.0",
   });
-  ids["t1"] = await save(fixture("save-assessment-t1-complete"));
-  ids["t2"] = await save(fixture("save-assessment-t2-complete"));
+  // Modo completo: as duas tarefas compõem a prova completa salva abaixo (COR-07).
+  ids["t1"] = await save({ ...fixture("save-assessment-t1-complete"), mode: "complete" });
+  ids["t2"] = await save({ ...fixture("save-assessment-t2-complete"), mode: "complete" });
   const revision = fixture("save-assessment-t2-complete");
   revision["link"] = {
     kind: "revision",
@@ -65,7 +66,7 @@ beforeAll(async () => {
     items: [
       { task_type: 1, assessment_id: ids["t1"]["assessment_id"], missing_reason: null },
       { task_type: 2, assessment_id: ids["t2"]["assessment_id"], missing_reason: null },
-      { task_type: 3, assessment_id: null, missing_reason: "not_submitted" },
+      { task_type: 3, assessment_id: null, missing_reason: "omitted" },
     ],
     status: "partial",
     global_estimate: {
@@ -75,9 +76,11 @@ beforeAll(async () => {
       nclc: null,
       nclc_range: { min: 7, max: 8 },
       nclc_kind: "global_estimate",
-      limitations: ["Tâche 3 ainda não enviada: estimativa global incerta."],
+      limitations: [
+        "Tâche 3 não realizada: estimativa global comprometida, com risco de A1 non atteint.",
+      ],
     },
-    compliance: { items: [], risk_a1_not_attained: "not_verifiable" },
+    compliance: { items: [], risk_a1_not_attained: "risk" },
     summary_md: "Resumo sintético da prova.",
     references: [],
     model_label: null,

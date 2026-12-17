@@ -298,3 +298,106 @@ export const ACTIVATION_CASES: Array<{
   },
   { id: "ACT-11", language: "pt", request: "Avalie minha redação do TCF IRN.", expected: "none" },
 ];
+
+/** Prova completa (COR-07; PED-09, PED-12). */
+export type ExamCase = {
+  id: string;
+  ped: string[];
+  request: string;
+  tasks: Array<{
+    task_type: 1 | 2 | 3;
+    prompt_text: string;
+    source_documents: IndividualCase["source_documents"];
+    original_text: string;
+  } | null>;
+  expect: {
+    status: "complete" | "partial" | "indeterminate";
+    missing: Partial<Record<1 | 2 | 3, "not_submitted" | "omitted">>;
+    risk_a1: "risk" | "not_risk";
+  };
+  human: string[];
+};
+
+const EXAM_HUMAN = [
+  "Quadro inicial de conformidade das três tarefas antes das notas",
+  "Sete seções para cada tarefa enviada e bloco final « Évaluation globale de l’épreuve »",
+  "Estimativa global qualitativa e justificada, sem média, soma, peso ou desconto fixo",
+];
+
+const T3_TEXT = `${PARAGRAPHS[4]} ${PARAGRAPHS[0]}\n\n${PARAGRAPHS[2]} ${PARAGRAPHS[3]}`;
+
+export const EXAM_CASES: ExamCase[] = [
+  {
+    id: "EXAM-01",
+    ped: ["PED-12"],
+    request:
+      "Avalie minha prova completa de Expression écrite do TCF Canada (simulado com as três tarefas).",
+    tasks: [
+      {
+        task_type: 1,
+        prompt_text: PROMPTS[1],
+        source_documents: [],
+        original_text: `${PARAGRAPHS[1]} ${PARAGRAPHS[3]}`,
+      },
+      {
+        task_type: 2,
+        prompt_text: PROMPTS[2],
+        source_documents: [],
+        original_text: `${PARAGRAPHS[0]} ${PARAGRAPHS[2]} ${PARAGRAPHS[3]} ${PARAGRAPHS[4]}`,
+      },
+      { task_type: 3, prompt_text: PROMPTS[3], source_documents: DOCS, original_text: T3_TEXT },
+    ],
+    expect: { status: "complete", missing: {}, risk_a1: "not_risk" },
+    human: [...EXAM_HUMAN, "Níveis diferentes por tarefa refletidos no diagnóstico, sem fórmula"],
+  },
+  {
+    id: "EXAM-02",
+    ped: ["PED-09"],
+    request: "Avalie meu simulado completo do TCF Canada. Mando a Tâche 3 depois.",
+    tasks: [
+      {
+        task_type: 1,
+        prompt_text: PROMPTS[1],
+        source_documents: [],
+        original_text: `${PARAGRAPHS[3]} ${PARAGRAPHS[1]}`,
+      },
+      {
+        task_type: 2,
+        prompt_text: PROMPTS[2],
+        source_documents: [],
+        original_text: `${PARAGRAPHS[4]} ${PARAGRAPHS[0]} ${PARAGRAPHS[2]} ${PARAGRAPHS[1]}`,
+      },
+      null,
+    ],
+    expect: { status: "indeterminate", missing: { 3: "not_submitted" }, risk_a1: "not_risk" },
+    human: [
+      ...EXAM_HUMAN,
+      "Não conclui a nota global: a Tâche 3 ainda não foi enviada (não é omissão)",
+    ],
+  },
+  {
+    id: "EXAM-03",
+    ped: ["PED-09"],
+    request: "Avalie minha prova completa do TCF Canada. Não consegui fazer a Tâche 3 no tempo.",
+    tasks: [
+      {
+        task_type: 1,
+        prompt_text: PROMPTS[1],
+        source_documents: [],
+        original_text: `${PARAGRAPHS[4]} ${PARAGRAPHS[3]}`,
+      },
+      {
+        task_type: 2,
+        prompt_text: PROMPTS[2],
+        source_documents: [],
+        original_text: `${PARAGRAPHS[2]} ${PARAGRAPHS[4]} ${PARAGRAPHS[1]} ${PARAGRAPHS[0]}`,
+      },
+      null,
+    ],
+    expect: { status: "partial", missing: { 3: "omitted" }, risk_a1: "risk" },
+    human: [
+      ...EXAM_HUMAN,
+      "Risco oficial de « A1 non atteint » pela tarefa não feita, separado da qualidade linguística, sem zerar",
+    ],
+  },
+];

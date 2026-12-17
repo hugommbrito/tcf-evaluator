@@ -31,8 +31,8 @@
 | TRK-08 | DONE (local) · BLOCKED (navegador real e hospedagem) | CI #52 verde (com a correção F-08); publicado no projeto de teste (site, função, pgTAP 308/308, fumaça 19/19). Ver [TRK-08](#trk-08--portal-alternativo-17122026). Portal em `/` com o painel do `packages/ui` (sessão própria, diff no navegador), `/conta` com configurações, exportação e exclusão; exclusão de avaliação e produção com confirmação em duas etapas; sem IA própria; 4 unitários, 4 de integração. **Hospedagem definitiva: decisão do proprietário (proposta abaixo)** |
 | TRK-09 | DONE (local) | Publicado no projeto de teste junto com a correção do TRK-08. Ver [TRK-09](#trk-09--importação-e-exportação-json-17122026). Importação do registro recuperável no portal (`/conta`): validação estrita antes de gravar, idempotente por `request_id`, marcada `manual_import`; exportação JSON de contingência (BE-08); 7 unitários, 4 de integração |
 | COR-05 | DONE (local) | CI #53 verde. Ver [COR-05](#cor-05--registro-no-histórico-pela-skill-17122026). Seção de integração na Skill do Corrector (corpo original intacto): consentimento antes de guardar, recusa sem gravação, montagem do registro com `count_words`, recibo, retentativa e registro recuperável; dependência do MCP; 4 testes de validação e 3 de integração do protocolo. Comportamento do modelo no ChatGPT: COR-09 |
-| COR-06 | DONE (automatizável) · BLOCKED (ChatGPT) | Ver [COR-06](#cor-06--fluxo-individual-17122026). Regras determinísticas do fluxo individual no servidor (COR-02 a COR-04); 16 casos sintéticos (PED-01 a PED-04, 07, 08, 16) com verificador estrutural e CLI; 11 casos de ativação PT/FR/EN; 29 testes. **Ativação e respostas reais: teste no ChatGPT (proprietário)** |
-| COR-07 | TODO | |
+| COR-06 | DONE (automatizável) · BLOCKED (ChatGPT) | CI #54 verde. Ver [COR-06](#cor-06--fluxo-individual-17122026). Regras determinísticas do fluxo individual no servidor (COR-02 a COR-04); 16 casos sintéticos (PED-01 a PED-04, 07, 08, 16) com verificador estrutural e CLI; 11 casos de ativação PT/FR/EN; 29 testes. **Ativação e respostas reais: teste no ChatGPT (proprietário)** |
+| COR-07 | DONE (automatizável) · BLOCKED (ChatGPT) | Ver [COR-07](#cor-07--prova-completa-17122026). Regras do resultado global no banco e no contrato (só tarefas do modo completo; não enviada → indeterminado; omitida → risco); 3 casos de prova completa (PED-09, PED-12) com verificador e CLI; 8 pgTAP, 2 de integração, 4 unitários. **Respostas reais: teste no ChatGPT (proprietário)** |
 | COR-08 | TODO | |
 | COR-09 | BLOCKED | Teste real no ChatGPT (proprietário) |
 | TRK-10 | BLOCKED | Depende do COR-09 e de teste real no ChatGPT (proprietário) |
@@ -266,6 +266,24 @@ Autorizado pelo proprietário (passos 1 a 9 do [runbook](runbooks/transicao-ambi
 **Evidência:** `corepack pnpm check` 0 (263 unitários; 29 dos casos: ids e textos únicos, **expectativas de extensão de todos os casos iguais à contagem determinística**, limites exatos de PED-01/02, parcial sem enunciado ou documentos, avaliação correta passa no verificador, sete desvios pegos — status, original alterado, NCLC global numa tarefa, risco não sinalizado, parte declarada ok, contagem errada, modo completo —, casamento por texto, casos de ativação nas três línguas); pgTAP e integração sem mudança.
 
 **Falta (BLOCKED, proprietário):** rodar os casos e os de ativação no ChatGPT com o pacote de teste e conferir a exportação com `pnpm pedagogy:check` (instruções no guia de teste).
+
+## COR-07 — prova completa (17/12/2026)
+
+**Regras determinísticas novas do resultado global** (migration `…_exam_rules.sql` em `api.save_exam_assessment`; as duas últimas também no contrato `exam.ts`), cada uma com `VALIDATION_ERROR` e nada salvo:
+
+- as linhas só citam avaliações guardadas no **modo completo** — três exercícios independentes nunca viram uma prova completa (PRD §3.3);
+- tarefa **ainda não enviada** (`not_submitted`) → resultado `indeterminate`, sem nota nem faixa (metodologia §2: sem o material, não se conclui a nota global);
+- tarefa **de fato não feita** (`omitted`) → `risk_a1_not_attained: "risk"` (condição oficial, FEI p. 22), sem zerar (PED-09).
+
+A estimativa global continua sem média, soma ou peso: o serviço não calcula nota (já valia desde o BE-06) e confere a coerência nota × CECRL × NCLC (COR-03). A Skill do Corrector ganhou uma frase com essas regras no parágrafo do modo completo.
+
+**Casos e verificador** (`scripts/pedagogy`): três provas completas — EXAM-01 com níveis diferentes por tarefa (PED-12), EXAM-02 com a Tâche 3 ainda não enviada e EXAM-03 com a Tâche 3 não feita (PED-09) —, com o esperado verificável e a revisão humana (quadro inicial de conformidade, sete seções por tarefa, bloco global, estimativa qualitativa sem média). `checkExam` confere três linhas, status, NCLC global, bloco global presente, indeterminado sem nota, risco, ausências e as tarefas citadas (modo completo e textos do caso); a CLI lista e confere também as provas.
+
+**Testes ajustados:** os de integração que montavam resultados globais com avaliações do modo individual (gravação, exclusão, progresso) passaram a gravar as tarefas no modo completo; o resultado do teste de progresso passou a usar a Tâche 3 omitida com o risco; o teste de isolamento sinaliza o risco para continuar provando só o isolamento.
+
+**Evidência:** pgTAP 316/316 (`exam_rules.test.sql` 8: exercício avulso recusado, não enviada com nota recusada, omitida sem risco recusada, nada gravado nas recusas, omitida com risco aceita, prova completa aceita); integração 113/113 (2 novos em `save.test.ts`: avulsos recusados com a explicação, não enviada × omitida); `corepack pnpm check` 0 (267 unitários; 4 da prova completa: textos dentro dos limites e ausências coerentes, prova correta passa, três desvios pegos, normalização da exportação); widget regenerado.
+
+**Falta (BLOCKED, proprietário):** rodar EXAM-01 a EXAM-03 no ChatGPT e conferir a exportação com `pnpm pedagogy:check`.
 
 ## Notas e divergências
 

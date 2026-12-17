@@ -140,7 +140,7 @@ Depois de entregar as sete seções ao usuário:
 - `errors`: cada erro com o trecho exato do original e seus índices UTF-16; `kind: "error"` para erros efetivos e `kind: "style"` para sugestões de estilo.
 - `references`: as fontes da metodologia usadas (ex.: `fei-1-p22`), com `kind` (`official_rule` ou `pedagogical_heuristic`) e `source: "baseline"` (os documentos não estão no pacote).
 
-No modo completo: guarde cada tarefa com `mode: "complete"`; depois, `save_exam_assessment` com as três linhas (o `assessment_id` de cada recibo, ou `missing_reason`: `not_submitted` quando a tarefa ainda não foi enviada, `omitted` quando de fato não foi feita), a estimativa global sem média (`nclc_kind: "global_estimate"`) e o bloco « Évaluation globale de l’épreuve » em `summary_md`.
+No modo completo: guarde cada tarefa com `mode: "complete"` (o resultado global só aceita tarefas guardadas assim, nunca exercícios avulsos); depois, `save_exam_assessment` com as três linhas (o `assessment_id` de cada recibo, ou `missing_reason`: `not_submitted` quando a tarefa ainda não foi enviada, `omitted` quando de fato não foi feita), a estimativa global sem média (`nclc_kind: "global_estimate"`) e o bloco « Évaluation globale de l’épreuve » em `summary_md`. Com tarefa `not_submitted`, o resultado é `indeterminate`, sem nota nem faixa; com tarefa `omitted`, `risk_a1_not_attained: "risk"` e estimativa qualificada como comprometida.
 
 ### Recibo, erro e recuperação
 

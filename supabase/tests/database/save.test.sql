@@ -17,7 +17,7 @@ values ('0.0.0-test', 'sintetico', repeat('0', 64)) on conflict (version) do not
 create temp table tpl (name text primary key, payload jsonb not null);
 insert into tpl values ('base', $json$
 {"schema_version":"0.1.0","plugin_version":"0.1.0","methodology_version":"0.0.0-test",
- "request_id":"00000000-0000-4000-8000-0000000000a1","mode":"individual","task_type":2,"link":{"kind":"new"},
+ "request_id":"00000000-0000-4000-8000-0000000000a1","mode":"complete","task_type":2,"link":{"kind":"new"},
  "input":{"prompt_text":"Enunciado sintético.","prompt_origin":"original_training","source_documents":[],
           "original_text":"Je suis allé au marché avec 🚦 ma sœur.","part_boundaries":null},
  "assessment":{"status":"partial",

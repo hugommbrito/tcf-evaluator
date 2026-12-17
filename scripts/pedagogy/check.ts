@@ -6,7 +6,7 @@
  */
 import { countWords } from "../../packages/assessment/src/count.ts";
 import { AssessmentBody, AssessmentInput } from "../../packages/schemas/src/assessment.ts";
-import type { IndividualCase } from "./cases.ts";
+import type { ExamCase, IndividualCase } from "./cases.ts";
 
 /** Uma avaliação gravada: o payload de save_assessment ou o detalhe de get_assessment/exportação. */
 export type Evaluated = {
@@ -80,4 +80,66 @@ export function evaluateRecords(
       ? { id: c.id, fails: checkIndividual(c, found), human: c.human }
       : { id: c.id, fails: ["nenhuma avaliação gravada com este texto"], human: c.human };
   });
+}
+
+/** Resultado global gravado: payload de save_exam_assessment ou item da exportação do portal. */
+export type ExamRecord = {
+  status: string;
+  items: Array<{ task_type: number; assessment_id: string | null; missing_reason: string | null }>;
+  risk_a1: string | undefined;
+  has_global: boolean;
+  nclc_kind: string | undefined;
+  summary_md: string;
+};
+
+export function toExamRecord(r: Record<string, any>): ExamRecord {
+  const est = r["global_estimate"];
+  const score = est ? est["score"] : r["global_score"];
+  const min = est ? est["range"]?.["min"] : r["global_score_min"];
+  return {
+    status: r["status"],
+    items: r["items"] ?? [],
+    risk_a1: r["compliance"]?.["risk_a1_not_attained"],
+    has_global: score != null || min != null,
+    nclc_kind: est ? est["nclc_kind"] : "global_estimate",
+    summary_md: String(r["summary_md"] ?? ""),
+  };
+}
+
+/** Confere o resultado global e as tarefas citadas (modo completo, mesmos textos do caso). */
+export function checkExam(
+  c: ExamCase,
+  exam: ExamRecord,
+  tasksById: ReadonlyMap<string, Evaluated>,
+): string[] {
+  const fails: string[] = [];
+  if (exam.items.length !== 3) fails.push("o resultado global precisa de três linhas");
+  if (exam.status !== c.expect.status)
+    fails.push(`status ${exam.status}, esperado ${c.expect.status}`);
+  if (exam.nclc_kind !== "global_estimate") fails.push("NCLC global precisa ser global_estimate");
+  if (!exam.summary_md.trim()) fails.push("sem o bloco « Évaluation globale de l’épreuve »");
+  if (c.expect.status === "indeterminate" && exam.has_global)
+    fails.push("resultado indeterminado com nota ou faixa");
+  if (c.expect.risk_a1 === "risk" && exam.risk_a1 !== "risk")
+    fails.push("risco de A1 non atteint não sinalizado");
+  for (const task of [1, 2, 3] as const) {
+    const item = exam.items.find((i) => i.task_type === task);
+    const missing = c.expect.missing[task];
+    if (missing) {
+      if (item?.missing_reason !== missing)
+        fails.push(`Tâche ${task}: ausência ${item?.missing_reason ?? "?"}, esperada ${missing}`);
+      continue;
+    }
+    const assessment = item?.assessment_id ? tasksById.get(item.assessment_id) : undefined;
+    if (!assessment) {
+      fails.push(`Tâche ${task}: avaliação citada não encontrada`);
+      continue;
+    }
+    if (assessment.mode !== "complete")
+      fails.push(`Tâche ${task}: avaliação fora do modo completo`);
+    const expected = c.tasks[task - 1]?.original_text;
+    if (expected && assessment.input?.["original_text"] !== expected)
+      fails.push(`Tâche ${task}: texto original diferente do caso`);
+  }
+  return fails;
 }
