@@ -68,6 +68,7 @@ packages/assessment/ Regras determinísticas do Corrector (contagem de palavras,
 packages/ui/        Componentes React compartilhados do Tracker (React 19 + Recharts, ADR-04): widget e portal
 plugin/skills/      Fontes das Skills (redistribuíveis, pendentes de revisão); validadas por scripts/plugin
 apps/web/           Login, tela de consentimento OAuth com onboarding e página da conta (Vite, sem framework)
+apps/dashboard/     Widget MCP Apps (React): gera supabase/functions/mcp/widget.generated.ts (`pnpm build:widget`; o CI confere)
 supabase/functions/mcp/  Servidor MCP do produto (Deno); dependências exatas em deno.json + deno.lock
 scripts/lib/        Leitura do .env.local (process.loadEnvFile; nunca imprime valores)
 scripts/security/   check-secrets (diff staged e arquivos versionados)

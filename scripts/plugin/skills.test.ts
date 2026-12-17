@@ -84,6 +84,7 @@ describe("Progress Tracker (TRK-01)", () => {
   it("lê as ferramentas do servidor", () => {
     expect(tools.get("list_assessments")).toEqual({ readOnly: true });
     expect(tools.get("delete_assessment")).toEqual({ readOnly: false });
+    expect(tools.get("show_dashboard")).toEqual({ readOnly: true });
   });
 
   it("tabela de ferramentas: todas existem e leitura × mutação batem com o servidor", () => {

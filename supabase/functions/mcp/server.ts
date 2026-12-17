@@ -3,6 +3,11 @@
  * api com o token do usuário: a RLS e as regras do token valem no banco (ADR-16, ADR-19), não aqui.
  * Entradas e saídas validadas pelos contratos compartilhados (packages/schemas).
  */
+import {
+  RESOURCE_MIME_TYPE,
+  registerAppResource,
+  registerAppTool,
+} from "@modelcontextprotocol/ext-apps/server";
 import { McpServer } from "@modelcontextprotocol/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -31,12 +36,17 @@ import {
   RevokeConsentInput,
   SaveAssessmentPayload,
   SaveExamAssessmentPayload,
+  ShowDashboardInput,
   type ToolError,
   toolError,
   toolErrorFromDb,
   UpdateProfileInput,
 } from "../../../packages/schemas/src/index.ts";
 import { log } from "./log.ts";
+import { WIDGET_HTML } from "./widget.generated.ts";
+
+/** Widget MCP Apps do Tracker (TRK-07). Versão no URI: mudança incompatível do HTML = URI novo. */
+export const DASHBOARD_URI = "ui://tcf/dashboard-v1.html";
 
 export const SERVER_NAME = "tcf-canada-writing-coach";
 export const SERVER_VERSION = "0.1.0";
@@ -575,6 +585,63 @@ export function buildServer(
         `metodologia ${summary.methodology_version}, origem ${summary.source_kind}, ${summary.created_at}. ` +
         `${assessment.sections.length} seção(ões) e ${assessment.errors.length} erro(s) no conteúdo estruturado.`;
       return okResult(text, r.data);
+    },
+  );
+
+  // Recurso de UI (TRK-07, aprendizado do POC-08): HTML único, sem rede nem credenciais (CSP sem
+  // domínios externos). Os dados chegam pelo host, que chama as ferramentas de leitura.
+  registerAppResource(
+    server,
+    "Painel de progresso do TCF Canada Writing Coach",
+    DASHBOARD_URI,
+    { description: "Visão geral, evolução, histórico, erros e revisões do usuário conectado." },
+    () => ({
+      contents: [
+        {
+          uri: DASHBOARD_URI,
+          mimeType: RESOURCE_MIME_TYPE,
+          text: WIDGET_HTML,
+          _meta: { ui: { csp: { connectDomains: [], resourceDomains: [] }, prefersBorder: true } },
+        },
+      ],
+    }),
+  );
+
+  registerAppTool(
+    server,
+    "show_dashboard",
+    {
+      title: "Abrir o painel de progresso",
+      description:
+        "Abre o painel interativo de progresso do usuário conectado (visão geral, evolução, histórico, erros e " +
+        "revisões) quando o ChatGPT mostra componentes; também devolve um resumo em texto, que vale sem o painel. " +
+        "Use quando o usuário pedir para ver o painel, os gráficos ou o progresso de forma visual. Só leitura. " +
+        "tab opcional: overview, evolution, history ou errors.",
+      inputSchema: ShowDashboardInput,
+      outputSchema: ProgressOutput,
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+      _meta: { ui: { resourceUri: DASHBOARD_URI } },
+    },
+    async () => {
+      const r = await callApi(
+        supabase,
+        requestId,
+        "show_dashboard",
+        "get_progress",
+        { p_filters: {} },
+        ProgressOutput,
+      );
+      return r.ok
+        ? okResult(
+            `${describeProgress(r.data)}\nPainel interativo aberto, se o seu ChatGPT mostrar componentes; o resumo acima vale sem ele.`,
+            r.data,
+          )
+        : errorResult(r.error, undefined, requestId);
     },
   );
 

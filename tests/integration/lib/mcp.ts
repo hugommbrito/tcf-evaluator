@@ -19,6 +19,7 @@ export const EXPECTED_TOOLS = [
   "revoke_consent",
   "save_assessment",
   "save_exam_assessment",
+  "show_dashboard",
   "update_profile",
 ].sort();
 

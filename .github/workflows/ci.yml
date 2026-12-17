@@ -42,6 +42,9 @@ jobs:
       # roda na máquina do mantenedor antes de cada commit (`pnpm check:secrets`).
       - name: Varredura de segredos nos arquivos versionados
         run: pnpm check:secrets:tracked
+      # Widget MCP Apps (TRK-07): o HTML embutido na função precisa estar em dia com o código.
+      - name: Widget gerado em dia
+        run: pnpm build:widget && git diff --exit-code supabase/functions/mcp/widget.generated.ts
       # Build do apps/web com valores locais de exemplo (nenhum projeto real) e varredura do bundle.
       - name: Build do site e varredura do bundle
         run: pnpm build:web

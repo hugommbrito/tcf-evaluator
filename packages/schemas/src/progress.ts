@@ -112,3 +112,8 @@ export const ProgressOutput = z.strictObject({
   target: ProgressTarget,
 });
 export type ProgressOutput = z.infer<typeof ProgressOutput>;
+
+/** `show_dashboard` (TRK-07): aba inicial opcional do painel. */
+export const ShowDashboardInput = z.strictObject({
+  tab: z.enum(["overview", "evolution", "history", "errors"]).optional(),
+});

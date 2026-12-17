@@ -26,8 +26,8 @@
 | TRK-03 | DONE | CI #44 verde; reaplicado no projeto de teste (pgTAP 272/272, fumaça 19/19). Ver [TRK-03](#trk-03--revisões-e-comparação-17122026). `api.compare_revisions` e ferramenta MCP com diff de palavras; revisões concorrentes sem buraco nem duplicata; cadeia inválida recusada; 18 pgTAP, 4 unitários, 6 de integração |
 | TRK-05 | DONE | CI #45 verde; reaplicado no projeto de teste (pgTAP 288/288, fumaça 19/19). Ver [TRK-05](#trk-05--meta-nclc-e-distância-17122026). Bloco `target` no `get_progress`: meta 4–10 opcional, limiar pela tabela do IRCC, data e dias até a prova, distância só da EE global completa mais recente; 16 pgTAP, 1 unitário, 1 de integração |
 | TRK-04 | DONE | CI #46 verde; reaplicado no projeto de teste (pgTAP 308/308, fumaça 19/19). Ver [TRK-04](#trk-04--padrões-de-erro-17122026). `api.get_error_patterns` e ferramenta MCP: 10 categorias estáveis, erro × estilo, taxa por 100 palavras com denominador e amostra, secundárias sem dupla contagem, exemplos próprios, tendência mensal; 20 pgTAP, 4 de integração |
-| TRK-06 | DONE | Ver [TRK-06](#trk-06--componentes-react-compartilhados-17122026). `packages/ui` com React 19.2.9 e Recharts 3.11.3 (versões exatas, idade mínima respeitada): visão geral, evolução, histórico, erros, revisões, detalhe e painel com abas; estados de carregamento, vazio e erro; 15 testes de renderização |
-| TRK-07 | TODO | |
+| TRK-06 | DONE | CI #47 verde. Ver [TRK-06](#trk-06--componentes-react-compartilhados-17122026). `packages/ui` com React 19.2.9 e Recharts 3.11.3 (versões exatas, idade mínima respeitada): visão geral, evolução, histórico, erros, revisões, detalhe e painel com abas; estados de carregamento, vazio e erro; 15 testes de renderização |
+| TRK-07 | DONE (local) · BLOCKED (ChatGPT) | Ver [TRK-07](#trk-07--widget-mcp-apps-17122026). `apps/dashboard` (widget React com `ext-apps` 2.0.4), recurso `ui://tcf/dashboard-v1.html` sem rede nem credenciais, ferramenta `show_dashboard` com resumo em texto; 3 unitários, 4 de integração. **Renderização no ChatGPT Web: teste do proprietário** |
 | TRK-08 | TODO | |
 | TRK-09 | TODO | |
 | COR-05 | TODO | |
@@ -199,6 +199,21 @@ Autorizado pelo proprietário (passos 1 a 9 do [runbook](runbooks/transicao-ambi
 - `highlightSegments` passou a devolver a posição de início de cada trecho (chave estável na interface).
 
 **Evidência:** `corepack pnpm check` 0 (216 unitários; 15 de UI renderizados com `react-dom/server`: lacuna e faixa nos dados do gráfico, média só com notas pontuais, estados com papel acessível, meta sem distância indevida, estado vazio, tabela do gráfico com botão por registro, histórico com faixa e origem, erros com denominador e estilo à parte, diff com marcação acessível, **seções na ordem, um único `<mark>` (o erro efetivo) e HTML do usuário escapado**, abas e carregamento inicial); pgTAP 308/308; integração 96/96. Interação real (clique, teclado) é conferida no widget (TRK-07) e no portal (TRK-08).
+
+## TRK-07 — widget MCP Apps (17/12/2026)
+
+**Aprendizado do POC-08 reaproveitado** (tag `poc-g0`: `apps/poc-widget` e a função): HTML único com o JS e o CSS embutidos, `registerAppResource`/`registerAppTool` do `@modelcontextprotocol/ext-apps` 2.0.4 (a versão validada no ChatGPT na PoC; a 2.2.0 saiu hoje e ficou de fora pela idade mínima), CSP sem domínios, `prefersBorder`, dados só pelo host.
+
+**Feito:**
+
+- `apps/dashboard` (nasce neste item): o `Dashboard` do `packages/ui` com uma fonte de dados (`createToolSource`) que pede ao host para chamar as ferramentas de leitura (`get_progress`, `list_assessments`, `get_assessment`, `compare_revisions`, `get_error_patterns`) por `app.callServerTool` — **o widget não faz rede nem guarda credenciais** — e valida cada resposta pelos contratos; erro vira mensagem, nunca exceção. Aba inicial pela entrada da ferramenta. Sem host, aviso de que o resumo em texto continua valendo.
+- `build-widget.ts`: embute JS e CSS num HTML único, recusa asset externo, CSS não embutido, chave do Supabase, JWT ou URL de projeto, e gera `supabase/functions/mcp/widget.generated.ts` (~870 KiB, ~254 KiB gzip; build determinístico, conferido duas vezes). **CI novo:** o job `check` reconstrói o widget e falha se o arquivo versionado estiver desatualizado.
+- Função `mcp`: recurso versionado `ui://tcf/dashboard-v1.html` (`text/html;profile=mcp-app`, CSP `connectDomains: []`, `resourceDomains: []`) e ferramenta `show_dashboard` (só leitura, `_meta.ui.resourceUri`), que devolve as séries de progresso e **um resumo em texto (fallback sem widget)**. As ferramentas de dados não abrem o painel (sem renderização repetida, ARCHITECTURE §9).
+- Dependências: no workspace, `@modelcontextprotocol/ext-apps` 2.0.4 (com `client`/`core` 2.5.0, já usados); na função, as mesmas entradas no `deno.json`, com o `deno.lock` atualizado pelo Deno e conferido `--frozen` no `check:deno`. Linha `show_dashboard` na Skill do Tracker.
+
+**Evidência:** `corepack pnpm check` 0 (219 unitários; 3 da fonte de dados do widget: chamada pelo host com validação, erro de ferramenta, resposta fora do contrato e host indisponível); pgTAP 308/308; integração 100/100 (`widget.test.ts` 4 pelo cliente MCP oficial: recurso com o MIME de MCP App, HTML único sem `src`/`href` externos, sem chave, JWT, URL de projeto nem `fetch` para fora, CSP vazia e borda, `show_dashboard` só leitura ligada ao recurso e com resumo em texto, ferramentas de dados sem UI).
+
+**Falta (BLOCKED, proprietário):** ver o painel renderizado no ChatGPT Web (abas, gráficos, abrir registro, voltar) e conferir o tamanho do recurso no host. Teste local do widget dentro de um host real não é possível aqui.
 
 ## Notas e divergências
 

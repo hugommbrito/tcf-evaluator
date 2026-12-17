@@ -30,6 +30,7 @@ Antes de calcular ou explicar qualquer indicador, leia [references/metricas.md](
 | `get_assessment` | leitura | Detalhe de uma avaliação (texto original, sete seções, erros, referências), pelo `assessment_id` da listagem |
 | `compare_revisions` | leitura | Comparar duas versões de uma produção (padrão: primeira × última): notas, erros efetivos × estilo, palavras e diff do texto. Avise quando as metodologias diferirem |
 | `get_error_patterns` | leitura | Erros recorrentes por categoria: erros efetivos × sugestões de estilo, taxa por 100 palavras (sempre com denominador e amostra), exemplos próprios e tendência mensal |
+| `show_dashboard` | leitura | Abre o painel interativo (visão geral, evolução, histórico, erros, revisões) quando o usuário quiser ver os gráficos; devolve também um resumo em texto, que basta quando o ChatGPT não mostra componentes. `tab` opcional: `overview`, `evolution`, `history`, `errors` |
 | `update_profile` | mutação | Só quando o usuário pedir para definir ou remover a meta NCLC (4 a 10) ou a data da prova. Nunca presuma uma meta |
 | `revoke_consent` | mutação | Só a pedido explícito: revoga armazenamento (novas gravações param) ou estatísticas anônimas. Conceder não é possível pelo chat: indique a página da conta |
 | `delete_assessment` | mutação | Exclusão definitiva de uma avaliação. Só depois de o usuário pedir e confirmar nesta conversa, sabendo do impacto (resultado global que dependia dela também sai). Envie `confirm: true`. Ofereça exportar antes, pela página da conta |
