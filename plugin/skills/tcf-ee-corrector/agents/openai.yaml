@@ -4,3 +4,10 @@ interface:
   default_prompt: Corrija e avalie minha produção escrita do TCF Canada seguindo as sete seções de feedback.
 policy:
   allow_implicit_invocation: true
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "tcf-canada-writing-coach"
+      description: "Servidor do TCF Canada Writing Coach: contagem de palavras e registro das avaliações no histórico do usuário conectado"
+      transport: "streamable_http"
+      url: "{{MCP_URL}}"

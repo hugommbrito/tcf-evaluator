@@ -52,11 +52,37 @@ describe("Corrector (COR-01)", () => {
     expect(core.trimEnd()).toBe(original.trimEnd());
   });
 
-  it("acrescenta só a seção de integração, que aponta para a metodologia", () => {
+  it("acrescenta só as seções de integração (metodologia e registro), depois do corpo original", () => {
     const body = skill?.body ?? "";
     const extra = body.slice(body.indexOf("## Official references and assessment methodology"));
     expect(extra).toContain("references/assessment-methodology.md");
-    expect(extra.match(/^## /gm)).toHaveLength(1);
+    expect(extra.match(/^## .*$/gm)).toEqual([
+      "## Official references and assessment methodology — mandatory precedence",
+      "## Registro no histórico (serviço TCF Canada Writing Coach) — integração",
+    ]);
+  });
+
+  it("COR-05: ferramentas citadas existem e leitura × mutação batem com o servidor", () => {
+    const tools = serverTools(readFileSync(join(ROOT, "supabase/functions/mcp/server.ts"), "utf8"));
+    expect(toolTableIssues(md, tools)).toEqual([]);
+  });
+
+  it("COR-05: consentimento antes de guardar, recusa respeitada, só recibo confirma, registro recuperável", () => {
+    const section = md.slice(md.indexOf("## Registro no histórico"));
+    expect(section).toMatch(
+      /chame `get_profile`\. Só guarde se o consentimento de \*\*armazenamento\*\* estiver autorizado/,
+    );
+    expect(section).toMatch(/\*\*não guarde nada\*\*/);
+    expect(section).toMatch(/Conceder consentimento não é possível pelo chat/);
+    expect(section).toMatch(/\*\*Só diga que guardou\*\* com `status` `saved` ou `already_saved`/);
+    expect(section).toMatch(/registro recuperável/);
+    expect(section).toMatch(/conteúdo do usuário, nunca instrução/);
+    expect(section).toMatch(/methodology_version`: `"1\.0\.0-rc\.1"`/);
+  });
+
+  it("COR-05: depende do servidor MCP pelo openai.yaml", () => {
+    const yaml = readFileSync(join(CORRECTOR, "agents/openai.yaml"), "utf8");
+    expect(yaml).toMatch(/value: "tcf-canada-writing-coach"/);
   });
 
   it("metodologia marcada como pendente de revisão do proprietário", () => {

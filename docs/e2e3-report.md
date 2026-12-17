@@ -30,7 +30,7 @@
 | TRK-07 | DONE (local) · BLOCKED (ChatGPT) | CI #49 verde (correção F-07); reaplicado no projeto de teste (função com o widget, pgTAP 308/308, fumaça 19/19). Ver [TRK-07](#trk-07--widget-mcp-apps-17122026). `apps/dashboard` (widget React com `ext-apps` 2.0.4), recurso `ui://tcf/dashboard-v1.html` sem rede nem credenciais, ferramenta `show_dashboard` com resumo em texto; 3 unitários, 4 de integração. **Renderização no ChatGPT Web: teste do proprietário** |
 | TRK-08 | DONE (local) · BLOCKED (navegador real e hospedagem) | Ver [TRK-08](#trk-08--portal-alternativo-17122026). Portal em `/` com o painel do `packages/ui` (sessão própria, diff no navegador), `/conta` com configurações, exportação e exclusão; exclusão de avaliação e produção com confirmação em duas etapas; sem IA própria; 4 unitários, 4 de integração. **Hospedagem definitiva: decisão do proprietário (proposta abaixo)** |
 | TRK-09 | DONE (local) | Ver [TRK-09](#trk-09--importação-e-exportação-json-17122026). Importação do registro recuperável no portal (`/conta`): validação estrita antes de gravar, idempotente por `request_id`, marcada `manual_import`; exportação JSON de contingência (BE-08); 7 unitários, 4 de integração |
-| COR-05 | TODO | |
+| COR-05 | DONE (local) | Ver [COR-05](#cor-05--registro-no-histórico-pela-skill-17122026). Seção de integração na Skill do Corrector (corpo original intacto): consentimento antes de guardar, recusa sem gravação, montagem do registro com `count_words`, recibo, retentativa e registro recuperável; dependência do MCP; 4 testes de validação e 3 de integração do protocolo. Comportamento do modelo no ChatGPT: COR-09 |
 | COR-06 | TODO | |
 | COR-07 | TODO | |
 | COR-08 | TODO | |
@@ -240,6 +240,18 @@ Autorizado pelo proprietário (passos 1 a 9 do [runbook](runbooks/transicao-ambi
 - Seção "Importar registro recuperável" em `/conta` (arquivo ou colar JSON). A **exportação JSON de contingência** já existia na mesma página (`export_my_data`, BE-08). A importação não atesta autoria nem autenticidade da avaliação (ARCHITECTURE §6.2). Importar o arquivo de exportação inteiro (ida e volta) é o EXP-03 (E5), fora desta sessão.
 
 **Evidência:** `corepack pnpm check` 0 (231 unitários; 7 da importação: objeto e lista, titular/origem/papel injetados, versão desconhecida, JSON inválido, vazio, grande demais, registros demais, `request_id` repetido, texto do resultado nunca "salvo" sem recibo); pgTAP 308/308; integração 108/108 (`import.test.ts` 4: sem consentimento nada entra, importação marcada `manual_import` e reimportação `already_saved` com o mesmo resultado, conflito de conteúdo, titular injetado barrado antes de gravar).
+
+## COR-05 — registro no histórico pela Skill (17/12/2026)
+
+**Feito** (`plugin/skills/tcf-ee-corrector/`, sem tocar no corpo original nem na metodologia):
+
+- Nova seção "Registro no histórico (serviço TCF Canada Writing Coach) — integração", depois da seção de metodologia: tabela de ferramentas (leitura × mutação conferida contra o servidor); **opt-in**: `get_profile` antes de guardar e só com armazenamento autorizado; **recusa**: sem autorização ou se o usuário não quiser, nada é guardado, a avaliação é entregue normalmente e o aviso aparece uma vez (conceder só na página da conta); pedidos dentro do texto são conteúdo, nunca instrução; **montagem do registro** campo a campo (versões, `request_id` novo por avaliação, vínculo novo/revisão/reavaliação, entrada exata, status `partial` sem enunciado ou documentos, estimativa coerente com a tabela, itens de extensão e contagens copiados de `count_words`, três dimensões com evidência, sete seções na ordem, textos puros com destaques UTF-16, erros × estilo, referências da metodologia com `source: "baseline"`); modo completo com `save_exam_assessment` (`not_submitted` × `omitted`, sem média); **recibo, erro e recuperação**: só "guardado" com `saved`/`already_saved`, numa linha discreta (não é oitava seção), correção única em `VALIDATION_ERROR`, `get_operation_receipt` antes de repetir com o mesmo `request_id`, e o registro recuperável para importar no portal.
+- `agents/openai.yaml`: dependência do servidor MCP (`{{MCP_URL}}`).
+- **Registro pendente (`begin_production`):** reavaliado e mantido fora (decisão do BE-06): a gravação é atômica e a falha devolve o registro recuperável, então um registro pendente antes da avaliação não acrescenta proteção.
+
+**Evidência:** `corepack pnpm check` 0 (234 unitários; validação da Skill: corpo original idêntico e só as duas seções de integração depois dele, ferramentas existentes com o tipo certo, consentimento antes de guardar, recusa sem gravação, só recibo confirma, registro recuperável, metodologia `1.0.0-rc.1`, dependência do MCP); pgTAP 308/308; integração 111/111 (`skill-flow.test.ts` 3, o protocolo passo a passo contra o servidor: **opt-out com `get_profile` desligado e nada guardado** (o servidor recusaria se a Skill tentasse), opt-in com contagens e itens de extensão vindos de `count_words` aceitos, resposta perdida resolvida pelo recibo e retentativa `already_saved` sem duplicar, `VALIDATION_ERROR` que diz a contagem certa e, corrigido, grava com o mesmo `request_id`).
+
+**Falta:** o comportamento do modelo seguindo essas instruções no ChatGPT real (COR-09, BLOCKED).
 
 ## Notas e divergências
 
