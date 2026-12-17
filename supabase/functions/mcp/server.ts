@@ -17,10 +17,12 @@ import {
   DeletionResult,
   GetAssessmentInput,
   GetOperationReceiptInput,
+  GetProgressInput,
   ListAssessmentsInput,
   ListAssessmentsOutput,
   PRIVACY_POLICY_VERSION,
   ProfileView,
+  ProgressOutput,
   Receipt,
   RevokeConsentInput,
   SaveAssessmentPayload,
@@ -114,6 +116,41 @@ function describeList(list: ListAssessmentsOutput): string {
       `${i.created_at} — Tâche ${i.task_type}, versão ${i.version_no} — ${describeScore(i)} — ${i.status} — avaliação ${i.assessment_id}`,
   );
   if (list.next_cursor) lines.push(`Há mais resultados: repita com cursor "${list.next_cursor}".`);
+  return lines.join("\n");
+}
+
+const VERSIONS_LABEL = {
+  first: "primeira avaliação de cada produção",
+  latest: "última versão de cada produção",
+  all: "todas as versões",
+} as const;
+
+function describeProgress(p: ProgressOutput): string {
+  const lines = [
+    `Séries de treino (${VERSIONS_LABEL[p.versions]}); notas são estimativas pedagógicas.`,
+  ];
+  for (const s of p.task_series) {
+    const last = s.points.at(-1);
+    lines.push(
+      `Tâche ${s.task_type}: ${s.count} avaliação(ões), ${s.scored_count} com nota ou faixa` +
+        (last
+          ? `; a mais recente: ${last.indeterminate ? "indeterminada" : describeScore({ ...last, score_range: last.score_range })} em ${last.created_at}.`
+          : "."),
+    );
+  }
+  const g = p.global_series;
+  const lastGlobal = g.points.at(-1);
+  lines.push(
+    `EE global (prova completa, série separada): ${g.count} resultado(s)` +
+      (lastGlobal
+        ? `; o mais recente: ${lastGlobal.indeterminate ? "indeterminado" : describeScore(lastGlobal)} em ${lastGlobal.created_at}.`
+        : "."),
+  );
+  if (p.methodology_versions.length > 1) {
+    lines.push(
+      `Atenção: metodologias diferentes no período (${p.methodology_versions.join(", ")}); comparação limitada.`,
+    );
+  }
   return lines.join("\n");
 }
 
@@ -454,6 +491,41 @@ export function buildServer(
         `metodologia ${summary.methodology_version}, origem ${summary.source_kind}, ${summary.created_at}. ` +
         `${assessment.sections.length} seção(ões) e ${assessment.errors.length} erro(s) no conteúdo estruturado.`;
       return okResult(text, r.data);
+    },
+  );
+
+  server.registerTool(
+    "get_progress",
+    {
+      title: "Séries de progresso",
+      description:
+        "Séries de evolução do usuário conectado, em ordem cronológica: uma por tarefa (Tâche 1, 2 e 3) e uma " +
+        "separada da EE global (prova completa). Política de versões: first (padrão, primeira avaliação de cada " +
+        "produção, para não inflar a tendência com o mesmo texto), latest (última versão) ou all. Filtros: " +
+        "task_type, mode, methodology_version, from/to (ISO 8601). Avaliação sem nota é lacuna (indeterminate), " +
+        "nunca zero; faixas vêm como faixas. Notas são estimativas pedagógicas de treino, não resultados oficiais; " +
+        "não misture tarefas com EE global.",
+      inputSchema: GetProgressInput,
+      outputSchema: ProgressOutput,
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    async (filters) => {
+      const r = await callApi(
+        supabase,
+        requestId,
+        "get_progress",
+        "get_progress",
+        { p_filters: filters },
+        ProgressOutput,
+      );
+      return r.ok
+        ? okResult(describeProgress(r.data), r.data)
+        : errorResult(r.error, undefined, requestId);
     },
   );
 

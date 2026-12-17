@@ -21,8 +21,8 @@
 | COR-02 | DONE | Ver [COR-02](#cor-02--contagem-de-palavras-17122026). `packages/assessment`: contagem pela regra da FEI + convenção do produto, limites inclusivos, partes da Tâche 3; ferramenta MCP `count_words` (só leitura). 28 + 2 testes unitários, 4 de integração |
 | COR-03 | DONE | Ver [COR-03](#cor-03--escala-fei-cecrl-e-nclc-17122026). Grade da FEI (p. 25) e tabela do IRCC (p. 2) conferidas e versionadas; coerência nota × CECRL × NCLC no contrato (MCP e portal) e no banco (Data API direta); 24 + 3 testes unitários, 22 pgTAP, 2 de integração |
 | COR-04 | DONE | Ver [COR-04](#cor-04--sete-seções-no-payload-17122026). Títulos e ordem das sete seções, códigos de conformidade e destaques (UTF-16) em `packages/assessment`; regras de coerência do mapeamento no contrato (recontagem, conformidade de extensão, parcial sem enunciado/documentos, ordem, evidências); fixtures refeitos e um completo da Tâche 1; 34 testes novos |
-| TRK-01 | DONE | Ver [TRK-01](#trk-01--skill-tcf-progress-tracker-17122026). Skill em `plugin/skills/tcf-progress-tracker` (SKILL.md, `agents/openai.yaml` com dependência do MCP, referência de indicadores); validação automatizada, inclusive ferramentas × servidor; 8 testes novos |
-| TRK-02 | TODO | |
+| TRK-01 | DONE | CI #42 verde. Ver [TRK-01](#trk-01--skill-tcf-progress-tracker-17122026). Skill em `plugin/skills/tcf-progress-tracker` (SKILL.md, `agents/openai.yaml` com dependência do MCP, referência de indicadores); validação automatizada, inclusive ferramentas × servidor; 8 testes novos |
+| TRK-02 | DONE | Ver [TRK-02](#trk-02--séries-de-progresso-17122026). `api.get_progress` e ferramenta MCP: séries por tarefa e EE global separadas, política de versões (first/latest/all), filtros, lacunas sem nota inventada; 20 pgTAP, 6 de integração |
 | TRK-03 | TODO | |
 | TRK-05 | TODO | |
 | TRK-04 | TODO | |
@@ -138,6 +138,18 @@ Autorizado pelo proprietário (passos 1 a 9 do [runbook](runbooks/transicao-ambi
 **Evidência:** `corepack pnpm check` 0; pgTAP e integração sem mudança (ver commit).
 
 **Falta:** ativação real no ChatGPT (TRK-10, proprietário).
+
+## TRK-02 — séries de progresso (17/12/2026)
+
+**Feito** (migration `…_progress.sql`, contrato `packages/schemas/src/progress.ts`, ferramenta MCP `get_progress`, linha na Skill do Tracker):
+
+- `api.get_progress(filtros)` (invoker, RLS e filtro explícito do titular): **uma série por tarefa e uma série separada da EE global**, em ordem cronológica; nunca misturadas.
+- Política de versões (PRD §6.2): `first` (padrão — primeira avaliação de cada produção, para repetir o mesmo texto não inflar a tendência), `latest` (avaliação mais recente da última versão) e `all`. A política é aplicada **antes** do período: a "primeira" é a primeira de verdade, mesmo que caia fora do intervalo.
+- Filtros validados: tarefa, modo, metodologia, `from`/`to`; chave desconhecida (inclusive titular) é recusada.
+- **Sem nota inventada:** avaliação sem nota nem faixa sai com `indeterminate: true` (lacuna, não zero); faixa sai como faixa, sem ponto médio; `scored_count` não conta lacunas; metodologias usadas listadas (o texto da ferramenta avisa quando há mais de uma).
+- Até 200 pontos por série (os mais recentes), com `truncated`; o histórico completo continua paginado em `list_assessments`.
+
+**Evidência:** pgTAP 254/254 (`progress.test.sql` 20: uma série por tarefa, primeira/última/todas, filtro de tarefa e de período depois da política, lacuna e faixa, série global separada e fora das tarefas, metodologias, filtros recusados, B isolado); integração 85/85 (`progress.test.ts` 6, sobre gravações reais pelo MCP: só leitura, revisão não infla a série padrão, `latest` e `all`, EE global com faixa e sem ponto, entrada estrita, B sem nada de A); `corepack pnpm check` 0; tipos do schema `api` regenerados.
 
 ## Notas e divergências
 

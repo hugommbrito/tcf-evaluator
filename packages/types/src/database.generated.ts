@@ -32,6 +32,9 @@ export type Database = {
 "get_profile":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"get_progress":
+{ Args: { "p_filters"?: Json }; Returns: Json
+                           },
 "list_assessments":
 { Args: { "p_filters"?: Json }; Returns: Json
                            },

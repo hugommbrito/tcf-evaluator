@@ -11,6 +11,7 @@ export const EXPECTED_TOOLS = [
   "delete_production",
   "get_assessment",
   "get_operation_receipt",
+  "get_progress",
   "list_assessments",
   "get_profile",
   "revoke_consent",
