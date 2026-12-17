@@ -9,6 +9,8 @@ Instruções para agentes de código (Codex, Claude Code) e desenvolvedores. Fon
 - [docs/BACKLOG.md](docs/BACKLOG.md) — itens por ID, dependências, critérios de aceite, testes.
 - [docs/e1-report.md](docs/e1-report.md) — andamento do E1 por item, revisão de segurança da PoC e destino dos dados de teste.
 - [docs/poc-report.md](docs/poc-report.md) — evidências da PoC, notas e divergências (N-01 a N-24, C-1 a C-8).
+- [docs/threat-model.md](docs/threat-model.md) — revisão de ameaças da fundação (BE-11).
+- [docs/runbooks/](docs/runbooks/) — backup e restauração, exclusão e reexclusão, operação e alertas, transição do ambiente de teste.
 
 ## Fase atual: E1 (fundação). G0 = GO em 16/12/2026.
 

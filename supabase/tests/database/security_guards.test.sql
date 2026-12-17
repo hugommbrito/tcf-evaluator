@@ -6,7 +6,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(15);
+select plan(17);
 
 -- 1. Schemas da fundação ------------------------------------------------------------------------
 select has_schema('app', 'schema app existe');
@@ -74,6 +74,21 @@ select is_empty(
      where p.pronamespace in ('app'::regnamespace, 'api'::regnamespace)
        and not exists (select 1 from unnest(p.proconfig) as c(setting) where c.setting like 'search_path=%') $$,
   'toda função de app e api tem search_path fixo'
+);
+
+-- SECURITY DEFINER é exceção (ARCHITECTURE §8.1): lista fechada, revisada no BE-11. Uma função
+-- nova com privilégio do dono precisa entrar aqui de propósito, com checagem explícita do principal.
+select is(
+  (select array_agg(p.oid::regprocedure::text order by p.oid::regprocedure::text) from pg_proc p
+   where p.pronamespace in ('app'::regnamespace, 'api'::regnamespace) and p.prosecdef),
+  array['api.delete_account(text)', 'app.log_deletion(text,uuid)'],
+  'só duas funções SECURITY DEFINER, ambas revisadas (exclusão da conta e log de exclusões)'
+);
+select is_empty(
+  $$ select p.oid::regprocedure::text from pg_proc p
+     where p.pronamespace in ('app'::regnamespace, 'api'::regnamespace)
+       and p.prosrc ~* '(set\s+(local\s+)?role|set\s+session\s+authorization|reset\s+role)' $$,
+  'nenhuma função de app ou api troca de papel (SET ROLE / SESSION AUTHORIZATION)'
 );
 
 -- 3. Objetos novos (privilégios padrão, ADR-18) -----------------------------------------------------

@@ -6,10 +6,11 @@
 
 ## Resumo (16/12/2026)
 
-- **Revisão de segurança da PoC feita** antes de transformar qualquer parte em produto: histórico do Git limpo, padrões que se sustentam e 11 achados (S-01 a S-11), cada um com o item que o resolve.
-- **ADR-14 a ADR-19 aceitas pelo proprietário** e registradas na ARCHITECTURE (rev. 1.4). A ADR-19 muda a forma do banco: tabelas no schema `app`, fora da Data API; clientes só chamam funções do schema `api`.
-- **BE-01 concluído:** o código da PoC saiu da árvore (tag `poc-g0`), a estrutura do produto nasceu com os pacotes `@tcf/schemas` e `@tcf/types`, a migration de fundação, o verificador de segredos e o CI ajustado.
-- **Nenhuma mudança remota no E1 até aqui.** O projeto de teste continua como a PoC o deixou.
+- **BE-01 a BE-11 executados no stack local**, um commit por item, cada um com CI verde (exceção registrada: E-09 e E-10, corrigidas no push seguinte).
+- **O que existe agora:** contratos versionados com fixtures; 14 tabelas em `app` com integridade por titular e imutabilidade; RLS e privilégios mínimos com guardas; funções do schema `api` para perfil, consentimento, gravação idempotente, histórico, exclusão e exportação; hook de audiência; servidor MCP com 10 ferramentas; tela de consentimento OAuth com onboarding e página da conta; backup criptografado com restore testado; correlação, limites, pausa por cota e verificação de saúde.
+- **Evidência local e no CI:** 212 testes pgTAP, 73 testes de integração (OAuth real, MCP, Data API, concorrência, resposta perdida, isolamento A/B, exclusão, desconexão, correlação), 96 testes unitários, ciclo de backup e restauração a cada push.
+- **Nada remoto foi alterado no E1.** O projeto de teste ainda tem os objetos da PoC; a transição está pronta ([runbook](runbooks/transicao-ambiente-de-teste.md)) e espera autorização.
+- **G1 depende do proprietário:** aprovar a política de privacidade e a retenção, a estratégia de exclusão e a revisão de ameaças; autorizar a transição e o teste real no ChatGPT; decidir agendamento e destino do backup; assinar o G1. Ver "Checklist do G1" e "Pendências do proprietário".
 
 ## Andamento por item
 
@@ -24,8 +25,8 @@
 | BE-07 | DONE | Ver [BE-07](#be-07--leitura-do-histórico-16122026). Perfil e metas (BE-05); `list_assessments` por cursor estável, sem textos, filtros validados, página ≤ 50; `get_assessment` devolve exatamente o que foi salvo; pgTAP 165/165 (18 de histórico); integração 57/57 (9 de histórico) |
 | BE-08 | DONE | Ver [BE-08](#be-08--exclusão-desconexão-e-exportação-16122026). Exclusão de avaliação e produção (MCP e banco) com resultado global dependente e recibo removidos; conta só pela sessão própria; exportação; desconexão OAuth; log de exclusões com reaplicação após restore; runbook. pgTAP 194/194 (28 de exclusão); integração 68/68 (11 de exclusão). CI #31 verde (`2ce8982`) |
 | BE-09 | IN PROGRESS | Ver [BE-09](#be-09--backup-e-restauração-16122026). **Local: feito e testado** — backup criptografado com retenção, restore com Auth, contagens idênticas e pgTAP 194/194 no restaurado, ciclo completo no CI. **BLOCKED (proprietário):** executor agendado, destino externo e guarda da senha; backup e restore do projeto hospedado depois da transição; RPO/RTO com volume real. CI #32 falhou no passo de backup (ver E-10); corrigido no commit do BE-10 |
-| BE-10 | DONE (local) | Ver [BE-10](#be-10--observabilidade-limites-e-alertas-16122026). Correlação por requisição no cabeçalho, nos erros e em logs sem conteúdo (auditado); limite de taxa, pausa de gravações por cota, retrato de saúde, limpeza de clientes OAuth, verificação de saúde e linha de base de latência; runbook. pgTAP 210/210 (16 de operação); integração 73/73 (5 de correlação). O agendamento dos alertas segue a decisão do BE-09 |
-| BE-11 | TODO | Revisão de ameaças e gate G1 |
+| BE-10 | DONE (local) | Ver [BE-10](#be-10--observabilidade-limites-e-alertas-16122026). Correlação por requisição no cabeçalho, nos erros e em logs sem conteúdo (auditado); limite de taxa, pausa de gravações por cota, retrato de saúde, limpeza de clientes OAuth, verificação de saúde e linha de base de latência; runbook. pgTAP 210/210 (16 de operação); integração 73/73 (5 de correlação). O agendamento dos alertas segue a decisão do BE-09. CI #33 verde (`8cf948b`), inclusive o ciclo de backup |
+| BE-11 | BLOCKED | Ver [BE-11](#be-11--revisão-de-ameaças-e-preparação-do-g1-16122026). Revisão de ameaças, guardas novas (definer e troca de papel), política de privacidade e retenção propostas, transição preparada. **Aguarda o proprietário:** aprovar política, retenção, estratégia de exclusão e revisão de ameaças; autorizar a transição e o teste real; assinar o G1 |
 
 ## BE-01 — Monorepo, pacotes, migrations e CI (16/12/2026)
 
@@ -214,6 +215,30 @@
 
 **Falta:** agendar `ops:health` junto com o backup e escolher o canal do alerta (decisão do BE-09); rodar `--remote` depois da transição.
 
+## BE-11 — Revisão de ameaças e preparação do G1 (16/12/2026)
+
+**Feito:**
+
+- **[Revisão de ameaças](threat-model.md):** 16 ameaças (STRIDE) com mitigação, evidência automatizada e risco residual. Nenhum risco residual alto; médios: consentimento induzido por conector de terceiro no próprio ChatGPT (T-03), exclusão induzida no modelo (T-04, mitigada por confirmação), backup até destino e senha definidos (T-10), leituras sem limite de taxa próprio (T-11).
+- **Guardas automáticas novas** (`security_guards.test.sql`, 17): lista fechada de funções `SECURITY DEFINER` (só `api.delete_account` e `app.log_deletion`, ambas com checagem do principal) e nenhuma função de `app`/`api` troca de papel. Prova negativa: uma função definer extra e uma com `SET ROLE` foram pegas.
+- **[Política de privacidade e retenção — rascunho 0.1.0](politica-privacidade-rascunho.md)**, a versão que a tela de consentimento cita: dados guardados e não guardados, consentimentos independentes, região, processadores, acesso técnico do mantenedor sem E2EE (NFR-11), retenção (conta ativa, backups e log de exclusões por 30 dias, logs técnicos ~1 dia), controles do titular.
+- **Transição preparada, sem rodar:** [runbook](runbooks/transicao-ambiente-de-teste.md) com 11 passos, verificação e volta atrás; `scripts/ops/configure-project.ts` (Auth e Data API do produto; simulação por padrão) e `scripts/ops/retire-poc.sql`.
+- **Contratos e testes completos** nas camadas exigidas: pgTAP 212/212, integração 73/73, unitários 96/96, CI com stack efêmero.
+
+## Checklist do G1
+
+| Critério (BACKLOG §3) | Situação | Evidência / pendência |
+|---|---|---|
+| Migrations testadas | ✅ local e CI | 8 migrations aplicadas por `db reset` a cada execução; tipos do banco conferidos |
+| Rollback / restore testados | ✅ local e CI · ⏳ hospedado | Restore com contagens idênticas e pgTAP no restaurado; rollback por migrations compatíveis + restore (§11.1). Restore hospedado depende da transição e de um projeto isolado |
+| RLS verificada | ✅ | `rls.test.sql`, guardas, isolamento A/B em todas as integrações |
+| Consentimentos verificados | ✅ técnico · ⏳ política | Consentimento na transação, concessão só por sessão própria, revogação imediata. Textos e política aguardam aprovação |
+| Gravação atômica e idempotente | ✅ | `save.test.sql`, corridas e resposta perdida em `save.test.ts` |
+| Estratégia de exclusão aprovada | ⏳ proprietário | Implementada e testada (BE-08, [runbook](runbooks/exclusao-e-reexclusao.md)); falta a aprovação |
+| Nenhuma falha crítica de segurança aberta | ✅ | [Revisão de ameaças](threat-model.md): sem risco residual alto |
+| Funcionamento no host real (DoD) | ⏳ proprietário | Transição e teste real no ChatGPT (BE-05) |
+| Backup externo agendado (BE-09) | ⏳ proprietário | Executor, destino e senha |
+
 ## Revisão de segurança da PoC (16/12/2026)
 
 Feita antes de transformar a PoC em produto (BACKLOG §3), sobre o código da tag `poc-g0`: migrations, pgTAP, Edge Function, contratos, portal, widget, scripts, CI e `config.jsonc`.
@@ -266,11 +291,13 @@ A produção nasce sem nada da PoC: nenhuma migration do produto menciona `poc_*
 
 ## Pendências do proprietário
 
-Nenhuma bloqueia o BE-02.
-
-1. **Transição do projeto de teste** (BE-03/04): autorizar as mudanças remotas da seção "Destino da PoC" quando forem pedidas.
-2. **Limite de 2 projetos Free ativos por conta** (somando organizações): criar a produção, ou um projeto isolado para testar restore no BE-09, pode exigir pausar o projeto preexistente da organização ou o de teste.
-3. Pendências da PoC que seguem abertas: testador Google, nome do produto (marca TCF®), pacote revisado do Corrector antes do COR-01 ([poc-report](poc-report.md#pendências-do-proprietário)).
+1. **Autorizar a transição do projeto de teste** ([runbook](runbooks/transicao-ambiente-de-teste.md)): backup (só leitura), histórico de migrations, migrations do produto, metodologia sintética, Auth e Data API do produto, retirada da PoC, publicação da função `mcp` e do `apps/web`, higiene dos usuários e clientes de teste, verificação remota.
+2. **Teste real no ChatGPT** depois da transição: reconectar, aprovar na tela nova com onboarding, salvar, listar, abrir, excluir, voltar horas depois (renovação do token). Login Google real exige cadastrar um testador (e-mail real; decisão sua).
+3. **Aprovar** (ou ajustar) a [política de privacidade e retenção 0.1.0](politica-privacidade-rascunho.md), a [estratégia de exclusão](runbooks/exclusao-e-reexclusao.md) e a [revisão de ameaças](threat-model.md). Definir o canal de contato. Revisão jurídica recomendada antes de dados reais.
+4. **Backup:** escolher executor (proposta: tarefa diária na sua máquina), destino externo com cópia independente e onde guardar a senha (proposta: gerenciador de senhas).
+5. **Limite de 2 projetos Free ativos:** um restore hospedado isolado ou a produção exigem pausar um projeto.
+6. **Assinar o G1** (registro neste relatório), que libera E2 e E3.
+7. Pendências da PoC que seguem abertas: nome do produto (marca TCF®), pacote revisado do Corrector antes do COR-01 ([poc-report](poc-report.md#pendências-do-proprietário)).
 
 ## Decisões do proprietário no E1
 

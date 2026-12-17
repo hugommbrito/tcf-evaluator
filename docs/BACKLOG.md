@@ -320,7 +320,7 @@ do owner antes de qualquer desenvolvimento dos demais épicos.
 - [x] Aprovar comportamento real de confirmação de escrita e alternativa de contingência (G0). — 16/12/2026: o ChatGPT grava sem confirmação; aceito pelo proprietário; registro recuperável mantido (poc-report T0-09, N-24).
 - [x] Confirmar caminho de instalação para amigos e superfícies/planos suportados (G0). — 16/12/2026: conexão individual por "Add custom MCP server" (contas Plus e Free); Skill pelo app desktop (poc-report T0-07, T0-08).
 - [x] Aprovar região/transferência de dados e método de login sem custos imprevistos (G0/G1). — 16/12/2026: Supabase em `ca-central-1` e login por Google, decididos pelo proprietário. Informar a localização dos dados na política de privacidade (BET-02).
-- [ ] Aprovar retenção, backups, RPO/RTO, limiar de analytics e política de exclusão (G1).
+- [ ] Aprovar retenção, backups, RPO/RTO, limiar de analytics e política de exclusão (G1). — Proposta em 16/12/2026: [política 0.1.0](politica-privacidade-rascunho.md) (conta ativa; backups e log de exclusões por 30 dias; logs técnicos ~1 dia; analytics só com opt-in e k ≥ 10), RPO ≤ 24 h e RTO ≤ 48 h como metas, [exclusão e reexclusão](runbooks/exclusao-e-reexclusao.md). Aguarda aprovação.
 - [ ] Confirmar direitos dos seis documentos e versão redistribuível da metodologia (G0/G2). — Direitos: política aceita em 16/12/2026 (ADR-13, `docs/poc-matriz-direitos.md`). Falta a versão redistribuível da metodologia (G2).
 - [ ] Aprovar idiomas, identidade, domínio e páginas legais antes da publicação (G3/G4).
 - [ ] Definir a licença do código-fonte do repositório público; sem arquivo de licença, todos os direitos ficam reservados (antes de aceitar contribuições externas; no máximo G4).
