@@ -11,7 +11,10 @@ export type Database = {
             [_ in never]: never
           }
           Functions: {
-            "delete_account":
+            "compare_revisions":
+{ Args: { "p_production_id": string,"p_version_a"?: string,"p_version_b"?: string }; Returns: Json
+                           },
+"delete_account":
 { Args: { "p_confirmation": string }; Returns: Json
                            },
 "delete_assessment":

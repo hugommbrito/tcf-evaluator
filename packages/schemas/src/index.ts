@@ -13,3 +13,4 @@ export * from "./exam.ts";
 export * from "./progress.ts";
 export * from "./queries.ts";
 export * from "./receipt.ts";
+export * from "./revisions.ts";

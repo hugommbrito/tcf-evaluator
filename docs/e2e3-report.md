@@ -22,8 +22,8 @@
 | COR-03 | DONE | Ver [COR-03](#cor-03--escala-fei-cecrl-e-nclc-17122026). Grade da FEI (p. 25) e tabela do IRCC (p. 2) conferidas e versionadas; coerência nota × CECRL × NCLC no contrato (MCP e portal) e no banco (Data API direta); 24 + 3 testes unitários, 22 pgTAP, 2 de integração |
 | COR-04 | DONE | Ver [COR-04](#cor-04--sete-seções-no-payload-17122026). Títulos e ordem das sete seções, códigos de conformidade e destaques (UTF-16) em `packages/assessment`; regras de coerência do mapeamento no contrato (recontagem, conformidade de extensão, parcial sem enunciado/documentos, ordem, evidências); fixtures refeitos e um completo da Tâche 1; 34 testes novos |
 | TRK-01 | DONE | CI #42 verde. Ver [TRK-01](#trk-01--skill-tcf-progress-tracker-17122026). Skill em `plugin/skills/tcf-progress-tracker` (SKILL.md, `agents/openai.yaml` com dependência do MCP, referência de indicadores); validação automatizada, inclusive ferramentas × servidor; 8 testes novos |
-| TRK-02 | DONE | Ver [TRK-02](#trk-02--séries-de-progresso-17122026). `api.get_progress` e ferramenta MCP: séries por tarefa e EE global separadas, política de versões (first/latest/all), filtros, lacunas sem nota inventada; 20 pgTAP, 6 de integração |
-| TRK-03 | TODO | |
+| TRK-02 | DONE | CI #43 verde; reaplicado no projeto de teste (pgTAP 254/254, fumaça 19/19). Ver [TRK-02](#trk-02--séries-de-progresso-17122026). `api.get_progress` e ferramenta MCP: séries por tarefa e EE global separadas, política de versões (first/latest/all), filtros, lacunas sem nota inventada; 20 pgTAP, 6 de integração |
+| TRK-03 | DONE | Ver [TRK-03](#trk-03--revisões-e-comparação-17122026). `api.compare_revisions` e ferramenta MCP com diff de palavras; revisões concorrentes sem buraco nem duplicata; cadeia inválida recusada; 18 pgTAP, 4 unitários, 6 de integração |
 | TRK-05 | TODO | |
 | TRK-04 | TODO | |
 | TRK-06 | TODO | |
@@ -150,6 +150,18 @@ Autorizado pelo proprietário (passos 1 a 9 do [runbook](runbooks/transicao-ambi
 - Até 200 pontos por série (os mais recentes), com `truncated`; o histórico completo continua paginado em `list_assessments`.
 
 **Evidência:** pgTAP 254/254 (`progress.test.sql` 20: uma série por tarefa, primeira/última/todas, filtro de tarefa e de período depois da política, lacuna e faixa, série global separada e fora das tarefas, metodologias, filtros recusados, B isolado); integração 85/85 (`progress.test.ts` 6, sobre gravações reais pelo MCP: só leitura, revisão não infla a série padrão, `latest` e `all`, EE global com faixa e sem ponto, entrada estrita, B sem nada de A); `corepack pnpm check` 0; tipos do schema `api` regenerados.
+
+## TRK-03 — revisões e comparação (17/12/2026)
+
+**Base que já existia (BE-06):** `save_assessment` com vínculo `revision` cria uma versão nova, imutável, filha de uma versão da mesma produção e do mesmo titular (FK composta), numerada em sequência sob lock consultivo; nada é sobrescrito.
+
+**Feito:**
+
+- `api.compare_revisions(produção, versão_a, versão_b)` (migration `…_compare_revisions.sql`): a cadeia de versões (número, pai, data, quantas avaliações) e, para as duas versões escolhidas (padrão: **primeira × última**), o texto como foi salvo e a avaliação mais recente de cada uma — nota ou faixa, CECRL, NCLC condicional, metodologia, palavras, **erros efetivos por categoria separados das sugestões de estilo** — e `methodology_differs` (alerta de comparabilidade, UX-04). Versão sem avaliação sai sem avaliação (sem nota inventada); produção com uma versão só devolve `comparison: null`; versões de outra produção, só uma das versões ou a mesma versão duas vezes são recusadas; de outro titular, `NOT_FOUND`.
+- `diffWords` em `packages/assessment` (LCS por palavras e espaços; a concatenação refaz cada texto exatamente; texto longo demais → `null`), usado pela ferramenta MCP `compare_revisions` (que acrescenta o diff ao retrato) e, no TRK-06/08, pelo painel e pelo portal.
+- Contrato `packages/schemas/src/revisions.ts`; linha na Skill do Tracker (leitura).
+
+**Evidência:** pgTAP 272/272 (`revisions.test.sql` 18: cadeia e pai, primeira × última, avaliação mais recente, erros por categoria sem estilo, estilo à parte, texto como salvo, metodologia diferente sinalizada, versão sem avaliação, uma versão só, versão de outra produção, só uma versão, mesma versão duas vezes, **revisão com pai de outra produção recusada sem criar nada**, B não compara); integração 91/91 (`revisions.test.ts` 6 pelo MCP: **5 revisões simultâneas da mesma versão → versões 2 a 6, sem buraco nem duplicata**, versão 1 e a avaliação dela intactas, cadeia inválida → `NOT_FOUND` com "NÃO confirmado", diff que refaz os dois textos, versões explícitas e entrada estrita, B não compara); 4 testes unitários do diff; `corepack pnpm check` 0.
 
 ## Notas e divergências
 
