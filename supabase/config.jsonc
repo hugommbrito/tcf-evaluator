@@ -454,14 +454,9 @@
     }
   },
 
-  // TCF (POC-05, ADR-15): o servidor MCP valida o JWT no próprio código (withSupabase) e precisa deixar
-  // passar sem token a descoberta OAuth (metadata RFC 9728 e o 401 com WWW-Authenticate).
-  // A função do produto (supabase/functions/mcp) nasce no BE-05; a da PoC está na tag poc-g0.
-  "functions": {
-    "mcp": {
-      "verify_jwt": false
-    }
-  },
+  // TCF (ADR-15): a função `mcp` do produto nasce no BE-05, com `"functions": {"mcp": {"verify_jwt":
+  // false}}` aqui (a descoberta OAuth precisa passar sem token). Declarar a função antes de a pasta
+  // existir faz o `supabase start` falhar.
 
   "edge_runtime": {
     "enabled": true,

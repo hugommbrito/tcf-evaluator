@@ -32,9 +32,11 @@ Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fix
 | `corepack pnpm install --frozen-lockfile` | Instala exatamente o lockfile |
 | `corepack pnpm check` | Lint + typecheck + testes + checagem Deno + varredura de segredos nos arquivos versionados |
 | `corepack pnpm check:secrets` | **Antes de cada commit:** compara as linhas acrescentadas no diff staged com os valores do `.env.local` e com padrões de credenciais (não imprime valores) |
-| `corepack pnpm exec supabase db start` | Sobe só o Postgres local (Docker) e aplica as migrations |
+| `corepack pnpm exec supabase start -x realtime,storage-api,imgproxy,mailpit,studio,logflare,vector,supavisor` | Sobe o stack local (Docker): Postgres, Auth, Data API, Kong e Edge Runtime. Se a CLI tentar baixar uma versão inexistente do PostgREST, é a versão copiada do projeto vinculado em `supabase/.temp/rest-version` (E-07 do `docs/e1-report.md`) |
+| `corepack pnpm exec supabase db start` | Sobe só o Postgres local e aplica as migrations |
 | `corepack pnpm exec supabase db reset` | Recria o banco local pelas migrations + `supabase/seed.sql` |
 | `corepack pnpm test:db` | Testes pgTAP de `supabase/tests/` contra o banco local (job `db` do CI) |
+| `corepack pnpm test:integration` | Testes de integração (`tests/integration/`) contra o stack local: Data API, Auth e, a partir do BE-05, a função MCP. Usuários sintéticos criados e apagados pelo próprio teste |
 | `corepack pnpm gen:types` | Regenera `packages/types/src/database.generated.ts` (schema `api`) a partir do banco local; o CI confere que está em dia |
 | `… supabase db push --remote` / `… supabase test db --remote` | Mesmo comando no projeto de teste hospedado (lê `.env.local`). Mudança remota exige `--yes` e **autorização do proprietário** |
 | `corepack pnpm lint` / `lint:fix` | Biome (lint + formatação) |
@@ -51,6 +53,7 @@ packages/schemas/   Contratos Zod compartilhados (Node e Deno); BE-01: primitiva
 packages/types/     Tipos do banco gerados pela CLI (schema api); não editar à mão
 scripts/lib/        Leitura do .env.local (process.loadEnvFile; nunca imprime valores)
 scripts/security/   check-secrets (diff staged e arquivos versionados)
+tests/integration/  Testes de integração contra o stack local do Supabase (nunca contra projeto remoto)
 supabase/           config.jsonc da CLI; migrations/ (schemas app e api), tests/database/ (pgTAP), seed.sql (sintético)
 docs/               PRD, arquitetura (ADRs), backlog, relatórios da PoC e do E1, runbooks
 .github/workflows/  CI: jobs `check` e `db` (sem segredos, sem deploy)

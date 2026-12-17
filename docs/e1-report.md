@@ -17,8 +17,8 @@
 |---|---|---|
 | BE-01 | DONE | Ver [BE-01](#be-01--monorepo-pacotes-migrations-e-ci-16122026). Local: `pnpm install --frozen-lockfile` sem `node_modules`, `pnpm check` (lint, tipos, 31 testes, `deno check`, varredura de segredos), `db reset` + pgTAP 15/15, prova negativa do teste-guarda, tipos do banco em dia. CI #23 verde no commit `507a051` (jobs `check` e `db`, incluindo varredura de segredos e tipos em dia) |
 | BE-02 | DONE | Ver [BE-02](#be-02--contratos-versionados-16122026). Contratos de avaliação, prova completa, erros, perfil, consentimentos, recibos e consultas; 8 fixtures válidos e 17 inválidos; 72 testes unitários; `deno check` ok. CI #24 verde (`4c86db5`) |
-| BE-03 | DONE | Ver [BE-03](#be-03--tabelas-do-domínio-16122026). 11 tabelas em `app`, FKs compostas por titular, imutabilidade, transições de sessão; `db reset` local e pgTAP 53/53 (38 de estrutura). Aplicação no projeto de teste: na transição, com autorização |
-| BE-04 | TODO | RLS, grants e funções do schema `api`; testes A/B, anon, FKs cruzadas, escalada de papel |
+| BE-03 | DONE | Ver [BE-03](#be-03--tabelas-do-domínio-16122026). 11 tabelas em `app`, FKs compostas por titular, imutabilidade, transições de sessão; `db reset` local e pgTAP 53/53 (38 de estrutura). CI #25 verde (`e1e1974`). Aplicação no projeto de teste: na transição, com autorização |
+| BE-04 | DONE | Ver [BE-04](#be-04--rls-privilégios-e-regras-do-token-16122026). Políticas por titular em todas as tabelas, privilégios mínimos, origem e canal derivados do token, concessão de consentimento só por sessão própria; pgTAP 86/86 (33 de RLS); integração pela Data API 9/9 (schemas fora, GraphQL fora, tokens forjados recusados). As funções do schema `api` entram com cada operação (BE-05 a BE-08), cada uma com seu teste A/B |
 | BE-05 | TODO | OAuth (hook do ADR-14 no produto), `apps/web` com login Google, consentimento OAuth e onboarding; S-01, S-04, S-05, S-09, S-10 |
 | BE-06 | TODO | Gravação idempotente, recibos, consentimento checado na transação |
 | BE-07 | TODO | Perfil, metas, leitura paginada; limites de payload e consulta |
@@ -91,6 +91,27 @@
 
 **Rollback:** o Supabase não tem migration de desfazer. Estratégia (ARCHITECTURE §11.1): migrations compatíveis (expandir, depois contrair), backup antes de mudança destrutiva e restore testado (BE-09).
 
+## BE-04 — RLS, privilégios e regras do token (16/12/2026)
+
+**Feito** (`supabase/migrations/…_rls_and_grants.sql`):
+
+- **Funções do token** (schema `app`, fora da Data API): `token_is_oauth_client()` (o token tem `client_id`), `token_source_kind()` (`mcp` × `manual_import`), `token_via()` (`oauth_client` × `first_party`) e `require_user()` (erro `UNAUTHENTICATED`, HTTP 401, sem titular).
+- **Privilégios mínimos para `authenticated`**, tabela a tabela: leitura e inserção onde o domínio grava; `UPDATE` só nas colunas do perfil (idioma, meta, data); `DELETE` só em produções, avaliações, resultados globais e sessões (BE-08); nada de `UPDATE` em registro imutável; nada para `anon`.
+- **Políticas** em todas as tabelas: leitura, inserção, alteração e exclusão só do próprio titular (`auth.uid()`); metodologias legíveis por todos os autenticados.
+- **Regras do token aplicadas pelo banco**, não pelo código da função: avaliação e resultado global só gravam a origem derivada do token (ADR-16); consentimento só grava o canal derivado do token, e o cliente OAuth só revoga (ADR-19).
+- **Harness de integração** (`tests/integration/`, `pnpm test:integration`): lê endereços e chaves do stack local pela CLI em tempo de execução (nunca grava nem imprime), cria e apaga usuários sintéticos, chama a Data API como cada um. Recusa rodar contra endereço que não seja local.
+- **CI:** o job `db` passa a subir o stack local (Postgres, Auth, Data API e Kong, com as chaves de desenvolvimento locais) e roda pgTAP, tipos e integração.
+
+**Evidência (16/12/2026):**
+
+| Verificação | Resultado |
+|---|---|
+| `corepack pnpm test:db` | 86/86: `rls.test.sql` 33 (toda tabela com política; sem `UPDATE` de tabela inteira; titular do perfil fixo; papéis da API sem herança administrativa; A vê só o próprio em 7 tabelas e não lê B pelo id; A não grava em nome de B nem acrescenta versão à produção de B; sessão própria não grava origem `mcp`; A não altera perfil nem exclui avaliação de B; sem `UPDATE` em avaliação; sem `TRUNCATE`; canal do consentimento vem do token; token OAuth não concede consentimento, mas revoga; token OAuth não se passa por importação manual; token sem titular não vê nada e a função exige titular; `anon` não entra no schema `app` nem executa suas funções; dados de B intactos no fim), `domain_schema` 38, `security_guards` 15 |
+| `corepack pnpm test:integration` | 9/9: `app`, `public`, `auth` e `graphql_public` → HTTP 406 pela Data API; tabela do `app` → 404 no schema exposto; GraphQL → erro; a descrição OpenAPI do schema `api` não lista tabelas; token assinado com outra chave → 401; token sem assinatura pedindo `service_role` → 401 |
+| `corepack pnpm check` | verde |
+
+**Achado no caminho:** `SET ROLE` é checado contra o usuário da sessão, não contra o papel corrente. No PostgREST a sessão é `authenticator`, que pode assumir `service_role`; quem impede a escalada é o cliente não executar SQL livre (só chama funções do schema `api`, que não mudam de papel). O teste confere que os papéis da API não herdam privilégios administrativos; as funções do `api` não usam `SET ROLE` (revisão de código no BE-11).
+
 ## Revisão de segurança da PoC (16/12/2026)
 
 Feita antes de transformar a PoC em produto (BACKLOG §3), sobre o código da tag `poc-g0`: migrations, pgTAP, Edge Function, contratos, portal, widget, scripts, CI e `config.jsonc`.
@@ -135,6 +156,7 @@ A produção nasce sem nada da PoC: nenhuma migration do produto menciona `poc_*
 - **E-03 — Tipos gerados sem formatação.** A CLI 3.6.0 avisa que o TypeScript gerado não vem formatado. O arquivo fica como a CLI gera (ignorado pelo Biome, `*.generated.ts`), para a conferência do CI ser um diff exato.
 - **E-04 — `pnpm exec` tenta instalar.** Com pacotes removidos do workspace, o pnpm 12 roda uma instalação antes de `pnpm exec` (`verifyDepsBeforeRun`) e avisa quando falha; some depois do `pnpm install`.
 - **E-05 — Guarda remoto antes da transição.** No projeto de teste, o teste "public sem tabelas" vai falhar enquanto os objetos `poc_*` existirem. É de propósito: o guarda remoto só roda depois da transição.
+- **E-07 — Versão do PostgREST copiada do projeto vinculado.** A CLI grava em `supabase/.temp/rest-version` a versão do PostgREST do projeto vinculado (`v17.1`) e tenta usá-la no stack local, mas essa tag não existe nos registros de imagem. Localmente o arquivo foi renomeado (`rest-version.linked`, estado local ignorado pelo Git), e o stack usa a versão padrão da CLI 3.6.0 (PostgREST v16.7), a mesma do CI. Auth (v2.199.0) e Edge Runtime (v1.81.0) são as mesmas do projeto de teste. Rever na transição: comparar o comportamento da Data API hospedada com o local.
 - **E-06 — Escopo do verificador de segredos.** Confere linhas acrescentadas no diff staged e arquivos versionados; não confere mensagens de commit nem arquivos fora do Git. Mensagens de commit continuam na revisão manual.
 
 ## Pendências do proprietário

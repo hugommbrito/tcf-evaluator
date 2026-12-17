@@ -3,6 +3,11 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["vitest.config.ts", "scripts/**/*.ts"],
+  "include": [
+    "vitest.config.ts",
+    "vitest.integration.config.ts",
+    "scripts/**/*.ts",
+    "tests/**/*.ts"
+  ],
   "exclude": ["scripts/**/*.deno.ts"]
 }

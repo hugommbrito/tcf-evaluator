@@ -43,10 +43,11 @@ jobs:
       - name: Varredura de segredos nos arquivos versionados
         run: pnpm check:secrets:tracked
 
-  # Migrations + pgTAP num Postgres local efêmero. Só banco: sem Auth, REST ou funções.
+  # Stack local efêmero do Supabase (Postgres, Auth, Data API e Kong; chaves de desenvolvimento locais,
+  # nenhum segredo): migrations + pgTAP, tipos do banco em dia e testes de integração pela Data API.
   db:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,7 +61,9 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec supabase db start
+      - name: Stack local (sem Studio, Storage, Realtime e afins)
+        run: pnpm exec supabase start -x realtime,storage-api,imgproxy,mailpit,studio,logflare,vector,supavisor,postgres-meta,edge-runtime
       - run: pnpm test:db
       - name: Tipos do banco em dia com as migrations
         run: pnpm gen:types && git diff --exit-code packages/types/src/database.generated.ts
+      - run: pnpm test:integration

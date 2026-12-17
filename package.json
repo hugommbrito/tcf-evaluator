@@ -19,7 +19,8 @@
     "check:secrets:tracked": "node scripts/security/check-secrets.ts --tracked",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:deno && pnpm check:secrets:tracked",
     "test:db": "supabase test db",
-    "gen:types": "supabase gen types --lang typescript --schema api --agent no < /dev/null > packages/types/src/database.generated.ts"
+    "gen:types": "supabase gen types --lang typescript --schema api --agent no < /dev/null > packages/types/src/database.generated.ts",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
