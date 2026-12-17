@@ -51,7 +51,9 @@ def first_row(raw):
         value = next(v for v in value.values() if isinstance(v, list))
     return value[0]
 ref = json.load(open(sys.argv[1]))
-got = first_row(open(sys.argv[2]).read())
+got = first_row(open(sys.argv[2]).read())["counts"]
+if isinstance(got, str):
+    got = json.loads(got)
 bad = [k for k in ref if ref[k] != got.get(k)]
 for k in sorted(ref):
     print(f"  {'=' if ref[k] == got.get(k) else '≠'} {k}")

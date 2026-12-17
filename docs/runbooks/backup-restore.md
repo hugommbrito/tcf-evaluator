@@ -11,12 +11,14 @@
 |---|---|
 | `roles.sql.enc` | Papéis criados no cluster |
 | `schema.sql.enc` | Schema dos schemas de aplicação (conferência; a restauração usa as migrations do repositório) |
-| `data.sql.enc` | Dados de `auth` (usuários, identidades, sessões, refresh tokens, clientes e autorizações OAuth) e de `app` (perfis, consentimentos, produções, versões, avaliações, erros, resultados globais, recibos, log de exclusões). Storage não é usado |
-| `counts.json` | Contagens e assinaturas (md5 de ids e hashes de conteúdo), sem dados pessoais |
+| `data.sql.enc` | Dados de `auth` (usuários, identidades, sessões, refresh tokens, clientes e autorizações OAuth), de `app` (perfis, consentimentos, produções, versões, avaliações, erros, resultados globais, recibos, log de exclusões) e de `public` (vazio no produto; no estado da PoC, os registros de teste). Storage não é usado |
+| `counts.json` | Contagens das tabelas que existirem em `app` e `public` e das tabelas de identidade do `auth`, mais assinaturas (md5 de ids e hashes de conteúdo), sem dados pessoais. O mesmo arquivo serve ao projeto antes e depois da transição |
 | `meta.json` | Alvo, carimbo e duração |
 | `SHA256SUMS` | Integridade dos arquivos criptografados |
 
-Criptografia: AES-256-GCM com chave derivada por scrypt de `BACKUP_PASSPHRASE` (ambiente ou `.env.local`). Se o script falhar no meio, os dumps em texto puro são apagados. O dump de dados contém hashes de senha e tokens do Auth: trate como segredo. Retenção: `--retention-days` (padrão 30) apaga backups mais antigos no destino.
+Criptografia: AES-256-GCM com chave derivada por scrypt de `BACKUP_PASSPHRASE` (ambiente ou `.env.local`). Se o script falhar no meio, os dumps em texto puro são apagados. O dump de dados contém hashes de senha e tokens do Auth: trate como segredo. Retenção: `--retention-days` (padrão 30) apaga backups mais antigos no destino. Em falha, o script diz o passo, mostra o erro da CLI redigido (sem ref, host ou credenciais) e apaga o diretório incompleto: um backup pela metade nunca fica parecendo válido.
+
+Um backup do **estado da PoC** (passo 0 da transição) só restaura com as migrations da tag `poc-g0`; o `backup:restore-test` usa as migrations do produto.
 
 ## O que o backup NÃO cobre (refazer a partir do repositório)
 

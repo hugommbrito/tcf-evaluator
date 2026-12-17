@@ -17,7 +17,7 @@ Levar o projeto Supabase de teste (hoje com os objetos da PoC) ao estado do prod
 
 | # | Passo | Comando | Verificação | Se der errado |
 |---|---|---|---|---|
-| 0 | Backup do estado atual (só leitura) | `corepack pnpm backup --remote` | `SHA256SUMS` e `counts.json` gerados | Parar |
+| 0 | Backup do estado atual (só leitura) | `corepack pnpm backup --remote` | `SHA256SUMS` e `counts.json` gerados. **Feito em 17/12/2026 (UTC):** 14 s; 2 usuários, 63 registros da PoC, 50 clientes OAuth; integridade e descriptografia conferidas | Parar |
 | 1 | Marcar as três migrations da PoC como revertidas no histórico (os objetos continuam) | `corepack pnpm exec supabase migration repair --status reverted 20261212184435 20261212223317 20261212233737 --remote --yes` | `supabase migration list --remote` sem as versões da PoC | `migration repair --status applied` nas mesmas versões |
 | 2 | Aplicar as migrations do produto | `corepack pnpm exec supabase db push --remote --yes` | `migration list` igual ao local | Restaurar o backup do passo 0 num projeto isolado e comparar; corrigir com migration nova (sem desfazer à mão) |
 | 3 | Metodologia sintética do ambiente de teste | `insert into app.assessment_methodologies … ('0.0.0-test', …)` (o mesmo do `supabase/seed.sql`) | `select version from app.assessment_methodologies` | `delete` da linha (sem avaliações ainda) |
