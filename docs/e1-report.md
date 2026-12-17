@@ -22,8 +22,8 @@
 | BE-05 | IN PROGRESS | Ver [BE-05](#be-05--oauth-perfil-onboarding-e-consentimentos-16122026). **Local: feito e testado** (hook ADR-14, funções de perfil e consentimento, função MCP, `apps/web` com consentimento, onboarding e conta; pgTAP 116/116, integração 30/30; CI #27 verde em `2311836`, com OAuth e MCP rodando no CI). **Remoto: BLOCKED** — transição do projeto de teste, deploy e teste real no ChatGPT e no login Google dependem de autorização e ação do proprietário (seção "Pendências") |
 | BE-06 | DONE | Ver [BE-06](#be-06--gravação-transacional-e-idempotente-16122026). `save_assessment`, `save_exam_assessment` e `get_operation_receipt` (banco e MCP); consentimento na transação; corrida e resposta perdida sem duplicar; pgTAP 147/147 (31 de gravação); integração 48/48 (18 de gravação). `begin_production` não implementado (decisão registrada). CI #28 verde (`fadb81f`) |
 | BE-07 | DONE | Ver [BE-07](#be-07--leitura-do-histórico-16122026). Perfil e metas (BE-05); `list_assessments` por cursor estável, sem textos, filtros validados, página ≤ 50; `get_assessment` devolve exatamente o que foi salvo; pgTAP 165/165 (18 de histórico); integração 57/57 (9 de histórico) |
-| BE-08 | DONE | Ver [BE-08](#be-08--exclusão-desconexão-e-exportação-16122026). Exclusão de avaliação e produção (MCP e banco) com resultado global dependente e recibo removidos; conta só pela sessão própria; exportação; desconexão OAuth; log de exclusões com reaplicação após restore; runbook. pgTAP 194/194 (28 de exclusão); integração 68/68 (11 de exclusão) |
-| BE-09 | TODO | Backup criptografado externo e restore com Auth e reexclusão |
+| BE-08 | DONE | Ver [BE-08](#be-08--exclusão-desconexão-e-exportação-16122026). Exclusão de avaliação e produção (MCP e banco) com resultado global dependente e recibo removidos; conta só pela sessão própria; exportação; desconexão OAuth; log de exclusões com reaplicação após restore; runbook. pgTAP 194/194 (28 de exclusão); integração 68/68 (11 de exclusão). CI #31 verde (`2ce8982`) |
+| BE-09 | IN PROGRESS | Ver [BE-09](#be-09--backup-e-restauração-16122026). **Local: feito e testado** — backup criptografado com retenção, restore com Auth, contagens idênticas e pgTAP 194/194 no restaurado, ciclo completo no CI. **BLOCKED (proprietário):** executor agendado, destino externo e guarda da senha; backup e restore do projeto hospedado depois da transição; RPO/RTO com volume real |
 | BE-10 | TODO | Observabilidade sem texto nem token; limites e alertas |
 | BE-11 | TODO | Revisão de ameaças e gate G1 |
 
@@ -179,6 +179,25 @@
 - **`app.deletion_log`** (sem conteúdo, sem acesso para titulares) com `app.reapply_deletions(desde)` para reaplicar exclusões num banco restaurado e `app.purge_deletion_log(retenção)` para expurgo; só a operação executa.
 
 **Evidência (16/12/2026):** `corepack pnpm test:db` 194/194 (`deletion.test.sql` 28: exclusão sem confirmação recusada; avaliação usada no resultado global exclui o resultado, os erros, a sessão vazia e os recibos, sem tocar na outra avaliação do resultado nem no texto; produção remove versões e avaliações; A não exclui nada de B; exportação traz o que sobrou com texto e histórico; cliente OAuth não exclui a conta; confirmação errada recusada; titular exclui a conta e nada sobra; log com escopo e alvo, sem conteúdo; reaplicação e expurgo só da operação; **restore simulado: a conta e os dados excluídos voltam do "backup" e a reaplicação os remove de novo**; expurgo após 30 dias). `corepack pnpm test:integration` 68/68 (`deletion.test.ts` 11: ferramentas destrutivas anotadas; sem `confirm: true` nada sai; B não exclui de A; resultado global dependente sai junto; **recibo some e a mesma gravação volta a salvar, sem falso `already_saved`**; produção excluída; exportação; **desconectar o aplicativo faz o refresh falhar**; exclusão da conta pelo token do ChatGPT → 403; confirmação errada → 422; pela sessão própria → conta apagada no Auth, refresh recusado e o token de acesso ainda válido não grava nada). `corepack pnpm check` verde.
+
+## BE-09 — Backup e restauração (16/12/2026)
+
+**Feito** (`scripts/backup/`, [runbook](runbooks/backup-restore.md)):
+
+- **`corepack pnpm backup`**: roles, schema e dados de `auth` (usuários, identidades, sessões, refresh tokens, clientes e autorizações OAuth) e `app`, cada arquivo em AES-256-GCM com chave por scrypt, `SHA256SUMS`, contagens e assinaturas sem dados pessoais, `meta.json` com a duração e **retenção** por idade (padrão 30 dias). Local por padrão; `--remote` só lê o projeto vinculado. A senha pode vir do ambiente (gerenciador de senhas), sem `.env.local`. Dumps em texto puro são apagados mesmo em falha.
+- **`corepack pnpm backup:restore-test`**: confere a integridade, descriptografa num diretório temporário, recria o banco local pelas migrations sem seed, carrega os dados, compara as contagens e roda a **bateria pgTAP inteira sobre o banco restaurado** (RLS, privilégios padrão, hook de audiência, funções da API, exclusão e reaplicação de exclusões); depois limpa tudo.
+- **`corepack pnpm seed:local`**: popula só o stack local pelo caminho real (usuário, OAuth com cliente registrado, consentimento, gravações pelo MCP), para o backup ter dados realistas de Auth e domínio.
+- **CI:** o job `db` roda o ciclo completo a cada push (popular → backup → restaurar → pgTAP), com senha só de CI e sem artefato.
+- Reexclusão depois de restore: `app.reapply_deletions` (BE-08), coberta pelo pgTAP que também roda no banco restaurado.
+
+**Evidência (16/12/2026, stack local, 2 usuários e 4 avaliações sintéticas):** backup em 7 s (dados de 37 KB criptografados); restauração e verificação em 14 s; as 21 contagens e assinaturas (usuários, identidades, clientes e consentimentos OAuth, perfis, consentimentos, produções, versões com hash, avaliações com origem, erros, resultados, recibos, log, metodologias, políticas e funções) **idênticas**; pgTAP 194/194 no restaurado. Achados no caminho: o dump de dados padrão incluía tabelas do Storage, que o banco local não aceita restaurar; o backup passou a levar só `auth` e `app`, mantendo as exclusões internas da CLI (como `auth.schema_migrations`). Uma verificação pgTAP contava todos os perfis do banco e foi restrita aos usuários do teste.
+
+**Falta (BLOCKED, ação do proprietário):**
+
+1. **Executor e agendamento:** proposta de tarefa diária (`launchd`) na sua máquina, fora dos logs públicos do GitHub Actions.
+2. **Destino externo com cópia independente** (disco externo ou nuvem pessoal) e **senha** guardada no gerenciador de senhas, separada do destino.
+3. **Backup e restore do projeto hospedado** depois da transição (o backup remoto só lê; o restore hospedado precisa de um projeto isolado, e o Free permite 2 ativos).
+4. **RPO/RTO reais:** medidos com o agendamento rodando e volume do beta; hoje só os tempos do procedimento local.
 
 ## Revisão de segurança da PoC (16/12/2026)
 

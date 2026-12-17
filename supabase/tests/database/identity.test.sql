@@ -107,7 +107,9 @@ select set_config('request.jwt.claims', '{"role":"authenticated"}', true);
 select throws_ok($$ select api.get_profile() $$, 'PT401', 'UNAUTHENTICATED', 'perfil exige titular');
 
 reset role;
-select is((select count(*)::int from app.profiles), 1, 'só A tem perfil gravado (B só leu)');
+select is((select count(*)::int from app.profiles
+           where user_id in ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000b')),
+  1, 'só A tem perfil gravado (B só leu)');
 
 select * from finish();
 rollback;

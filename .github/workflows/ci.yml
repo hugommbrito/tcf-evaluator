@@ -73,3 +73,12 @@ jobs:
       - name: Tipos do banco em dia com as migrations
         run: pnpm gen:types && git diff --exit-code packages/types/src/database.generated.ts
       - run: pnpm test:integration
+      # Ciclo de backup no stack efêmero: dados sintéticos, backup criptografado, restauração no mesmo
+      # banco local e pgTAP sobre o restaurado. Senha só do CI (não é segredo); nada vira artefato.
+      - name: Backup e restauração (dados sintéticos)
+        env:
+          BACKUP_PASSPHRASE: senha-de-ci-sem-valor-secreto
+        run: |
+          pnpm seed:local
+          pnpm backup
+          pnpm backup:restore-test "$(ls -d private/backups/*/ | tail -1)"

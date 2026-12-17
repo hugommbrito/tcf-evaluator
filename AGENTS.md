@@ -39,6 +39,9 @@ Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fix
 | `corepack pnpm test:integration` | Testes de integração (`tests/integration/`) contra o stack local: Data API, Auth e a função MCP. Usuários sintéticos criados e apagados pelo próprio teste. Módulo novo importado pela função só aparece depois de reiniciar o stack (`supabase stop` e `start`) |
 | `corepack pnpm --filter @tcf/web dev` | Site local (login, consentimento OAuth, conta) em http://127.0.0.1:5173. Contra o stack local, crie `.env.development.local` na raiz com `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (de `supabase status`), `VITE_PASSWORD_LOGIN=true` e `VITE_OAUTH_REDIRECT_HOSTS=localhost:8976` |
 | `corepack pnpm build:web` | Build do `apps/web` + `dist/vercel.json` com CSP fixada no projeto + varredura do bundle (`check-secrets --bundle`). Publicar: **autorização do proprietário** |
+| `corepack pnpm backup [--remote] [--dest <dir>] [--retention-days <n>]` | Backup criptografado (roles, schema, dados de `auth` e `app`), `SHA256SUMS`, contagens e retenção. Local por padrão; `--remote` só lê o projeto vinculado e exige **autorização do proprietário** ([runbook](docs/runbooks/backup-restore.md)) |
+| `corepack pnpm backup:restore-test <dir>` | Restaura um backup no banco **local**, compara contagens e roda o pgTAP inteiro no restaurado |
+| `corepack pnpm seed:local` | Popula só o stack local com dados sintéticos pelo caminho real (OAuth + MCP), para testar backup |
 | `corepack pnpm gen:types` | Regenera `packages/types/src/database.generated.ts` (schema `api`) a partir do banco local; o CI confere que está em dia |
 | `… supabase db push --remote` / `… supabase test db --remote` | Mesmo comando no projeto de teste hospedado (lê `.env.local`). Mudança remota exige `--yes` e **autorização do proprietário** |
 | `corepack pnpm lint` / `lint:fix` | Biome (lint + formatação) |

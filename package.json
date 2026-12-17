@@ -21,7 +21,10 @@
     "test:db": "supabase test db",
     "gen:types": "supabase gen types --lang typescript --schema api --agent no < /dev/null > packages/types/src/database.generated.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "build:web": "pnpm --filter @tcf/web build && node scripts/security/check-secrets.ts --bundle apps/web/dist"
+    "build:web": "pnpm --filter @tcf/web build && node scripts/security/check-secrets.ts --bundle apps/web/dist",
+    "backup": "bash scripts/backup/backup.sh",
+    "backup:restore-test": "bash scripts/backup/restore-test.sh",
+    "seed:local": "node scripts/backup/seed-local.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
