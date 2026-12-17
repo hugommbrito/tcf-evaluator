@@ -21,6 +21,7 @@ import {
 } from "react";
 import { AssessmentView } from "./AssessmentView.tsx";
 import { toChartRows } from "./chart-data.ts";
+import { DeleteActions, type DeleteHandlers } from "./DeleteActions.tsx";
 import type { DataSource, UiError } from "./data-source.ts";
 import { ErrorPatternsView } from "./ErrorPatternsView.tsx";
 import { TASK_LABEL } from "./format.ts";
@@ -91,9 +92,16 @@ export type DashboardProps = {
   initialTab?: TabId;
   /** Largura dos gráficos (o widget é mais estreito que o portal). */
   chartWidth?: number;
+  /** Ações de exclusão (portal); sem elas, o painel é só leitura (widget). */
+  deleteHandlers?: DeleteHandlers;
 };
 
-export function Dashboard({ source, initialTab = "overview", chartWidth = 560 }: DashboardProps) {
+export function Dashboard({
+  source,
+  initialTab = "overview",
+  chartWidth = 560,
+  deleteHandlers,
+}: DashboardProps) {
   const [tab, setTab] = useState<TabId>(initialTab);
   const [versions, setVersions] = useState<VersionsPolicy>("first");
   const [opened, setOpened] = useState<string | null>(null);
@@ -188,7 +196,33 @@ export function Dashboard({ source, initialTab = "overview", chartWidth = 560 }:
           ← Voltar
         </button>
         <Panel load={detail} retry={retryDetail}>
-          {(d) => (d ? <AssessmentView detail={d} /> : <Loading />)}
+          {(d) =>
+            d ? (
+              <>
+                <AssessmentView detail={d} />
+                {deleteHandlers ? (
+                  <DeleteActions
+                    assessmentId={d.summary.assessment_id}
+                    productionId={d.summary.production_id}
+                    handlers={deleteHandlers}
+                    onDeleted={() => {
+                      setOpened(null);
+                      setHistory({
+                        items: [],
+                        cursor: null,
+                        loading: false,
+                        error: null,
+                        started: false,
+                      });
+                      retryProgress();
+                    }}
+                  />
+                ) : null}
+              </>
+            ) : (
+              <Loading />
+            )
+          }
         </Panel>
       </div>
     );

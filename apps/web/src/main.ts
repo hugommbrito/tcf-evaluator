@@ -6,7 +6,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { renderAccount } from "./account.ts";
 import { renderConsent } from "./consent.ts";
-import { showError } from "./dom.ts";
+import { el, render, showError } from "./dom.ts";
 import { renderLogin } from "./forms.ts";
 import { parseHosts } from "./policy.ts";
 
@@ -52,14 +52,39 @@ async function main(): Promise<void> {
 
   if (!data.session) {
     renderLogin(supabase, {
-      returnTo: `${window.location.origin}/`,
+      returnTo: `${window.location.origin}${window.location.pathname === "/conta" ? "/conta" : "/"}`,
       title: "TCF Canada Writing Coach",
-      subtitle: "Entre para ver e mudar seus consentimentos, sua meta e a data da prova.",
+      subtitle:
+        "Entre para ver seu histórico e seu progresso, mudar consentimentos, meta e data da prova, exportar ou excluir seus dados.",
       passwordLogin: PASSWORD_LOGIN,
     });
     return;
   }
-  await renderAccount(supabase, data.session.user.email ?? "conta sem e-mail");
+  const email = data.session.user.email ?? "conta sem e-mail";
+  if (window.location.pathname === "/conta") {
+    await renderAccount(supabase, email, () => nav("conta"));
+    return;
+  }
+  // Portal (TRK-08): o painel React é carregado sob demanda, fora do bundle da tela de consentimento.
+  const app = document.querySelector<HTMLElement>("#app");
+  app?.classList.add("wide");
+  const container = el("div", { id: "portal" });
+  render(nav("progresso"), el("h1", { textContent: "Meu progresso" }), container);
+  const { mountPortal } = await import("./portal.tsx");
+  mountPortal(container, supabase);
+}
+
+/** Navegação entre o portal (/) e a conta (/conta). */
+function nav(active: "progresso" | "conta"): HTMLElement {
+  const link = (href: string, text: string, current: boolean) => {
+    const a = el("a", { href, textContent: text });
+    if (current) a.setAttribute("aria-current", "page");
+    return a;
+  };
+  return el("nav", { className: "site-nav", ariaLabel: "Seções" }, [
+    link("/", "Meu progresso", active === "progresso"),
+    link("/conta", "Conta e privacidade", active === "conta"),
+  ]);
 }
 
 void main();

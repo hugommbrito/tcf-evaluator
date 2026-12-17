@@ -140,3 +140,18 @@ textarea {
   font-size: 0.85rem;
   opacity: 0.8;
 }
+
+main.wide {
+  width: min(64rem, 100% - 2rem);
+}
+
+.site-nav {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.site-nav a[aria-current="page"] {
+  font-weight: 700;
+  text-decoration: none;
+}

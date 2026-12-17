@@ -28,7 +28,7 @@
 | TRK-04 | DONE | CI #46 verde; reaplicado no projeto de teste (pgTAP 308/308, fumaça 19/19). Ver [TRK-04](#trk-04--padrões-de-erro-17122026). `api.get_error_patterns` e ferramenta MCP: 10 categorias estáveis, erro × estilo, taxa por 100 palavras com denominador e amostra, secundárias sem dupla contagem, exemplos próprios, tendência mensal; 20 pgTAP, 4 de integração |
 | TRK-06 | DONE | CI #47 verde. Ver [TRK-06](#trk-06--componentes-react-compartilhados-17122026). `packages/ui` com React 19.2.9 e Recharts 3.11.3 (versões exatas, idade mínima respeitada): visão geral, evolução, histórico, erros, revisões, detalhe e painel com abas; estados de carregamento, vazio e erro; 15 testes de renderização |
 | TRK-07 | DONE (local) · BLOCKED (ChatGPT) | Ver [TRK-07](#trk-07--widget-mcp-apps-17122026). `apps/dashboard` (widget React com `ext-apps` 2.0.4), recurso `ui://tcf/dashboard-v1.html` sem rede nem credenciais, ferramenta `show_dashboard` com resumo em texto; 3 unitários, 4 de integração. **Renderização no ChatGPT Web: teste do proprietário** |
-| TRK-08 | TODO | |
+| TRK-08 | DONE (local) · BLOCKED (navegador real e hospedagem) | Ver [TRK-08](#trk-08--portal-alternativo-17122026). Portal em `/` com o painel do `packages/ui` (sessão própria, diff no navegador), `/conta` com configurações, exportação e exclusão; exclusão de avaliação e produção com confirmação em duas etapas; sem IA própria; 4 unitários, 4 de integração. **Hospedagem definitiva: decisão do proprietário (proposta abaixo)** |
 | TRK-09 | TODO | |
 | COR-05 | TODO | |
 | COR-06 | TODO | |
@@ -214,6 +214,21 @@ Autorizado pelo proprietário (passos 1 a 9 do [runbook](runbooks/transicao-ambi
 **Evidência:** `corepack pnpm check` 0 (219 unitários; 3 da fonte de dados do widget: chamada pelo host com validação, erro de ferramenta, resposta fora do contrato e host indisponível); pgTAP 308/308; integração 100/100 (`widget.test.ts` 4 pelo cliente MCP oficial: recurso com o MIME de MCP App, HTML único sem `src`/`href` externos, sem chave, JWT, URL de projeto nem `fetch` para fora, CSP vazia e borda, `show_dashboard` só leitura ligada ao recurso e com resumo em texto, ferramentas de dados sem UI).
 
 **Falta (BLOCKED, proprietário):** ver o painel renderizado no ChatGPT Web (abas, gráficos, abrir registro, voltar) e conferir o tamanho do recurso no host. Teste local do widget dentro de um host real não é possível aqui.
+
+## TRK-08 — portal alternativo (17/12/2026)
+
+**Feito** (`apps/web`, sem IA própria — o portal só mostra, compara, importa e exclui):
+
+- `/` (**Meu progresso**): o mesmo `Dashboard` do widget, com `portalSource` — as mesmas funções do schema `api` que o MCP usa, chamadas com a **sessão própria** do titular (origem `manual_import`, RLS do titular, nada de chave privilegiada no navegador), respostas validadas pelos contratos e o diff das revisões calculado no navegador. Carregado sob demanda: o chunk do painel (~657 KiB, ~193 KiB gzip) fica fora da tela de consentimento OAuth.
+- **Exclusão com confirmação explícita (FR-16):** no detalhe de uma avaliação, "Excluir esta avaliação…" ou "Excluir a produção inteira…" → texto do impacto → "Sim, excluir definitivamente" ou "Cancelar" (`alertdialog`, resultado anunciado); depois, histórico e progresso recarregam. Só o portal liga essas ações; o widget continua só leitura (no chat, a exclusão é pela ferramenta, com confirmação na conversa).
+- `/conta` (**Conta e privacidade**): consentimentos, meta e data, aplicativos conectados, exportação JSON e exclusão da conta (BE-05/BE-08), com a navegação entre as duas páginas mantida depois de salvar.
+- `packages/ui`: `DeleteActions` e a propriedade `deleteHandlers` do `Dashboard`.
+
+**Evidência:** `corepack pnpm check` 0 (223 unitários; 3 da fonte de dados do portal — schema `api`, diff acrescentado, erro do banco pelo código estável, exclusão com `confirm: true`, resposta fora do contrato barrada —; 1 de renderização das ações de exclusão: sem ações não aparece nada, a primeira etapa só pede); build do site com o painel em chunk separado e varredura do bundle; pgTAP 308/308; integração 104/104 (`portal.test.ts` 4 pelo caminho do portal: gravação marcada `manual_import`, progresso, detalhe, comparação e erros, B não vê nem exclui, exclusão exige confirmação e some de todas as consultas).
+
+**Proposta de hospedagem definitiva (decisão do proprietário).** Medido no build: site estático, ~352 KiB de JS na tela de consentimento e conta (~96 KiB gzip) e ~657 KiB no painel (~193 KiB gzip), sem servidor. Proposta: **manter a Vercel Hobby (ADR-12) no beta**, no projeto atual: custo zero, já integrada ao deploy e à CSP fixada; 100 GB de transferência por mês dariam centenas de milhares de aberturas do painel, muito acima de um beta com amigos. Antes do beta: confirmar nos termos da Vercel que o Hobby cobre este uso (pessoal, gratuito, sem monetização) e decidir o domínio (subdomínio gratuito até a decisão do nome, por causa da marca TCF®). Alternativa, se os termos ou o limite pesarem: Cloudflare Pages (tráfego estático sem limite), com a mesma CSP gerada no build. A publicação nesta sessão foi só no projeto de teste (bloco A).
+
+**Falta (BLOCKED, proprietário):** abrir o portal num navegador real (o teste automatizado cobre as chamadas e a renderização, não a interação no navegador) e decidir a hospedagem.
 
 ## Notas e divergências
 

@@ -7,5 +7,6 @@ import { defineConfig } from "vite";
 export default defineConfig({
   envDir: fileURLToPath(new URL("../..", import.meta.url)),
   server: { host: "127.0.0.1", port: 5173, strictPort: true },
-  build: { outDir: "dist", emptyOutDir: true },
+  build: { outDir: "dist", emptyOutDir: true, chunkSizeWarningLimit: 1200 },
+  resolve: { dedupe: ["react", "react-dom"] },
 });

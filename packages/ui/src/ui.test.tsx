@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import { AssessmentView } from "./AssessmentView.tsx";
 import { toChartRows, trainingAverage } from "./chart-data.ts";
 import { Dashboard } from "./Dashboard.tsx";
+import { DeleteActions } from "./DeleteActions.tsx";
 import type { DataSource } from "./data-source.ts";
 import { ErrorPatternsView } from "./ErrorPatternsView.tsx";
 import { scoreText } from "./format.ts";
@@ -373,5 +374,32 @@ describe("painel", () => {
     expect(html.match(/role="tab"/g)).toHaveLength(4);
     expect(html).toMatch(/aria-selected="true"[^>]*>Visão geral/);
     expect(html).toMatch(/Carregando/);
+  });
+});
+
+describe("exclusão (portal)", () => {
+  it("só com as ações ligadas; primeira etapa pede, não exclui", () => {
+    expect(
+      renderToStaticMarkup(
+        <DeleteActions
+          assessmentId={id(1)}
+          productionId={id(2)}
+          handlers={{}}
+          onDeleted={() => {}}
+        />,
+      ),
+    ).toBe("");
+    const html = renderToStaticMarkup(
+      <DeleteActions
+        assessmentId={id(1)}
+        productionId={id(2)}
+        handlers={{ onDeleteAssessment: async () => ({ ok: true, data: null }) }}
+        onDeleted={() => {}}
+      />,
+    );
+    expect(html).toMatch(/Excluir esta avaliação…/);
+    expect(html).not.toMatch(/Excluir a produção inteira/);
+    expect(html).not.toMatch(/Sim, excluir definitivamente/);
+    expect(html).toMatch(/exportar seus dados/);
   });
 });

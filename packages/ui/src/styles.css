@@ -158,3 +158,13 @@ mark {
     grid-template-columns: 1fr;
   }
 }
+.tcf-danger {
+  margin-top: 1.25rem;
+  border-top: 1px solid #fecaca;
+  padding-top: 0.5rem;
+}
+.tcf-dashboard .tcf-danger-button {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: #fff;
+}

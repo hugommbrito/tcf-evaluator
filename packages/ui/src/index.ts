@@ -5,6 +5,7 @@
 export * from "./AssessmentView.tsx";
 export * from "./chart-data.ts";
 export * from "./Dashboard.tsx";
+export * from "./DeleteActions.tsx";
 export * from "./data-source.ts";
 export * from "./ErrorPatternsView.tsx";
 export * from "./format.ts";

@@ -57,7 +57,11 @@ async function connectedApps(supabase: SupabaseClient): Promise<HTMLElement> {
   return box;
 }
 
-export async function renderAccount(supabase: SupabaseClient, email: string): Promise<void> {
+export async function renderAccount(
+  supabase: SupabaseClient,
+  email: string,
+  header?: () => Node,
+): Promise<void> {
   const profile = await getProfile(supabase);
   if (!profile.ok) {
     showError("Não foi possível carregar sua conta", profile.error.message);
@@ -85,7 +89,7 @@ export async function renderAccount(supabase: SupabaseClient, email: string): Pr
       save.disabled = false;
       return;
     }
-    await renderAccount(supabase, email);
+    await renderAccount(supabase, email, header);
   });
 
   const exportButton = el("button", { type: "button", textContent: "Exportar meus dados (JSON)" });
@@ -130,6 +134,7 @@ export async function renderAccount(supabase: SupabaseClient, email: string): Pr
   });
 
   render(
+    ...(header ? [header()] : []),
     el("h1", { textContent: "Sua conta" }),
     el("p", {}, [`Conectado como ${email}. `, logout]),
     fields.node,
