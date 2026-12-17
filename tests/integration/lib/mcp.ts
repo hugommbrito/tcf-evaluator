@@ -11,6 +11,7 @@ export const EXPECTED_TOOLS = [
   "delete_assessment",
   "delete_production",
   "get_assessment",
+  "get_error_patterns",
   "get_operation_receipt",
   "get_progress",
   "list_assessments",

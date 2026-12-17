@@ -9,6 +9,7 @@ export * from "./counting.ts";
 export * from "./deletion.ts";
 export * from "./domain.ts";
 export * from "./errors.ts";
+export * from "./errors-patterns.ts";
 export * from "./exam.ts";
 export * from "./progress.ts";
 export * from "./queries.ts";

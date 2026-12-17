@@ -29,6 +29,9 @@ export type Database = {
 "get_assessment":
 { Args: { "p_assessment_id": string }; Returns: Json
                            },
+"get_error_patterns":
+{ Args: { "p_filters"?: Json }; Returns: Json
+                           },
 "get_operation_receipt":
 { Args: { "p_operation": string,"p_request_id": string }; Returns: Json
                            },

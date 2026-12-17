@@ -23,9 +23,9 @@
 | COR-04 | DONE | Ver [COR-04](#cor-04--sete-seções-no-payload-17122026). Títulos e ordem das sete seções, códigos de conformidade e destaques (UTF-16) em `packages/assessment`; regras de coerência do mapeamento no contrato (recontagem, conformidade de extensão, parcial sem enunciado/documentos, ordem, evidências); fixtures refeitos e um completo da Tâche 1; 34 testes novos |
 | TRK-01 | DONE | CI #42 verde. Ver [TRK-01](#trk-01--skill-tcf-progress-tracker-17122026). Skill em `plugin/skills/tcf-progress-tracker` (SKILL.md, `agents/openai.yaml` com dependência do MCP, referência de indicadores); validação automatizada, inclusive ferramentas × servidor; 8 testes novos |
 | TRK-02 | DONE | CI #43 verde; reaplicado no projeto de teste (pgTAP 254/254, fumaça 19/19). Ver [TRK-02](#trk-02--séries-de-progresso-17122026). `api.get_progress` e ferramenta MCP: séries por tarefa e EE global separadas, política de versões (first/latest/all), filtros, lacunas sem nota inventada; 20 pgTAP, 6 de integração |
-| TRK-03 | DONE | Ver [TRK-03](#trk-03--revisões-e-comparação-17122026). `api.compare_revisions` e ferramenta MCP com diff de palavras; revisões concorrentes sem buraco nem duplicata; cadeia inválida recusada; 18 pgTAP, 4 unitários, 6 de integração |
+| TRK-03 | DONE | CI #44 verde; reaplicado no projeto de teste (pgTAP 272/272, fumaça 19/19). Ver [TRK-03](#trk-03--revisões-e-comparação-17122026). `api.compare_revisions` e ferramenta MCP com diff de palavras; revisões concorrentes sem buraco nem duplicata; cadeia inválida recusada; 18 pgTAP, 4 unitários, 6 de integração |
 | TRK-05 | DONE | Ver [TRK-05](#trk-05--meta-nclc-e-distância-17122026). Bloco `target` no `get_progress`: meta 4–10 opcional, limiar pela tabela do IRCC, data e dias até a prova, distância só da EE global completa mais recente; 16 pgTAP, 1 unitário, 1 de integração |
-| TRK-04 | TODO | |
+| TRK-04 | DONE | Ver [TRK-04](#trk-04--padrões-de-erro-17122026). `api.get_error_patterns` e ferramenta MCP: 10 categorias estáveis, erro × estilo, taxa por 100 palavras com denominador e amostra, secundárias sem dupla contagem, exemplos próprios, tendência mensal; 20 pgTAP, 4 de integração |
 | TRK-06 | TODO | |
 | TRK-07 | TODO | |
 | TRK-08 | TODO | |
@@ -173,6 +173,17 @@ Autorizado pelo proprietário (passos 1 a 9 do [runbook](runbooks/transicao-ambi
 - `get_progress` ganha o bloco `target`: meta, limiar, data e dias até a prova (UTC), a EE global mais recente (com a **metodologia visível**) e o estado: `no_target` (sem meta), `no_global` (sem prova completa avaliada — a meta não pode ser aferida globalmente), `not_defensible` (a mais recente é parcial ou indeterminada), `uncertain` (a faixa contém o limiar — sem ponto médio), `below` (com a distância em pontos, ou faixa de distância quando a estimativa é faixa) ou `reached`. **Notas de tarefas isoladas nunca entram na distância.**
 
 **Evidência:** pgTAP 288/288 (`target.test.sql` 16: limiares 4–10, sem meta, meta e data definidas, sem EE global, parcial sem distância, abaixo com 2 pontos, metodologia visível, faixa 11–13 contendo o limiar 12 → incerta, atingida, meta removida); integração 92/92 (meta pelo MCP com EE global parcial → `not_defensible`, sem distância); `corepack pnpm check` 0 (inclui o limiar no pacote compartilhado).
+
+## TRK-04 — padrões de erro (17/12/2026)
+
+**Feito** (migration `…_error_patterns.sql`, contrato `packages/schemas/src/errors-patterns.ts`, ferramenta MCP `get_error_patterns`, linha na Skill do Tracker):
+
+- **Categorias estáveis:** as 10 do contrato, sempre todas e na mesma ordem (o rótulo traduzível fica na interface).
+- **Erro × estilo:** sugestões de estilo contadas à parte, nunca como erro (FR-12, PED-06). Categoria principal conta; etiquetas secundárias aparecem em `as_secondary`, sem dupla contagem.
+- **Taxa descritiva** `100 × erros ÷ palavras do original`, por categoria, no total e por mês, **só com denominador > 0** (senão `null`, nem zero nem infinito), sempre com o denominador (`words`) e a amostra (`assessments`).
+- Mesma política de versões do `get_progress` (padrão `first`: o mesmo texto reavaliado não duplica erros); filtros de tarefa, metodologia, período, categoria e número de exemplos (0–5); exemplos próprios mais recentes; tendência mensal.
+
+**Evidência:** pgTAP 308/308 (`errors.test.sql` 20: 10 categorias na ordem, amostra sem duplicar reavaliação, denominador, erros e estilo, taxa total 2,00 e por categoria 1,33, secundária à parte sem dupla contagem, exemplos, `all`, filtro de categoria, sem exemplos, tendência mensal, filtros recusados, **denominador zero → taxa nula**, **sem dados → amostra zero e sem taxa**, isolamento); integração 96/96 (`errors.test.ts` 4 sobre gravações reais: taxa 0,9 com 222 palavras, estilo separado, `all`, entrada estrita, B sem dados nem acesso a A); `corepack pnpm check` 0; tipos regenerados.
 
 ## Notas e divergências
 
