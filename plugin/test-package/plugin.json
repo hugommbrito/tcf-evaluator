@@ -1,0 +1,29 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tcf-writing-coach-test",
+  "version": "0.1.0",
+  "description": "Pacote de TESTE do TCF Canada Writing Coach (E2/E3): as Skills do Corrector e do Progress Tracker e a conexão com o servidor MCP do projeto de teste. Só dados sintéticos; não é o plugin definitivo e não deve ser publicado.",
+  "author": {
+    "name": "TCF Writing Coach (teste)"
+  },
+  "keywords": ["teste", "expression-ecrite", "progresso"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Writing Coach (teste)",
+        "shortDescription": "Pacote de teste do E2/E3",
+        "longDescription": "Pacote técnico de TESTE para conferir no ChatGPT o Corrector de Expression écrite (sete seções, modos individual e completo, contagem de palavras pela convenção do produto) junto com o histórico e o painel de progresso no servidor de teste. Notas são estimativas pedagógicas, não resultados oficiais. Use apenas dados fictícios.",
+        "developerName": "TCF Writing Coach (teste)",
+        "category": "Education & Research",
+        "capabilities": ["Read", "Write"],
+        "defaultPrompt": [
+          "Corrija e avalie minha Tâche 2 do TCF Canada.",
+          "Mostre minha evolução na Expression écrite."
+        ],
+        "brandColor": "#1D4ED8",
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/logo.svg"
+      }
+    }
+  }
+}

@@ -10,4 +10,6 @@
 
 Regras de conteúdo (ADR-13, `docs/poc-matriz-direitos.md`): nenhum PDF ou página oficial; fatos oficiais em paráfrase com página, endereço e data; nada copiado da FEI; do CECR, só paráfrase com atribuição (extratos literais só dentro da licença: até 500 palavras, sem fim comercial, « © Conseil de l'Europe, 2021 »); tabela do IRCC com fonte e aviso de reprodução.
 
+`test-package/` tem os modelos do pacote de **teste** (manifesto `tcf-writing-coach-test`, `mcp.json` com `{{MCP_URL}}`, ícones próprios sem a marca TCF®). `node scripts/plugin/build-test-package.ts` monta o pacote em `private/plugins` com o endereço do projeto de teste e valida; o CI valida os mesmos modelos com um endereço falso (`scripts/plugin/package.test.ts`).
+
 Mudou o texto da metodologia? Crie uma versão nova (`Versão da metodologia` no cabeçalho) e uma migration com o SHA-256 do arquivo: as versões gravadas no banco são imutáveis.

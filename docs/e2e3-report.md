@@ -300,6 +300,11 @@ A estimativa global continua sem média, soma ou peso: o serviço não calcula n
 
 **Falta (BLOCKED, proprietário):** a revisão humana da qualidade das respostas no ChatGPT e a decisão de aprovação, conforme o runbook. Sem ela, o COR-08 não fecha e o G2 não pode ser pedido.
 
+## Pacote de teste e guia para o proprietário (17/12/2026)
+
+- **Pacote de TESTE** (`plugin/test-package/` + `plugin/skills/`, montado por `scripts/plugin/build-test-package.ts` em `private/plugins/tcf-writing-coach-test/` e ZIP `tcf-writing-coach-test-0.1.0.zip`, fora do Git): identidade separada do produto, as duas Skills e a conexão MCP do projeto de teste (OAuth, DCR, `offline_access`), ícones próprios sem a marca TCF®. **Validado contra as regras de submissão** (como no POC-09): nome, versão, descrição, autor, `displayName` e `shortDescription` ≤ 30, `longDescription`, `developerName`, categoria oficial, ícones quadrados ≥ 48 px, um servidor `streamable-http` em HTTPS terminando em `/mcp`, duas Skills válidas e redistribuíveis, identidade `plugin:skill` ≤ 64, dependência do MCP apontando para o servidor do `mcp.json`, nada de PDF/ZIP, nenhum segredo do `.env.local`, ZIP com uma pasta raiz (23,5 KiB, 19 entradas): **30/30**. O CI valida os mesmos modelos com um endereço falso (`package.test.ts`, 3 testes, inclusive segredo plantado e placeholder esquecido). Não foi instalado nem publicado; o script `scripts/plugin/install-test-package.sh` é para o proprietário (remove também o pacote antigo da PoC com `--remove-poc`). Validação pelo schema oficial do `mcp.json`: segue a ADR-17 (formato da OpenAI), conferida na PoC.
+- **Guia** [`teste-chatgpt-e2e3.md`](runbooks/teste-chatgpt-e2e3.md): conexão com a tela nova e o onboarding, as 15 ferramentas, painel, instalação do pacote no app desktop, casos do Corrector (inclusive recusa, injeção e ativação), Tracker com dados, portal (progresso, exclusão, conta, exportação, importação), isolamento com B, renovação do token depois de 1 h, conferência automática e revisão humana, e o que mandar de volta.
+
 ## Notas e divergências
 
 Numeradas `F-01`, `F-02`… (o E1 usou `E-01` a `E-11`).
