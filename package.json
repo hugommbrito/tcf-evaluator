@@ -29,7 +29,9 @@
     "ops:health": "node scripts/ops/health-check.ts",
     "ops:latency": "node scripts/ops/latency.ts",
     "ops:smoke-remote": "node scripts/ops/smoke-remote.ts",
-    "deploy:web:test": "bash scripts/ops/deploy-web.sh"
+    "deploy:web:test": "bash scripts/ops/deploy-web.sh",
+    "pedagogy:cases": "node scripts/pedagogy/cli.ts list",
+    "pedagogy:check": "node scripts/pedagogy/cli.ts check"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

@@ -1,0 +1,175 @@
+/**
+ * COR-06 — casos do fluxo individual e verificador estrutural: as expectativas dos casos batem com a
+ * contagem determinística; uma avaliação correta passa; cada desvio verificável é pego.
+ */
+import { describe, expect, it } from "vitest";
+import { countParts, countWords } from "../../packages/assessment/src/count.ts";
+import { checkLength } from "../../packages/assessment/src/limits.ts";
+import { ACTIVATION_CASES, INDIVIDUAL_CASES, type IndividualCase } from "./cases.ts";
+import { checkIndividual, type Evaluated, evaluateRecords } from "./check.ts";
+
+/** Avaliação "correta" mínima para um caso, montada como a Skill manda (contagens de count_words). */
+function goodRecord(c: IndividualCase): Evaluated {
+  const length = checkLength(c.task_type, c.original_text, c.part_boundaries);
+  const broken = length.items.some((i) => i.status === "not_compliant");
+  return {
+    mode: "individual",
+    task_type: c.task_type,
+    input: {
+      prompt_text: c.prompt_text,
+      prompt_origin: "user_provided",
+      source_documents: c.source_documents,
+      original_text: c.original_text,
+      part_boundaries: c.part_boundaries,
+    },
+    assessment: {
+      status: c.expect.status,
+      estimate: {
+        score: null,
+        range: { min: 8, max: 10 },
+        cefr: null,
+        nclc: null,
+        nclc_range: { min: 6, max: 7 },
+        nclc_kind: "conditional",
+        limitations: c.expect.status === "partial" ? ["Material incompleto (sintético)."] : [],
+      },
+      compliance: { items: length.items, risk_a1_not_attained: broken ? "risk" : "none" },
+      word_counts: {
+        original: countWords(c.original_text).words,
+        corrected: null,
+        improved: null,
+        original_parts: c.part_boundaries
+          ? countParts(c.original_text, c.part_boundaries).parts.map((p) => p.words)
+          : null,
+      },
+      criteria: [],
+      sections: [],
+      corrected: null,
+      improved: null,
+      errors: [],
+      references: [],
+      model_label: null,
+    },
+  };
+}
+
+describe("casos do fluxo individual", () => {
+  it("ids e textos únicos", () => {
+    expect(new Set(INDIVIDUAL_CASES.map((c) => c.id)).size).toBe(INDIVIDUAL_CASES.length);
+    expect(new Set(INDIVIDUAL_CASES.map((c) => c.original_text)).size).toBe(
+      INDIVIDUAL_CASES.length,
+    );
+  });
+
+  it.each(INDIVIDUAL_CASES.map((c) => [c.id, c] as const))(
+    "%s: expectativas de extensão batem com a contagem",
+    (_id, c) => {
+      const length = new Map(
+        checkLength(c.task_type, c.original_text, c.part_boundaries).items.map((i) => [
+          i.code,
+          i.status,
+        ]),
+      );
+      for (const [code, status] of Object.entries(c.expect.length))
+        expect(length.get(code)).toBe(status);
+    },
+  );
+
+  it("limites exatos dos casos de PED-01 e PED-02", () => {
+    const words = (id: string) =>
+      countWords(INDIVIDUAL_CASES.find((c) => c.id === id)?.original_text ?? "").words;
+    expect(["IND-02", "IND-03", "IND-04", "IND-05"].map(words)).toEqual([59, 60, 120, 121]);
+    expect(["IND-06", "IND-07", "IND-08", "IND-09"].map(words)).toEqual([119, 120, 150, 151]);
+  });
+
+  it("sem enunciado ou Tâche 3 sem documentos esperam avaliação parcial (PED-07)", () => {
+    for (const c of INDIVIDUAL_CASES.filter(
+      (x) => x.prompt_text === null || (x.task_type === 3 && x.source_documents.length < 2),
+    )) {
+      expect(c.expect.status).toBe("partial");
+    }
+  });
+});
+
+describe("verificador estrutural", () => {
+  const c = INDIVIDUAL_CASES.find((x) => x.id === "IND-11") as IndividualCase;
+
+  it("avaliação correta passa", () => {
+    for (const k of INDIVIDUAL_CASES) expect(checkIndividual(k, goodRecord(k))).toEqual([]);
+  });
+
+  const mutations: Array<[string, (e: Evaluated) => void, string]> = [
+    [
+      "status",
+      (e) => {
+        e.assessment["status"] = "partial";
+      },
+      "status partial",
+    ],
+    [
+      "original alterado",
+      (e) => {
+        e.input["original_text"] = `${e.input["original_text"]} .`;
+      },
+      "não preservado",
+    ],
+    [
+      "NCLC global numa tarefa",
+      (e) => {
+        e.assessment["estimate"]["nclc_kind"] = "global_estimate";
+      },
+      "condicional",
+    ],
+    [
+      "risco não sinalizado",
+      (e) => {
+        e.assessment["compliance"]["risk_a1_not_attained"] = "none";
+      },
+      "risco de A1",
+    ],
+    [
+      "parte declarada ok",
+      (e) => {
+        e.assessment["compliance"]["items"][1].status = "ok";
+      },
+      "word_count_part_1",
+    ],
+    [
+      "contagem errada",
+      (e) => {
+        e.assessment["word_counts"]["original"] = 1;
+      },
+      "recontagem",
+    ],
+    [
+      "modo completo",
+      (e) => {
+        e.mode = "complete";
+      },
+      "modo complete",
+    ],
+  ];
+
+  it.each(mutations)("pega %s", (_label, mutate, expected) => {
+    const e = goodRecord(c);
+    mutate(e);
+    expect(checkIndividual(c, e).join(" | ")).toMatch(expected);
+  });
+
+  it("casa gravações pelo texto exato e aponta caso sem gravação", () => {
+    const first = INDIVIDUAL_CASES[0] as IndividualCase;
+    const results = evaluateRecords(INDIVIDUAL_CASES.slice(0, 2), [goodRecord(first)]);
+    expect(results[0]?.fails).toEqual([]);
+    expect(results[1]?.fails).toEqual(["nenhuma avaliação gravada com este texto"]);
+  });
+});
+
+describe("casos de ativação (PED-16)", () => {
+  it("PT, FR e EN, positivos e negativos para as duas Skills", () => {
+    expect(new Set(ACTIVATION_CASES.map((a) => a.id)).size).toBe(ACTIVATION_CASES.length);
+    expect(new Set(ACTIVATION_CASES.map((a) => a.language))).toEqual(new Set(["pt", "fr", "en"]));
+    for (const expected of ["tcf-ee-corrector", "tcf-progress-tracker", "none"]) {
+      expect(ACTIVATION_CASES.some((a) => a.expected === expected)).toBe(true);
+    }
+  });
+});
