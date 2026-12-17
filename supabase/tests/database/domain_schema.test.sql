@@ -20,7 +20,7 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-00000000000b', 'be03-b@example.test');
 
 insert into app.assessment_methodologies (version, reference_set_id, digest, changelog)
-values ('0.0.0-test', 'sintetico', repeat('0', 64), 'Metodologia sintética de teste');
+values ('0.0.0-test', 'sintetico', repeat('0', 64), 'Metodologia sintética de teste') on conflict (version) do nothing;
 
 insert into app.productions (id, user_id, task_type, prompt_text, prompt_origin) values
   ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-00000000000a', 2, 'Enunciado sintético A', 'original_training'),

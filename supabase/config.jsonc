@@ -487,7 +487,8 @@
     // MCP_PUBLIC_URL é a origem pública (emissor e audiência dos tokens). Inspector local liberado.
     "secrets": {
       "MCP_PUBLIC_URL": "http://127.0.0.1:54321",
-      "MCP_ALLOWED_ORIGINS": "http://localhost:6274,http://127.0.0.1:6274"
+      "MCP_ALLOWED_ORIGINS": "http://localhost:6274,http://127.0.0.1:6274",
+      "PORTAL_URL": "http://127.0.0.1:5173"
     },
   },
 

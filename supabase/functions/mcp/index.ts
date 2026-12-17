@@ -32,6 +32,9 @@ const PUBLIC_URL = (Deno.env.get("MCP_PUBLIC_URL") || SUPABASE_URL).replace(/\/$
 const MCP_RESOURCE = `${PUBLIC_URL}/functions/v1/mcp`;
 const ISSUER = `${PUBLIC_URL}/auth/v1`;
 
+/** Página da conta, indicada quando falta consentimento de armazenamento. */
+const PORTAL_URL = Deno.env.get("PORTAL_URL") || null;
+
 /** Origens de navegador aceitas (ex.: Inspector local). Vazio = nenhuma. */
 const ALLOWED_ORIGINS = new Set(
   (Deno.env.get("MCP_ALLOWED_ORIGINS") ?? "")
@@ -46,7 +49,7 @@ const handle = pipeline(
     withSupabase({ auth: "user", audience: MCP_RESOURCE, issuer: ISSUER }),
   ],
   (req, { supabase }) => {
-    const mcp = createMcpHandler(() => buildServer(supabase), {
+    const mcp = createMcpHandler(() => buildServer(supabase, PORTAL_URL), {
       // Só a classe do erro: a mensagem pode conter trecho da entrada (S-07).
       onerror: (error) => log("error", "mcp_error", { kind: error.name }),
     });

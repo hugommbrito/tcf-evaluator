@@ -4,6 +4,16 @@
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { mcpUrl } from "./oauth.ts";
 
+/** Ferramentas que o servidor MCP expõe; cada item do backlog acrescenta as suas. */
+export const EXPECTED_TOOLS = [
+  "get_operation_receipt",
+  "get_profile",
+  "revoke_consent",
+  "save_assessment",
+  "save_exam_assessment",
+  "update_profile",
+].sort();
+
 export async function connect(token: string | null): Promise<Client> {
   const client = new Client({ name: "tcf-integration", version: "0.1.0" });
   const headers: Record<string, string> = token ? { authorization: `Bearer ${token}` } : {};

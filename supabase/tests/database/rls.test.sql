@@ -11,7 +11,7 @@ select plan(33);
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-00000000000a', 'be04-a@example.test'),
   ('00000000-0000-4000-8000-00000000000b', 'be04-b@example.test');
-insert into app.assessment_methodologies (version, reference_set_id, digest) values ('0.0.0-test', 'sintetico', repeat('0', 64));
+insert into app.assessment_methodologies (version, reference_set_id, digest) values ('0.0.0-test', 'sintetico', repeat('0', 64)) on conflict (version) do nothing;
 
 insert into app.profiles (user_id, target_nclc) values
   ('00000000-0000-4000-8000-00000000000a', 7), ('00000000-0000-4000-8000-00000000000b', 9);

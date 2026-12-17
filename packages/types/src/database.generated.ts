@@ -11,8 +11,17 @@ export type Database = {
             [_ in never]: never
           }
           Functions: {
-            "get_profile":
+            "get_operation_receipt":
+{ Args: { "p_operation": string,"p_request_id": string }; Returns: Json
+                           },
+"get_profile":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"save_assessment":
+{ Args: { "p_payload": Json }; Returns: Json
+                           },
+"save_exam_assessment":
+{ Args: { "p_payload": Json }; Returns: Json
                            },
 "set_consent":
 { Args: { "p_granted": boolean,"p_policy_version": string,"p_purpose": string }; Returns: Json

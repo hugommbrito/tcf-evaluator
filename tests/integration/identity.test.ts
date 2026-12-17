@@ -4,7 +4,7 @@
  */
 import type { Client } from "@modelcontextprotocol/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { call, connect, errorCode, rejection } from "./lib/mcp.ts";
+import { call, connect, EXPECTED_TOOLS, errorCode, rejection } from "./lib/mcp.ts";
 import {
   claims,
   decide,
@@ -138,7 +138,7 @@ describe("autenticação do MCP", () => {
   it("lista as ferramentas com anotações e entradas estritas", async () => {
     const { tools } = await mcpA.listTools();
     const byName = new Map(tools.map((t) => [t.name, t]));
-    expect([...byName.keys()].sort()).toEqual(["get_profile", "revoke_consent", "update_profile"]);
+    expect([...byName.keys()].sort()).toEqual(EXPECTED_TOOLS);
     expect(byName.get("get_profile")?.annotations?.readOnlyHint).toBe(true);
     expect(byName.get("update_profile")?.annotations?.readOnlyHint).toBe(false);
     for (const tool of tools) {
