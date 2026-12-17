@@ -43,6 +43,12 @@ export function nclcForScore(score: number): number | null {
   return 10;
 }
 
+/** Menor nota /20 que corresponde ao NCLC na tabela do IRCC (limiar da meta, TRK-05). */
+export function minScoreForNclc(nclc: number): number {
+  for (let s = 0; s <= 20; s++) if (nclcForScore(s) === nclc) return s;
+  throw new RangeError("NCLC de 4 a 10");
+}
+
 export type ScoreRange = { min: number; max: number };
 
 /** Níveis CECRL cobertos por uma faixa de notas. */

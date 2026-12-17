@@ -148,6 +148,25 @@ function describeProgress(p: ProgressOutput): string {
         ? `; o mais recente: ${lastGlobal.indeterminate ? "indeterminado" : describeScore(lastGlobal)} em ${lastGlobal.created_at}.`
         : "."),
   );
+  const t = p.target;
+  const goal =
+    t.target_nclc === null
+      ? "sem meta NCLC definida"
+      : `meta NCLC ${t.target_nclc} (a partir de ${t.threshold_score}/20)`;
+  const exam = t.exam_date ? `; prova em ${t.exam_date} (${t.days_until_exam} dia(s))` : "";
+  const distance = {
+    no_target: "defina uma meta na conversa ou na página da conta, se quiser",
+    no_global:
+      "sem prova completa avaliada: a meta não pode ser aferida globalmente (tarefas isoladas são só indicação de treino)",
+    not_defensible: "a EE global mais recente é parcial ou indeterminada: sem distância defensável",
+    uncertain: "a faixa da EE global mais recente contém o limiar: distância incerta",
+    below: t.distance
+      ? `faltam ${t.distance.min === t.distance.max ? t.distance.min : `${t.distance.min}–${t.distance.max}`} ponto(s) na EE global estimada`
+      : "abaixo da meta",
+    reached:
+      "a EE global estimada mais recente já atinge a meta (estimativa, não resultado oficial)",
+  }[t.status];
+  lines.push(`Meta: ${goal}${exam}; ${distance}.`);
   if (p.methodology_versions.length > 1) {
     lines.push(
       `Atenção: metodologias diferentes no período (${p.methodology_versions.join(", ")}); comparação limitada.`,

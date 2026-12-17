@@ -10,6 +10,7 @@ import {
   cefrForScore,
   type EstimateLike,
   estimateIssues,
+  minScoreForNclc,
   nclcForRange,
   nclcForScore,
 } from "./scale.ts";
@@ -89,6 +90,13 @@ describe("grade da FEI", () => {
       }
     }
     expect(seen.size).toBe(21);
+  });
+});
+
+describe("limiar da meta NCLC (TRK-05)", () => {
+  it("menor nota de cada NCLC", () => {
+    expect([4, 5, 6, 7, 8, 9, 10].map(minScoreForNclc)).toEqual([4, 6, 7, 10, 12, 14, 16]);
+    expect(() => minScoreForNclc(3)).toThrow(RangeError);
   });
 });
 

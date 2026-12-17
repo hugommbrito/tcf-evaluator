@@ -24,7 +24,7 @@
 | TRK-01 | DONE | CI #42 verde. Ver [TRK-01](#trk-01--skill-tcf-progress-tracker-17122026). Skill em `plugin/skills/tcf-progress-tracker` (SKILL.md, `agents/openai.yaml` com dependência do MCP, referência de indicadores); validação automatizada, inclusive ferramentas × servidor; 8 testes novos |
 | TRK-02 | DONE | CI #43 verde; reaplicado no projeto de teste (pgTAP 254/254, fumaça 19/19). Ver [TRK-02](#trk-02--séries-de-progresso-17122026). `api.get_progress` e ferramenta MCP: séries por tarefa e EE global separadas, política de versões (first/latest/all), filtros, lacunas sem nota inventada; 20 pgTAP, 6 de integração |
 | TRK-03 | DONE | Ver [TRK-03](#trk-03--revisões-e-comparação-17122026). `api.compare_revisions` e ferramenta MCP com diff de palavras; revisões concorrentes sem buraco nem duplicata; cadeia inválida recusada; 18 pgTAP, 4 unitários, 6 de integração |
-| TRK-05 | TODO | |
+| TRK-05 | DONE | Ver [TRK-05](#trk-05--meta-nclc-e-distância-17122026). Bloco `target` no `get_progress`: meta 4–10 opcional, limiar pela tabela do IRCC, data e dias até a prova, distância só da EE global completa mais recente; 16 pgTAP, 1 unitário, 1 de integração |
 | TRK-04 | TODO | |
 | TRK-06 | TODO | |
 | TRK-07 | TODO | |
@@ -162,6 +162,17 @@ Autorizado pelo proprietário (passos 1 a 9 do [runbook](runbooks/transicao-ambi
 - Contrato `packages/schemas/src/revisions.ts`; linha na Skill do Tracker (leitura).
 
 **Evidência:** pgTAP 272/272 (`revisions.test.sql` 18: cadeia e pai, primeira × última, avaliação mais recente, erros por categoria sem estilo, estilo à parte, texto como salvo, metodologia diferente sinalizada, versão sem avaliação, uma versão só, versão de outra produção, só uma versão, mesma versão duas vezes, **revisão com pai de outra produção recusada sem criar nada**, B não compara); integração 91/91 (`revisions.test.ts` 6 pelo MCP: **5 revisões simultâneas da mesma versão → versões 2 a 6, sem buraco nem duplicata**, versão 1 e a avaliação dela intactas, cadeia inválida → `NOT_FOUND` com "NÃO confirmado", diff que refaz os dois textos, versões explícitas e entrada estrita, B não compara); 4 testes unitários do diff; `corepack pnpm check` 0.
+
+## TRK-05 — meta NCLC e distância (17/12/2026)
+
+**Base (BE-05):** meta NCLC 4–10 opcional e data da prova no perfil (`update_profile`, `null` remove; perfil novo sem meta — nunca presume NCLC 7).
+
+**Feito** (migration `…_progress_target.sql`; contrato `ProgressTarget`; resumo textual da ferramenta; Skill do Tracker):
+
+- `app.nclc_threshold(n)`: menor nota /20 com aquele NCLC na tabela do IRCC (4 → 4, 5 → 6, 6 → 7, 7 → 10, 8 → 12, 9 → 14, 10 → 16), igual a `minScoreForNclc` do pacote compartilhado.
+- `get_progress` ganha o bloco `target`: meta, limiar, data e dias até a prova (UTC), a EE global mais recente (com a **metodologia visível**) e o estado: `no_target` (sem meta), `no_global` (sem prova completa avaliada — a meta não pode ser aferida globalmente), `not_defensible` (a mais recente é parcial ou indeterminada), `uncertain` (a faixa contém o limiar — sem ponto médio), `below` (com a distância em pontos, ou faixa de distância quando a estimativa é faixa) ou `reached`. **Notas de tarefas isoladas nunca entram na distância.**
+
+**Evidência:** pgTAP 288/288 (`target.test.sql` 16: limiares 4–10, sem meta, meta e data definidas, sem EE global, parcial sem distância, abaixo com 2 pontos, metodologia visível, faixa 11–13 contendo o limiar 12 → incerta, atingida, meta removida); integração 92/92 (meta pelo MCP com EE global parcial → `not_defensible`, sem distância); `corepack pnpm check` 0 (inclui o limiar no pacote compartilhado).
 
 ## Notas e divergências
 

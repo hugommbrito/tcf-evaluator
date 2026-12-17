@@ -139,6 +139,21 @@ describe("get_progress", () => {
     expect(r === null || r.isError).toBe(true);
   });
 
+  it("meta: sem meta não presume; com meta e EE global parcial, sem distância (TRK-05)", async () => {
+    const before = await call(mcpA, "get_progress", {});
+    expect(before.structured?.["target"]).toMatchObject({ status: "no_target", target_nclc: null });
+    const updated = await call(mcpA, "update_profile", { target_nclc: 8 });
+    expect(updated.isError).toBe(false);
+    const after = await call(mcpA, "get_progress", {});
+    expect(after.structured?.["target"]).toMatchObject({
+      status: "not_defensible",
+      target_nclc: 8,
+      threshold_score: 12,
+      distance: null,
+    });
+    expect(after.text).toMatch(/sem distância defensável/);
+  });
+
   it("B não vê nada de A", async () => {
     const r = await call(mcpB, "get_progress", {});
     const tasks = (r.structured?.["task_series"] ?? []) as Json[];

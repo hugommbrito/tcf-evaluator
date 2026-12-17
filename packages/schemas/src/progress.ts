@@ -77,10 +77,38 @@ export const GlobalSeries = z.strictObject({
   ...seriesBase,
 });
 
+/**
+ * Meta NCLC (TRK-05): distância só a partir da EE global mais recente `complete` com nota ou faixa.
+ * no_target: sem meta; no_global: sem prova completa avaliada; not_defensible: a mais recente é parcial
+ * ou indeterminada; uncertain: a faixa contém o limiar; below/reached: abaixo ou na meta.
+ */
+export const ProgressTarget = z.strictObject({
+  target_nclc: Nclc.nullable(),
+  threshold_score: Score20.nullable(),
+  exam_date: z.iso.date().nullable(),
+  days_until_exam: z.int().nullable(),
+  status: z.enum(["no_target", "no_global", "not_defensible", "uncertain", "below", "reached"]),
+  distance: z.strictObject({ min: z.int().min(1), max: z.int().min(1) }).nullable(),
+  latest_global: z
+    .strictObject({
+      exam_assessment_id: z.uuid(),
+      created_at: z.iso.datetime({ offset: true }),
+      status: z.enum(["complete", "partial", "indeterminate"]),
+      score: Score20.nullable(),
+      score_range: ScoreRange.nullable(),
+      nclc: Nclc.nullable(),
+      nclc_range: NclcRange.nullable(),
+      methodology_version: SemVer,
+    })
+    .nullable(),
+});
+export type ProgressTarget = z.infer<typeof ProgressTarget>;
+
 export const ProgressOutput = z.strictObject({
   versions: VersionsPolicy,
   task_series: z.array(TaskSeries).max(3),
   global_series: GlobalSeries,
   methodology_versions: z.array(SemVer),
+  target: ProgressTarget,
 });
 export type ProgressOutput = z.infer<typeof ProgressOutput>;
