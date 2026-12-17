@@ -220,7 +220,9 @@ export type ServerTool = { readOnly: boolean };
 export function serverTools(serverSource: string): Map<string, ServerTool> {
   const tools = new Map<string, ServerTool>();
   // server.registerTool("nome", …) e registerAppTool(server, "nome", …) (ferramenta com UI).
-  for (const block of serverSource.split(/server\.registerTool\(|registerAppTool\(\s*server,/).slice(1)) {
+  for (const block of serverSource
+    .split(/server\.registerTool\(|registerAppTool\(\s*server,/)
+    .slice(1)) {
     const name = block.match(/^\s*"([a-z_]+)"/)?.[1];
     const readOnly = block.match(/readOnlyHint:\s*(true|false)/)?.[1];
     if (name && readOnly) tools.set(name, { readOnly: readOnly === "true" });
