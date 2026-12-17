@@ -2,16 +2,16 @@
 
 | Campo | Valor |
 |---|---|
-| Revisão | 1.3 — 16/12/2026 (E1 iniciado; região e login decididos; ADR-14 a ADR-19) |
+| Revisão | 1.4 — 16/12/2026 (G1 condicional; E2 e E3 liberados; baseline do Corrector definida) |
 | Release alvo | 1.0.0 |
-| Status | E0 concluído (G0 = GO em 16/12/2026); E1 em andamento ([relatório do E1](e1-report.md)). Produção não provisionada |
+| Status | E0 concluído (G0 = GO em 16/12/2026); E1 concluído com **G1 condicional** em 16/12/2026 ([relatório do E1](e1-report.md)); E2 e E3 liberados nos limites do proprietário ([relatório do E2/E3](e2e3-report.md)). E4–E7 proibidos. Produção não provisionada |
 | Documentos | [PRD](PRD.md) · [Arquitetura](ARCHITECTURE.md) |
 
 ## 1. Como executar
 
 Este backlog foi preparado para execução incremental com Codex ou por desenvolvedores. Cada item tem ID estável, dependência, prioridade e condição verificável. IDs `FR-*` e `NFR-*` correspondem ao PRD; `T0-*` à matriz da PoC na arquitetura. P0 = bloqueador do beta; P1 = obrigatório para a release estável; P2 = posterior. Os itens P1 não são opcionais no escopo aprovado de 1.0.0. Marcar tarefas como concluídas somente após evidência de teste, não apenas geração de código.
 
-**Regra fundamental:** G0 = GO foi registrado pelo proprietário em 16/12/2026; E1 está liberado. E2–E7 ficam bloqueados até o G1 aprovado pelo proprietário. Nenhum agente deve criar o plugin definitivo, provisionar produção, publicar, coletar dados reais ou ativar cobrança por conta própria. Credenciais e aprovações são ações humanas quando necessárias. Se o host não oferecer recurso requerido, registrar falha e parar no gate, não simular sucesso.
+**Regra fundamental:** G0 = GO e **G1 condicional** foram registrados pelo proprietário em 16/12/2026: E2 e E3 estão liberados nos limites definidos por ele (relatório do E2/E3); E4–E7 continuam proibidos. As condições do G1 (transição e teste real no ChatGPT; aprovação da política de privacidade e retenção, da estratégia de exclusão e da revisão de ameaças; backup externo agendado) precisam estar cumpridas antes do beta e de qualquer dado real. Nenhum agente deve criar o plugin definitivo, provisionar produção, publicar, coletar dados reais ou ativar cobrança por conta própria. Credenciais e aprovações são ações humanas quando necessárias. Se o host não oferecer recurso requerido, registrar falha e parar no gate, não simular sucesso.
 
 ### 1.1 Sequência e gates
 
@@ -123,13 +123,15 @@ Se `NO-GO`, interromper E1+. Se `GO condicional`, registrar quais requisitos mud
 
 **G1:** migrations e rollback/restore testados, RLS e consentimentos verificados, gravação atômica/idempotente e estratégia de exclusão aprovada. Nenhuma falha crítica de segurança aberta.
 
+**G1 condicional (16/12/2026):** fundação aceita pelo proprietário com base nos testes locais e no CI; condições antes do beta e de dados reais no [checklist do G1](e1-report.md#checklist-do-g1).
+
 **Notas do E1 (16/12/2026):** a revisão de segurança da PoC e o destino do código e dos dados de teste estão no [relatório do E1](e1-report.md). No BE-01, cada pasta nasce com o item que a usa, sem esqueletos vazios: `packages/assessment` no COR-02, `apps/web` no BE-05 (só login, consentimento OAuth e onboarding), `apps/dashboard` e `packages/ui` no E3. Tabelas no schema `app` e API só por funções do schema `api` (ADR-19); conceder consentimento e excluir conta só por sessão própria (BE-05, BE-08).
 
 ## 4. E2 — Corrector integrado
 
 | ID | Pri. | Dependências | Trabalho e critérios de aceite | PRD |
 |---|---|---|---|---|
-| COR-01 | P0 | G1, POC-13 | Recuperar pacote original `tcf-ee-corrector-1.0.0-review.zip`, preservar instruções e metodologia; validar hash e diff do corpo original. Criar inventário privado de referências (fora do Git) e pacote redistribuível conforme direitos; só o pacote aprovado entra no repositório público. | FR-01/04, NFR-12 |
+| COR-01 | P0 | G1, POC-13 | Recuperar pacote original `tcf-ee-corrector-1.0.0-review.zip` (16/12/2026: o ZIP não existe mais; por decisão do proprietário, o conteúdo é `private/corrector-package` e o `SHA256SUMS` dessa pasta é a referência da baseline), preservar instruções e metodologia; validar hash e diff do corpo original. Criar inventário privado de referências (fora do Git) e pacote redistribuível conforme direitos; só o pacote aprovado entra no repositório público. | FR-01/04, NFR-12 |
 | COR-02 | P0 | COR-01 | Implementar contagem FEI compartilhada, convenções explícitas, limites e partes T3; testes de whitespace Unicode, hífen, apóstrofo, sinais isolados, títulos e CRLF. | FR-03 |
 | COR-03 | P0 | COR-01,02 | Implementar validadores de score/faixa, CECRL e IRCC versionados; verificar manual p.25 e tabela IRCC p.2, sem extrapolar 0–3. Backend não avalia linguagem nem inventa nota. | FR-04/05 |
 | COR-04 | P0 | COR-01, BE-02 | Mapear sete seções a payload estruturado; evidências/erros/estilo, spans, conformidade, referências, versões e limitações. Output completo ou parcial coerente. | FR-01/02/04 |
@@ -321,7 +323,7 @@ do owner antes de qualquer desenvolvimento dos demais épicos.
 - [x] Confirmar caminho de instalação para amigos e superfícies/planos suportados (G0). — 16/12/2026: conexão individual por "Add custom MCP server" (contas Plus e Free); Skill pelo app desktop (poc-report T0-07, T0-08).
 - [x] Aprovar região/transferência de dados e método de login sem custos imprevistos (G0/G1). — 16/12/2026: Supabase em `ca-central-1` e login por Google, decididos pelo proprietário. Informar a localização dos dados na política de privacidade (BET-02).
 - [ ] Aprovar retenção, backups, RPO/RTO, limiar de analytics e política de exclusão (G1). — Proposta em 16/12/2026: [política 0.1.0](politica-privacidade-rascunho.md) (conta ativa; backups e log de exclusões por 30 dias; logs técnicos ~1 dia; analytics só com opt-in e k ≥ 10), RPO ≤ 24 h e RTO ≤ 48 h como metas, [exclusão e reexclusão](runbooks/exclusao-e-reexclusao.md). Aguarda aprovação.
-- [ ] Confirmar direitos dos seis documentos e versão redistribuível da metodologia (G0/G2). — Direitos: política aceita em 16/12/2026 (ADR-13, `docs/poc-matriz-direitos.md`). Falta a versão redistribuível da metodologia (G2).
+- [ ] Confirmar direitos dos seis documentos e versão redistribuível da metodologia (G0/G2). — Direitos: política aceita em 16/12/2026 (ADR-13, `docs/poc-matriz-direitos.md`). Pacote revisado do Corrector: resolvido em 16/12/2026 (`private/corrector-package`, decisão 2 do proprietário). Falta aprovar a versão redistribuível da metodologia (COR-01, G2).
 - [ ] Aprovar idiomas, identidade, domínio e páginas legais antes da publicação (G3/G4).
 - [ ] Definir a licença do código-fonte do repositório público; sem arquivo de licença, todos os direitos ficam reservados (antes de aceitar contribuições externas; no máximo G4).
 - [ ] Resolver capacidade Free conforme medições; não ativar serviços pagos automaticamente (G3).

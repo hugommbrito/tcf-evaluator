@@ -4,7 +4,7 @@
 |---|---|
 | Revisão | 1.4 — 16/12/2026 (ADR-14 a ADR-19, formalizadas a partir da PoC; correções de documentação apontadas no relatório da PoC) |
 | Release alvo | 1.0.0 |
-| Estado | G0 = GO em 16/12/2026; E1 (fundação) em andamento. Integração validada na PoC; produto em construção |
+| Estado | G0 = GO em 16/12/2026; G1 condicional em 16/12/2026 (E1 aceito). E2 e E3 em andamento; E4–E7 proibidos. Integração validada na PoC; produto em construção |
 | Referências internas | [PRD](PRD.md) · [Backlog](BACKLOG.md) · [Relatório da PoC](poc-report.md) · [Relatório do E1](e1-report.md) |
 
 > Este documento especifica a arquitetura pretendida e os contratos iniciais, não código implantado. Não inventar endpoints públicos, IDs de plugins, credenciais ou capacidades de uma conta. A PoC (§3) confirmou SDKs, formatos e permissões em 16/12/2026 (G0 = GO); o que ela descobriu está nas ADR-14 a ADR-19. E2–E7 aguardam o G1.

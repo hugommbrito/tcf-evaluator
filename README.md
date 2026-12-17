@@ -2,14 +2,15 @@
 
 Corretor de Expression Écrite do TCF Canada integrado ao ChatGPT, com histórico e acompanhamento de progresso. Gratuito, sem monetização.
 
-**Estado:** prova de conceito técnica (E0) concluída, com **G0 = GO** em 16/12/2026 ([relatório da PoC](docs/poc-report.md)). Em andamento: E1, fundação de dados e segurança ([relatório do E1](docs/e1-report.md)). Nenhum serviço de produção existe ainda. O código da PoC está na tag `poc-g0`.
+**Estado:** prova de conceito técnica (E0) concluída, com **G0 = GO** em 16/12/2026 ([relatório da PoC](docs/poc-report.md)). Fundação de dados e segurança (E1) aceita com **G1 condicional** em 16/12/2026 ([relatório do E1](docs/e1-report.md)). Em andamento: E2, Corrector integrado, e E3, Tracker e portal ([relatório do E2/E3](docs/e2e3-report.md)). Nenhum serviço de produção existe ainda. O código da PoC está na tag `poc-g0`.
 
 ## Documentação
 
 - [PRD](docs/PRD.md) — o que o produto faz e por quê.
 - [Arquitetura](docs/ARCHITECTURE.md) — como, com as decisões registradas (ADRs).
 - [Backlog](docs/BACKLOG.md) — ordem de implementação e critérios de aceite.
-- [Relatório do E1](docs/e1-report.md) — andamento da fundação e revisão de segurança da PoC.
+- [Relatório do E1](docs/e1-report.md) — andamento da fundação, revisão de segurança da PoC e G1.
+- [Relatório do E2/E3](docs/e2e3-report.md) — Corrector, Tracker, portal e transição do projeto de teste.
 - [Relatório da PoC](docs/poc-report.md) — evidências, notas e divergências da PoC.
 - [AGENTS.md](AGENTS.md) — regras para quem (pessoa ou agente) mexe no código.
 

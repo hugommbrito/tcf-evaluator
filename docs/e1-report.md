@@ -2,7 +2,7 @@
 
 > Documento vivo, no estilo do [relatório da PoC](poc-report.md). `DONE` só com evidência de teste; dependência humana = `BLOCKED`, com a ação esperada e de quem.
 > **Documento público (ADR-11):** contas por pseudônimo; sem e-mails, nomes, project ref, URL do endpoint, IDs reais ou capturas com dados pessoais.
-> **Gate:** G0 = GO em 16/12/2026. E1 em andamento; E2–E7 bloqueados até o G1 aprovado pelo proprietário.
+> **Gate:** G0 = GO em 16/12/2026. **G1 condicional aprovado pelo proprietário em 16/12/2026** (ver "Decisões do proprietário no E1"): E2 e E3 liberados nos limites definidos por ele; E4–E7 continuam proibidos. O andamento do E2 e do E3 está em [docs/e2e3-report.md](e2e3-report.md).
 
 ## Resumo (16/12/2026)
 
@@ -10,7 +10,7 @@
 - **O que existe agora:** contratos versionados com fixtures; 14 tabelas em `app` com integridade por titular e imutabilidade; RLS e privilégios mínimos com guardas; funções do schema `api` para perfil, consentimento, gravação idempotente, histórico, exclusão e exportação; hook de audiência; servidor MCP com 10 ferramentas; tela de consentimento OAuth com onboarding e página da conta; backup criptografado com restore testado; correlação, limites, pausa por cota e verificação de saúde.
 - **Evidência local e no CI:** 212 testes pgTAP, 73 testes de integração (OAuth real, MCP, Data API, concorrência, resposta perdida, isolamento A/B, exclusão, desconexão, correlação), 96 testes unitários, ciclo de backup e restauração a cada push.
 - **Nada remoto foi alterado no E1.** O projeto de teste ainda tem os objetos da PoC; a transição está pronta ([runbook](runbooks/transicao-ambiente-de-teste.md)) e espera autorização.
-- **G1 depende do proprietário:** aprovar a política de privacidade e a retenção, a estratégia de exclusão e a revisão de ameaças; autorizar a transição e o teste real no ChatGPT; decidir agendamento e destino do backup; assinar o G1. Ver "Checklist do G1" e "Pendências do proprietário".
+- **G1 condicional (16/12/2026):** o proprietário aceitou a fundação com base nos testes locais e no CI e liberou o E2 e o E3. Ficam como **condições antes do beta e de qualquer dado real**: transição do projeto de teste e teste real no ChatGPT; aprovação da política de privacidade e retenção, da estratégia de exclusão e da revisão de ameaças; backup externo agendado. Ver "Checklist do G1" e "Decisões do proprietário no E1".
 
 ## Andamento por item
 
@@ -26,7 +26,7 @@
 | BE-08 | DONE | Ver [BE-08](#be-08--exclusão-desconexão-e-exportação-16122026). Exclusão de avaliação e produção (MCP e banco) com resultado global dependente e recibo removidos; conta só pela sessão própria; exportação; desconexão OAuth; log de exclusões com reaplicação após restore; runbook. pgTAP 194/194 (28 de exclusão); integração 68/68 (11 de exclusão). CI #31 verde (`2ce8982`) |
 | BE-09 | IN PROGRESS | Ver [BE-09](#be-09--backup-e-restauração-16122026). **Local: feito e testado** — backup criptografado com retenção, restore com Auth, contagens idênticas e pgTAP 194/194 no restaurado, ciclo completo no CI. **BLOCKED (proprietário):** executor agendado, destino externo e guarda da senha; backup e restore do projeto hospedado depois da transição; RPO/RTO com volume real. CI #32 falhou no passo de backup (ver E-10); corrigido no commit do BE-10 |
 | BE-10 | DONE (local) | Ver [BE-10](#be-10--observabilidade-limites-e-alertas-16122026). Correlação por requisição no cabeçalho, nos erros e em logs sem conteúdo (auditado); limite de taxa, pausa de gravações por cota, retrato de saúde, limpeza de clientes OAuth, verificação de saúde e linha de base de latência; runbook. pgTAP 210/210 (16 de operação); integração 73/73 (5 de correlação). O agendamento dos alertas segue a decisão do BE-09. CI #33 verde (`8cf948b`), inclusive o ciclo de backup |
-| BE-11 | BLOCKED | Ver [BE-11](#be-11--revisão-de-ameaças-e-preparação-do-g1-16122026). Revisão de ameaças, guardas novas (definer e troca de papel), política de privacidade e retenção propostas, transição preparada. **Aguarda o proprietário:** aprovar política, retenção, estratégia de exclusão e revisão de ameaças; autorizar a transição e o teste real; assinar o G1 |
+| BE-11 | DONE (G1 condicional) | Ver [BE-11](#be-11--revisão-de-ameaças-e-preparação-do-g1-16122026). Revisão de ameaças, guardas novas (definer e troca de papel), política de privacidade e retenção propostas, transição preparada. **G1 condicional assinado pelo proprietário em 16/12/2026.** Condições antes do beta e de dados reais: transição e teste real no ChatGPT; aprovação da política, da retenção, da estratégia de exclusão e da revisão de ameaças; backup externo agendado |
 
 ## BE-01 — Monorepo, pacotes, migrations e CI (16/12/2026)
 
@@ -227,17 +227,21 @@
 
 ## Checklist do G1
 
+**G1 condicional aprovado pelo proprietário em 16/12/2026** (citação em "Decisões do proprietário no E1"). Os itens ⏳ abaixo deixam de bloquear o E2 e o E3, mas são **condições antes do beta e de qualquer dado real**.
+
 | Critério (BACKLOG §3) | Situação | Evidência / pendência |
 |---|---|---|
 | Migrations testadas | ✅ local e CI | 8 migrations aplicadas por `db reset` a cada execução; tipos do banco conferidos |
 | Rollback / restore testados | ✅ local e CI · ⏳ hospedado | Restore com contagens idênticas e pgTAP no restaurado; rollback por migrations compatíveis + restore (§11.1). Restore hospedado depende da transição e de um projeto isolado |
 | RLS verificada | ✅ | `rls.test.sql`, guardas, isolamento A/B em todas as integrações |
-| Consentimentos verificados | ✅ técnico · ⏳ política | Consentimento na transação, concessão só por sessão própria, revogação imediata. Textos e política aguardam aprovação |
+| Consentimentos verificados | ✅ técnico · ⏳ política (condição) | Consentimento na transação, concessão só por sessão própria, revogação imediata. Textos e política aguardam aprovação |
 | Gravação atômica e idempotente | ✅ | `save.test.sql`, corridas e resposta perdida em `save.test.ts` |
-| Estratégia de exclusão aprovada | ⏳ proprietário | Implementada e testada (BE-08, [runbook](runbooks/exclusao-e-reexclusao.md)); falta a aprovação |
+| Estratégia de exclusão aprovada | ⏳ condição antes do beta | Implementada e testada (BE-08, [runbook](runbooks/exclusao-e-reexclusao.md)); falta a aprovação |
+| Revisão de ameaças aprovada | ⏳ condição antes do beta | [Revisão de ameaças](threat-model.md): sem risco residual alto; falta a aprovação |
 | Nenhuma falha crítica de segurança aberta | ✅ | [Revisão de ameaças](threat-model.md): sem risco residual alto |
-| Funcionamento no host real (DoD) | ⏳ proprietário | Transição e teste real no ChatGPT (BE-05) |
-| Backup externo agendado (BE-09) | ⏳ proprietário | Executor, destino e senha |
+| Funcionamento no host real (DoD) | ⏳ condição antes do beta | Transição do projeto de teste autorizada em 16/12/2026 (bloco A do E2/E3, [relatório](e2e3-report.md)); teste real no ChatGPT pelo proprietário |
+| Backup externo agendado (BE-09) | ⏳ condição antes do beta | Executor, destino e senha |
+| **Assinatura do G1** | ✅ **condicional** (16/12/2026) | Decisão 1 em "Decisões do proprietário no E1" |
 
 ## Revisão de segurança da PoC (16/12/2026)
 
@@ -297,9 +301,11 @@ A produção nasce sem nada da PoC: nenhuma migration do produto menciona `poc_*
 3. **Aprovar** (ou ajustar) a [política de privacidade e retenção 0.1.0](politica-privacidade-rascunho.md), a [estratégia de exclusão](runbooks/exclusao-e-reexclusao.md) e a [revisão de ameaças](threat-model.md). Definir o canal de contato. Revisão jurídica recomendada antes de dados reais.
 4. **Backup:** escolher executor (proposta: tarefa diária na sua máquina), destino externo com cópia independente e onde guardar a senha (proposta: gerenciador de senhas).
 5. **Limite de 2 projetos Free ativos:** um restore hospedado isolado ou a produção exigem pausar um projeto.
-6. **Assinar o G1** (registro neste relatório), que libera E2 e E3.
-7. Pendências da PoC que seguem abertas: nome do produto (marca TCF®), pacote revisado do Corrector antes do COR-01 ([poc-report](poc-report.md#pendências-do-proprietário)).
+6. ~~**Assinar o G1**~~ — **feito (condicional) em 16/12/2026**; os itens 1 a 4 viram condições antes do beta e de dados reais.
+7. Pendência da PoC que segue aberta: nome do produto (marca TCF®). ~~Pacote revisado do Corrector antes do COR-01~~ — **resolvido em 16/12/2026** (decisão 2: `private/corrector-package` é o conteúdo do pacote revisado; o hash dos arquivos é a referência da baseline).
 
 ## Decisões do proprietário no E1
 
+- **16/12/2026 — Decisão 1: G1 condicional.** Citação: "Eu, proprietário, aprovo o G1 condicional em 16/12/2026: a fundação do E1 está aceita com base nos testes locais e no CI. Ficam como condições antes do beta e de qualquer dado real: transição do projeto de teste e teste real no ChatGPT; aprovação da política de privacidade e retenção, da estratégia de exclusão e da revisão de ameaças; backup externo agendado. Libero o E2 e o E3 nos limites deste prompt. E4 a E7 continuam proibidos." Consequências: E2 (COR-01 a COR-09) e E3 (TRK-01 a TRK-10) liberados, com os limites da sessão registrados em [docs/e2e3-report.md](e2e3-report.md) (transição e publicação só no projeto de teste; nada de produção, serviço pago, publicação ou submissão do plugin, instalação no ChatGPT do proprietário, mudança de visibilidade ou permissões do GitHub, dados reais nem mudança na configuração do login Google). E4 a E7 seguem proibidos.
+- **16/12/2026 — Decisão 2: baseline do Corrector.** Citação: "Confirmo que private/corrector-package (SKILL.md, assessment-methodology.md, plugin.json, openai.yaml) é o conteúdo do pacote revisado tcf-ee-corrector-1.0.0-review.zip. O ZIP não existe mais; o hash dos arquivos passa a ser a referência da baseline. Aceito que o exemplo de prova de EE da FEI não exista (ADR-13): as regras que dependem dele ficam como paráfrase com página e link." Consequências: a pendência do pacote revisado (poc-report, POC-13) está resolvida; o digest do ZIP (`552f17a0…`, ARCHITECTURE §10) deixa de ser verificável e o `SHA256SUMS` dos quatro arquivos, gerado no COR-01, passa a ser a referência; as regras que citavam o exemplo de prova (contagem de palavras, limites por parte da Tâche 3) ficam como paráfrase com página e link oficial, sem o documento.
 - **16/12/2026:** plano do BE-01 aprovado como proposto ("pode executar como proposta. commit e push em main"), com as ADR-14 a ADR-19 aceitas, a ADR-19 na opção recomendada (tabelas em `app`, só funções em `api`, consentimento e exclusão de conta só por sessão própria).

@@ -7,7 +7,7 @@
 
 - Base privada em `private/references/` (ignorada pelo Git), com `SHA256SUMS`: manual da FEI, CECR volume complementar, as duas páginas da FEI salvas em PDF, a página do IRCC e o prompt original do GPT.
 - **Exceção:** o exemplo de prova de EE da FEI **não é mantido**. A capa diz « Interdiction formelle de photocopier ou de conserver ce document sous peine de poursuites ». Só o link oficial.
-- O pacote revisado `tcf-ee-corrector-1.0.0-review.zip` (com o `SKILL.md` revisado e `references/assessment-methodology.md`) continua não localizado.
+- O pacote revisado `tcf-ee-corrector-1.0.0-review.zip` não existe mais. **Decisão do proprietário (16/12/2026):** `private/corrector-package` (`SKILL.md`, `assessment-methodology.md`, `plugin.json`, `openai.yaml`) é o conteúdo dele; o `SHA256SUMS` dessa pasta é a referência da baseline (COR-01). Ele não traz PDFs nem o exemplo de prova.
 
 ## Matriz
 
@@ -35,5 +35,5 @@
 
 - **Marca TCF®.** O manual informa que a marca e o logo TCF são registrados no INPI. O nome "TCF Canada Writing Coach" e qualquer identidade visual precisam de revisão antes da publicação (PRD §10, REL-01): evitar o logo, deixar claro que não há vínculo com a FEI e avaliar outro nome.
 - **Manual da FEI como "documento oficial".** As mentions légales liberam documentos públicos ou oficiais, mas o manual mistura material de terceiros (© CoE/Didier). Tratado aqui como não redistribuível; se a redistribuição for desejada, pedir autorização à FEI.
-- **Pacote revisado.** Se o `tcf-ee-corrector-1.0.0-review.zip` for localizado e contiver o exemplo de EE, essa cópia também não deve ser mantida.
+- **Pacote revisado.** Resolvido em 16/12/2026 (`private/corrector-package`, sem o exemplo de EE). As regras que dependiam do exemplo de prova ficam como paráfrase com página e link oficial (decisão 2 do proprietário).
 - **Leitura de referência após instalação.** Ainda depende do teste do pacote `tcf-poc-test` no ChatGPT (código `REF-TCF-7Q4X`, POC-09).

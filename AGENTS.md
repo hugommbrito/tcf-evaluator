@@ -7,20 +7,21 @@ Instruções para agentes de código (Codex, Claude Code) e desenvolvedores. Fon
 - [docs/PRD.md](docs/PRD.md) — requisitos (`FR-*`, `NFR-*`), contrato pedagógico, gates.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — ADRs, PoC (§3), dados, contratos, segurança.
 - [docs/BACKLOG.md](docs/BACKLOG.md) — itens por ID, dependências, critérios de aceite, testes.
-- [docs/e1-report.md](docs/e1-report.md) — andamento do E1 por item, revisão de segurança da PoC e destino dos dados de teste.
+- [docs/e1-report.md](docs/e1-report.md) — andamento do E1 por item, revisão de segurança da PoC, destino dos dados de teste e decisões do G1.
+- [docs/e2e3-report.md](docs/e2e3-report.md) — andamento do E2 (Corrector) e do E3 (Tracker e portal) por item, transição do projeto de teste e limites da sessão.
 - [docs/poc-report.md](docs/poc-report.md) — evidências da PoC, notas e divergências (N-01 a N-24, C-1 a C-8).
 - [docs/threat-model.md](docs/threat-model.md) — revisão de ameaças da fundação (BE-11).
 - [docs/runbooks/](docs/runbooks/) — backup e restauração, exclusão e reexclusão, operação e alertas, transição do ambiente de teste.
 
-## Fase atual: E1 (fundação). G0 = GO em 16/12/2026.
+## Fase atual: E2 e E3 liberados (G1 condicional em 16/12/2026)
 
-O proprietário registrou **G0 = GO** em `docs/poc-report.md` (seção "Aceite explícito do proprietário").
+O proprietário registrou **G0 = GO** em `docs/poc-report.md` e **G1 condicional** em 16/12/2026 (`docs/e1-report.md`, "Decisões do proprietário no E1"). Condições antes do beta e de qualquer dado real: transição do projeto de teste e teste real no ChatGPT; aprovação da política de privacidade e retenção, da estratégia de exclusão e da revisão de ameaças; backup externo agendado.
 
-**Permitido:** itens `BE-01` a `BE-11` (E1), na ordem de dependências do backlog. O código da PoC saiu da árvore no BE-01 e está na tag `poc-g0` (`git show poc-g0:<caminho>`): é referência e evidência; reutilize o aprendizado, não necessariamente o código. O projeto Supabase de teste ainda tem objetos da PoC até a transição planejada no `docs/e1-report.md`.
+**Permitido:** itens `COR-01` a `COR-09` (E2) e `TRK-01` a `TRK-10` (E3), na ordem de dependências do backlog, nos limites definidos pelo proprietário e registrados em `docs/e2e3-report.md`: transição e publicação (banco, função `mcp`, `apps/web` no projeto Vercel existente `tcf-poc-web`) **só no projeto de teste**, com dados sintéticos; pacote de **teste** do plugin só em `private/plugins` (nunca instalado nem publicado pelo agente). `COR-09` e `TRK-10` exigem teste real no ChatGPT (ação do proprietário). O código da PoC está na tag `poc-g0` (`git show poc-g0:<caminho>`): referência, não necessariamente código a reutilizar. A baseline do Corrector é `private/corrector-package` (decisão 2 do proprietário), conferida pelo `SHA256SUMS` dessa pasta.
 
-**Proibido até o G1 aprovado:** E2–E7 (Corrector integrado, Tracker e portal do produto, simulado, exportação/analytics, beta, release).
+**Proibido:** E4–E7 (simulado cronometrado, exportação CSV/PDF e analytics, beta, release).
 
-**Sempre proibido sem aprovação específica do proprietário:** publicar ou submeter o plugin, provisionar produção, coletar dados reais, ativar serviço pago, mudar visibilidade ou permissões de acesso.
+**Sempre proibido sem aprovação específica do proprietário:** publicar ou submeter o plugin, instalar pacote no app do ChatGPT do proprietário, provisionar produção, coletar dados reais, ativar serviço pago, mudar visibilidade ou permissões de acesso (GitHub inclusive), alterar a configuração do login Google.
 
 Se o host ou um serviço não oferecer um recurso necessário: registre a falha e pare no gate. Nunca simule sucesso. Mock, código gerado ou teste local **não** comprovam funcionamento no ChatGPT.
 
@@ -106,6 +107,6 @@ O repositório no GitHub é **público** por decisão do proprietário. Tudo que
 
 ## Como registrar progresso
 
-- Atualize `docs/e1-report.md` por ID do backlog: status (`TODO`, `IN PROGRESS`, `DONE`, `BLOCKED`), evidência redigida, comandos, resultado.
+- Atualize `docs/e2e3-report.md` (E2/E3) — ou `docs/e1-report.md` para itens do E1 — por ID do backlog: status (`TODO`, `IN PROGRESS`, `DONE`, `BLOCKED`), evidência redigida, comandos, resultado.
 - `DONE` só com evidência de teste. Dependência humana pendente = `BLOCKED` com a ação esperada e de quem.
 - Commits e push só quando o proprietário pedir.

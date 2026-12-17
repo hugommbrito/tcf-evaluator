@@ -7,7 +7,7 @@
 | Produto | TCF Canada Writing Coach |
 | Identificador | `tcf-canada-writing-coach` |
 | Release alvo | `1.0.0` |
-| Status | G0 = GO em 16/12/2026; E1 (fundação) em andamento. E2–E7 aguardam o G1 |
+| Status | G0 = GO em 16/12/2026; G1 condicional em 16/12/2026 (E1 aceito). E2 e E3 em andamento; E4–E7 proibidos até o G2 e as condições do G1 |
 | Product owner | Hugo |
 | Modelo de distribuição | Beta com convidados; publicação pública posterior, se aprovada |
 | Modelo de negócio | Gratuito, sem monetização |
