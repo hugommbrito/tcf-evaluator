@@ -6,6 +6,7 @@
 | Skill | O que é | Origem |
 |---|---|---|
 | `skills/tcf-ee-corrector` | Corrector de Expression écrite (sete seções, modos individual e completo) | Corpo idêntico às instruções originais do proprietário (`docs/tcf-ee-corrector-instructions.md`), seção de integração e metodologia derivada da baseline privada (COR-01) |
+| `skills/tcf-progress-tracker` | Histórico, progresso, revisões, erros, meta e exclusão, só com os dados do serviço (não corrige textos) | Texto próprio do produto (TRK-01); tabela de ferramentas conferida contra o servidor MCP |
 
 Regras de conteúdo (ADR-13, `docs/poc-matriz-direitos.md`): nenhum PDF ou página oficial; fatos oficiais em paráfrase com página, endereço e data; nada copiado da FEI; do CECR, só paráfrase com atribuição (extratos literais só dentro da licença: até 500 palavras, sem fim comercial, « © Conseil de l'Europe, 2021 »); tabela do IRCC com fonte e aviso de reprodução.
 

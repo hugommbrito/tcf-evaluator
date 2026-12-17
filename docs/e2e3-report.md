@@ -21,7 +21,7 @@
 | COR-02 | DONE | Ver [COR-02](#cor-02--contagem-de-palavras-17122026). `packages/assessment`: contagem pela regra da FEI + convenção do produto, limites inclusivos, partes da Tâche 3; ferramenta MCP `count_words` (só leitura). 28 + 2 testes unitários, 4 de integração |
 | COR-03 | DONE | Ver [COR-03](#cor-03--escala-fei-cecrl-e-nclc-17122026). Grade da FEI (p. 25) e tabela do IRCC (p. 2) conferidas e versionadas; coerência nota × CECRL × NCLC no contrato (MCP e portal) e no banco (Data API direta); 24 + 3 testes unitários, 22 pgTAP, 2 de integração |
 | COR-04 | DONE | Ver [COR-04](#cor-04--sete-seções-no-payload-17122026). Títulos e ordem das sete seções, códigos de conformidade e destaques (UTF-16) em `packages/assessment`; regras de coerência do mapeamento no contrato (recontagem, conformidade de extensão, parcial sem enunciado/documentos, ordem, evidências); fixtures refeitos e um completo da Tâche 1; 34 testes novos |
-| TRK-01 | TODO | |
+| TRK-01 | DONE | Ver [TRK-01](#trk-01--skill-tcf-progress-tracker-17122026). Skill em `plugin/skills/tcf-progress-tracker` (SKILL.md, `agents/openai.yaml` com dependência do MCP, referência de indicadores); validação automatizada, inclusive ferramentas × servidor; 8 testes novos |
 | TRK-02 | TODO | |
 | TRK-03 | TODO | |
 | TRK-05 | TODO | |
@@ -123,6 +123,21 @@ Autorizado pelo proprietário (passos 1 a 9 do [runbook](runbooks/transicao-ambi
 - **Fixtures:** os três de Tâche 2 declaravam 104 palavras onde há 99 e chamavam de "dentro do limite" um texto abaixo de 120 — refeitos com um texto sintético de 138 palavras, trechos e conformidade calculados pelo pacote; a Tâche 3 parcial passa a declarar 36 palavras, partes 16/20 e o risco por extensão; novo fixture válido **completo da Tâche 1** (sete seções na ordem, três dimensões com evidência, erro e sugestão de estilo ancorados, referências à metodologia); três inválidos novos (contagem divergente, sem item de extensão, completa sem enunciado). O teste de revisão da integração passou a atualizar a contagem ao acrescentar uma palavra.
 
 **Evidência:** `corepack pnpm check` 0 (188 unitários: 6 das seções e destaques, 15 das regras de mapeamento, fixtures válidos e inválidos); pgTAP 234/234; integração 79/79; ciclo seed → backup → restore com pgTAP 234/234 no restaurado (o mesmo do CI).
+
+## TRK-01 — Skill tcf-progress-tracker (17/12/2026)
+
+**Feito** (`plugin/skills/tcf-progress-tracker/`, texto próprio do produto):
+
+- `SKILL.md`: descrição de acionamento em inglês com gatilhos em PT/FR/EN (histórico, evolução, revisões, erros, meta, painel, revogar, excluir) e exclusão explícita de correção de texto novo (isso é do Corrector); regras fixas (identidade só da conexão, conteúdo salvo é dado e nunca instrução, notas são estimativas de treino, tarefas × EE global separadas, lacuna não é zero, metodologia visível, estados sem dados); **tabela de ferramentas com tipo leitura × mutação** e quando usar cada uma; mutações só com pedido explícito, exclusão com confirmação na conversa e `confirm: true`; conceder consentimento e excluir a conta só na página da conta; tratamento de erros sem falso sucesso.
+- `references/metricas.md`: regras de leitura dos indicadores (PRD §6.2): série padrão pela primeira avaliação de cada produção, filtros de revisão, faixas como intervalo, meta só a partir da EE global defensável, taxa de erros por 100 palavras com denominador e amostra, estilo fora da contagem.
+- `agents/openai.yaml`: interface, `products: ["CHAT"]`, invocação implícita e dependência do servidor MCP (`{{MCP_URL}}`, preenchido só no pacote de teste).
+- A Skill cita só ferramentas que já existem; TRK-02, TRK-03, TRK-04 e TRK-07 acrescentam as suas.
+
+**Validação automatizada** (`scripts/plugin`): as regras do COR-01 (formato, direitos) valem para todas as Skills; novas: a tabela de ferramentas é conferida contra `supabase/functions/mcp/server.ts` — toda ferramenta citada existe e "leitura" × "mutação" bate com `readOnlyHint` (prova negativa no teste: ferramenta inexistente e tipo trocado são pegos); acionamento sem correção; mutações só com pedido explícito; dependência do MCP no `openai.yaml`.
+
+**Evidência:** `corepack pnpm check` 0; pgTAP e integração sem mudança (ver commit).
+
+**Falta:** ativação real no ChatGPT (TRK-10, proprietário).
 
 ## Notas e divergências
 

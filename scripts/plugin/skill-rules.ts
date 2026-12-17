@@ -213,3 +213,38 @@ export function rightsIssues(text: string, label = "arquivo"): string[] {
   }
   return issues;
 }
+
+export type ServerTool = { readOnly: boolean };
+
+/** Ferramentas registradas no servidor MCP (supabase/functions/mcp/server.ts) e se são só leitura. */
+export function serverTools(serverSource: string): Map<string, ServerTool> {
+  const tools = new Map<string, ServerTool>();
+  for (const block of serverSource.split("server.registerTool(").slice(1)) {
+    const name = block.match(/^\s*"([a-z_]+)"/)?.[1];
+    const readOnly = block.match(/readOnlyHint:\s*(true|false)/)?.[1];
+    if (name && readOnly) tools.set(name, { readOnly: readOnly === "true" });
+  }
+  return tools;
+}
+
+/**
+ * Tabela "| `ferramenta` | leitura/mutação | …" de uma Skill: cada ferramenta precisa existir no
+ * servidor e o tipo declarado precisa bater com `readOnlyHint` (leitura separada de mutação, TRK-01).
+ */
+export function toolTableIssues(
+  skillMd: string,
+  tools: Map<string, ServerTool>,
+  label = "SKILL.md",
+): string[] {
+  const issues: string[] = [];
+  const rows = [...skillMd.matchAll(/^\|\s*`([a-z_]+)`\s*\|\s*(leitura|mutação)\s*\|/gm)];
+  if (rows.length === 0) issues.push(`${label}: sem tabela de ferramentas`);
+  for (const [, name = "", kind] of rows) {
+    const tool = tools.get(name);
+    if (!tool) issues.push(`${label}: ferramenta ${name} não existe no servidor MCP`);
+    else if (tool.readOnly !== (kind === "leitura")) {
+      issues.push(`${label}: ${name} declarada como ${kind}, mas readOnlyHint é ${tool.readOnly}`);
+    }
+  }
+  return issues;
+}

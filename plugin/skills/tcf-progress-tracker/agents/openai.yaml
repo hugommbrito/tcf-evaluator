@@ -1,0 +1,14 @@
+interface:
+  display_name: TCF Canada – Progress Tracker
+  short_description: Histórico e progresso no TCF
+  default_prompt: Mostre minha evolução na Expression écrite do TCF Canada.
+policy:
+  products: ["CHAT"]
+  allow_implicit_invocation: true
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "tcf-canada-writing-coach"
+      description: "Servidor do TCF Canada Writing Coach: histórico, progresso, metas e consentimentos do usuário conectado"
+      transport: "streamable_http"
+      url: "{{MCP_URL}}"
