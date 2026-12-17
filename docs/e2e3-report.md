@@ -18,7 +18,7 @@
 | Decisões | DONE | G1 condicional e baseline do Corrector registrados no [relatório do E1](e1-report.md#decisões-do-proprietário-no-e1), no `AGENTS.md` e no `BACKLOG.md` |
 | Bloco A | DONE (remoto) · BLOCKED (teste real) | Ver [bloco A](#bloco-a--transição-e-publicação-no-projeto-de-teste-16122026). Passos 1 a 9 do runbook no projeto de teste: pgTAP 212/212 no remoto, saúde ok, fumaça OAuth + MCP 19/19. **Teste real no ChatGPT (passo 10): proprietário** |
 | COR-01 | DONE (revisão do proprietário pendente) | Ver [COR-01](#cor-01--baseline-e-versão-redistribuível-17122026). `SHA256SUMS` da baseline como nova referência; corpo do `SKILL.md` idêntico às instruções originais; Skill e metodologia redistribuíveis em `plugin/skills/tcf-ee-corrector`; validação automatizada (12 testes); metodologia `1.0.0-rc.1` no banco com o digest do arquivo. **Revisão do proprietário antes de qualquer distribuição** |
-| COR-02 | TODO | |
+| COR-02 | DONE | Ver [COR-02](#cor-02--contagem-de-palavras-17122026). `packages/assessment`: contagem pela regra da FEI + convenção do produto, limites inclusivos, partes da Tâche 3; ferramenta MCP `count_words` (só leitura). 28 + 2 testes unitários, 4 de integração |
 | COR-03 | TODO | |
 | COR-04 | TODO | |
 | TRK-01 | TODO | |
@@ -85,6 +85,20 @@ Autorizado pelo proprietário (passos 1 a 9 do [runbook](runbooks/transicao-ambi
 **Evidência:** `corepack pnpm check` 0 (inclui 12 testes novos); pgTAP e integração no stack local (ver commit); CI.
 
 **Falta (BLOCKED, proprietário):** revisar e aprovar a metodologia redistribuível e a seção de integração antes de qualquer distribuição (G2). Pontos para a revisão: nome exibido com a marca TCF® (pendência do nome do produto); a convenção de sinais isolados; a frase sobre coerência conferida na gravação.
+
+## COR-02 — contagem de palavras (17/12/2026)
+
+**Feito** (`packages/assessment`, nasce neste item; Node e Deno):
+
+- `countWords(texto, {markdown})`: regra oficial (grupos entre espaços; elisões e hífens sem espaço são uma unidade) + convenção 1.0.0 do produto, a mesma da metodologia §3.2: todo espaço Unicode (inclusive inseparável e estreito), tabulação e quebras de linha separam; caracteres de largura zero são ignorados; grupo sem letra nem algarismo é **sinal isolado** (não conta, é informado); com `markdown: true`, marcadores de destaque não contam. Nunca altera o texto.
+- `countParts(texto, partes)`: Tâche 3 com fronteiras em índices UTF-16 (mesmo contrato dos erros): total do texto inteiro, cada parte, palavras fora das partes (título comum, só no total) e aviso quando uma fronteira corta uma palavra.
+- `checkLength(tarefa, texto, partes)`: limites inclusivos (60–120, 120–150, 120–180; partes 40–60 e 80–120) em itens no formato de conformidade do contrato (`ok`, `risk`, `not_compliant`), com explicação; sinal isolado que mudaria o resultado vira `risk`; Tâche 3 sem partes avisa que só o total foi conferido. Não zera, não desconta e não decide « A1 non atteint ».
+- **Ferramenta MCP `count_words`** (só leitura, sem banco): a metodologia manda usá-la antes de informar contagens; contrato `CountWordsInput`/`CountWordsOutput` em `packages/schemas` (partes só na Tâche 3, ordenadas e dentro do texto; entrada estrita).
+- `check:deno` passa a conferir também `packages/assessment`.
+
+**Evidência:** `corepack pnpm check` 0 (138 unitários; 28 da contagem — PED-01 59/60/120/121, PED-02 119/120/150/151, PED-03 partes 39/101 com total 140, PED-04 40/80 e 60/120, PED-05 apóstrofo reto e tipográfico, hífen, NBSP, espaço estreito, tabulação, LF × CRLF, U+2028, largura zero, emoji, sinais isolados, Markdown, título fora das partes, fronteira cortando palavra, emoji antes das partes em UTF-16, partes inválidas —; 2 do contrato); pgTAP 212/212; integração 77/77 (4 novos: anotações, contagem com sinais isolados, Tâche 3 por partes, entradas recusadas). Stack reiniciado antes da integração (E-08: módulo novo importado pela função).
+
+**Próximo:** o COR-04 usa a mesma contagem para conferir `word_counts` na gravação.
 
 ## Notas e divergências
 

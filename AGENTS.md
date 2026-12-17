@@ -64,6 +64,8 @@ Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fix
 ```text
 packages/schemas/   Contratos Zod compartilhados (Node e Deno); BE-01: primitivas transversais; domínio no BE-02
 packages/types/     Tipos do banco gerados pela CLI (schema api); não editar à mão
+packages/assessment/ Regras determinísticas do Corrector (contagem de palavras, limites, escala FEI e IRCC), Node e Deno
+plugin/skills/      Fontes das Skills (redistribuíveis, pendentes de revisão); validadas por scripts/plugin
 apps/web/           Login, tela de consentimento OAuth com onboarding e página da conta (Vite, sem framework)
 supabase/functions/mcp/  Servidor MCP do produto (Deno); dependências exatas em deno.json + deno.lock
 scripts/lib/        Leitura do .env.local (process.loadEnvFile; nunca imprime valores)
@@ -74,7 +76,7 @@ docs/               PRD, arquitetura (ADRs), backlog, relatórios da PoC e do E1
 .github/workflows/  CI: jobs `check` e `db` (sem segredos, sem deploy)
 ```
 
-Cada pasta nasce com o item que a usa (ARCHITECTURE §4): `packages/assessment` no COR-02; `apps/dashboard` e `packages/ui` no E3.
+Cada pasta nasce com o item que a usa (ARCHITECTURE §4): `packages/assessment` no COR-02; `plugin/skills` no COR-01; `apps/dashboard` e `packages/ui` no E3.
 
 ## Regras de segurança e privacidade (não negociáveis)
 

@@ -1,0 +1,13 @@
+{
+  "name": "@tcf/assessment",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Regras determinísticas do Corrector compartilhadas entre o servidor MCP (Deno), o portal e os scripts (Node): contagem de palavras, limites por tarefa, escala FEI e tabela IRCC. ARCHITECTURE §4, §6.2.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

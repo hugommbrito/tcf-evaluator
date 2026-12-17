@@ -14,7 +14,7 @@
     "typecheck": "tsc -p tsconfig.json && pnpm -r --if-present typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check:deno": "deno check --no-lock packages/schemas/src/index.ts && DENO_NO_PACKAGE_JSON=1 deno check --frozen --lock=supabase/functions/mcp/deno.lock --config supabase/functions/mcp/deno.json supabase/functions/mcp/index.ts",
+    "check:deno": "deno check --no-lock packages/schemas/src/index.ts packages/assessment/src/index.ts && DENO_NO_PACKAGE_JSON=1 deno check --frozen --lock=supabase/functions/mcp/deno.lock --config supabase/functions/mcp/deno.json supabase/functions/mcp/index.ts",
     "check:secrets": "node scripts/security/check-secrets.ts --staged",
     "check:secrets:tracked": "node scripts/security/check-secrets.ts --tracked",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:deno && pnpm check:secrets:tracked",

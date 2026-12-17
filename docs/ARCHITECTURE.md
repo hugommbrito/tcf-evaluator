@@ -263,6 +263,7 @@ Usar schema JSON/Zod para `inputSchema` e `outputSchema`; resultados concisos em
 
 | Tool | Entrada essencial | Retorno / autorização |
 |---|---|---|
+| `count_words` | texto, tarefa e partes opcionais, markdown | Contagem pela regra da FEI e pela convenção do produto, com limites da tarefa; read-only, sem banco (COR-02) |
 | `get_profile` | nenhuma | Perfil e consentimentos próprios; read-only |
 | `update_profile` | meta/data/locale opcionais | Perfil atualizado; mutação |
 | `get_consents` | nenhuma | Estado vigente próprio; read-only |
