@@ -296,7 +296,7 @@ A produção nasce sem nada da PoC: nenhuma migration do produto menciona `poc_*
 
 ## Pendências do proprietário
 
-1. **Autorizar a transição do projeto de teste** ([runbook](runbooks/transicao-ambiente-de-teste.md)): backup (só leitura), histórico de migrations, migrations do produto, metodologia sintética, Auth e Data API do produto, retirada da PoC, publicação da função `mcp` e do `apps/web`, higiene dos usuários e clientes de teste, verificação remota.
+1. ~~**Autorizar a transição do projeto de teste**~~ — autorizada e **feita em 16–17/12/2026** (bloco A do [relatório do E2/E3](e2e3-report.md)). Texto original do pedido: ([runbook](runbooks/transicao-ambiente-de-teste.md)): backup (só leitura), histórico de migrations, migrations do produto, metodologia sintética, Auth e Data API do produto, retirada da PoC, publicação da função `mcp` e do `apps/web`, higiene dos usuários e clientes de teste, verificação remota.
 2. **Teste real no ChatGPT** depois da transição: reconectar, aprovar na tela nova com onboarding, salvar, listar, abrir, excluir, voltar horas depois (renovação do token). Login Google real exige cadastrar um testador (e-mail real; decisão sua).
 3. **Aprovar** (ou ajustar) a [política de privacidade e retenção 0.1.0](politica-privacidade-rascunho.md), a [estratégia de exclusão](runbooks/exclusao-e-reexclusao.md) e a [revisão de ameaças](threat-model.md). Definir o canal de contato. Revisão jurídica recomendada antes de dados reais.
 4. **Backup:** escolher executor (proposta: tarefa diária na sua máquina), destino externo com cópia independente e onde guardar a senha (proposta: gerenciador de senhas).

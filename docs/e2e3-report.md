@@ -4,6 +4,39 @@
 > **Documento público (ADR-11):** contas por pseudônimo; sem e-mails, nomes, project ref, URL do endpoint, IDs reais, conteúdo da baseline privada ou trechos da FEI.
 > **Gate:** G1 condicional aprovado pelo proprietário em 16/12/2026 ([decisões](e1-report.md#decisões-do-proprietário-no-e1)). E2 e E3 liberados nos limites abaixo; E4–E7 proibidos.
 
+## Resumo (17/12/2026, fim da sessão sem supervisão)
+
+- **Decisões do proprietário registradas** (G1 condicional; baseline do Corrector) e **bloco A concluído**: o projeto Supabase de teste está no estado do produto (migrations até o COR-07, Auth com o hook do produto, Data API só com `api`, PoC retirada, usuários sintéticos com senhas novas, clientes OAuth da PoC apagados), com a função `mcp` (15 ferramentas e o widget) e o `apps/web` (consentimento, portal e conta) publicados no projeto Vercel existente. **Teste de fumaça remoto 27/27**; pgTAP remoto 316/316; saúde ok.
+- **E2 (Corrector):** COR-01 a COR-04 DONE; COR-05 a COR-08 DONE no que é automatizável, com a revisão humana (COR-08) e o teste real (COR-09) **BLOCKED (proprietário)**. A versão redistribuível da Skill e da metodologia (`1.0.0-rc.1`) está **pendente de revisão do proprietário** antes de qualquer distribuição.
+- **E3 (Tracker e portal):** TRK-01 a TRK-09 DONE localmente e publicados no projeto de teste; TRK-07 (widget no ChatGPT), TRK-08 (navegador real e decisão de hospedagem) e TRK-10 **BLOCKED (proprietário)**.
+- **Números no stack local e no CI:** 281 testes unitários, 316 pgTAP, 116 de integração (eram 96, 212 e 73 no fim do E1). Ciclo de backup e restauração no CI a cada push.
+- **Commits:** 22 commits nesta sessão, todos assinados pelo 1Password e enviados ao `main`; **nenhum commit pendente** (a assinatura não falhou). CI verde em todos os itens; duas exceções corrigidas no push seguinte e registradas (F-07: commit com `check` falhando por formatação; F-08: widget desatualizado barrado pelo CI). Nada a aplicar de manhã além dos testes do proprietário.
+- **Para amanhã:** [guia de teste no ChatGPT](runbooks/teste-chatgpt-e2e3.md) e [roteiro da regressão pedagógica](runbooks/regressao-pedagogica.md). Pacote de teste pronto em `private/plugins/tcf-writing-coach-test` (instalação pelo proprietário).
+
+## Pendências do proprietário
+
+1. **Teste real no ChatGPT** (passo 10 da transição, TRK-07, COR-09, TRK-10): seguir o [guia](runbooks/teste-chatgpt-e2e3.md), inclusive instalar o pacote de teste no app desktop (`scripts/plugin/install-test-package.sh`) e testar a renovação do token depois de 1 h.
+2. **Revisão humana da regressão pedagógica** (COR-08) e decisão de aprovação, pelo [runbook](runbooks/regressao-pedagogica.md).
+3. **Revisar a versão redistribuível** da Skill do Corrector e da metodologia `1.0.0-rc.1` (COR-01), incluindo o nome exibido com a marca TCF® e a convenção de sinais isolados.
+4. **Decidir a hospedagem definitiva** do portal (proposta no TRK-08: manter a Vercel Hobby no beta, confirmando os termos) e o domínio.
+5. **Condições do G1 antes do beta e de dados reais** (seguem abertas): aprovar política de privacidade e retenção, estratégia de exclusão e revisão de ameaças; agendar o backup externo (executor, destino, senha).
+6. Ver o portal num navegador real (o teste automatizado cobre chamadas e renderização, não a interação).
+
+## Revisão de ameaças preliminar do E2/E3
+
+A revisão completa vem antes do G2 ([threat-model](threat-model.md) cobre a fundação). Superfícies novas desta sessão e o que as mitiga:
+
+| Superfície | Risco | Mitigação e evidência |
+|---|---|---|
+| Widget MCP Apps | Vazamento de credencial ou rede a partir do iframe; XSS | HTML único sem rede nem credenciais, CSP sem domínios, dados só pelo host, conteúdo como texto (`widget.test.ts`, `ui.test.tsx`, varredura no build) |
+| Portal (exclusão e importação) | Exclusão acidental; importação com titular ou origem forjados | Exclusão em duas etapas com impacto escrito; importação com contrato estrito antes de gravar, origem `manual_import` pelo token, idempotência (`portal.test.ts`, `import.test.ts`) |
+| Ferramentas de leitura novas | Acesso cruzado | Funções invoker com RLS e filtro do titular; B isolado em `progress`, `revisions`, `errors` (pgTAP e integração) |
+| Conteúdo do usuário no Corrector | Injeção induzindo gravação, exclusão ou consentimento | Consentimento na transação, concessão impossível pelo token OAuth, exclusão com `confirm: true`, injeção sem efeito (`injection.test.ts`); comportamento do modelo no REG-06 (teste manual) |
+| Estimativas | Nota inventada ou incoerente gravada | Coerência nota × CECRL × NCLC no contrato e no banco; recontagem; regras da prova completa (COR-03, COR-04, COR-07) |
+| Pacote de teste | Segredo no ZIP | Validação com os valores do `.env.local` (30/30), fora do Git |
+
+Riscos residuais novos: tamanho do widget (~870 KiB) no host; leituras sem limite de taxa próprio (T-11 da fundação) agora com mais consultas agregadas; ativação das Skills depende do host (teste manual).
+
 ## Limites definidos pelo proprietário (16/12/2026)
 
 - **Permitido:** COR-01 a COR-08 e TRK-01 a TRK-09, na ordem de dependências; transição do projeto Supabase de **teste** (passos 1 a 9 do [runbook](runbooks/transicao-ambiente-de-teste.md); o passo 0, backup, já tinha sido feito); publicação do `apps/web` no projeto Vercel existente `tcf-poc-web` (mesma URL), com `VITE_OAUTH_REDIRECT_HOSTS=chatgpt.com` e `VITE_PASSWORD_LOGIN=true`; reaplicação no projeto de teste depois de CI verde; pacote de **teste** do plugin em `private/plugins`, só montado e validado.
@@ -17,10 +50,10 @@
 |---|---|---|
 | Decisões | DONE | G1 condicional e baseline do Corrector registrados no [relatório do E1](e1-report.md#decisões-do-proprietário-no-e1), no `AGENTS.md` e no `BACKLOG.md` |
 | Bloco A | DONE (remoto) · BLOCKED (teste real) | Ver [bloco A](#bloco-a--transição-e-publicação-no-projeto-de-teste-16122026). Passos 1 a 9 do runbook no projeto de teste: pgTAP 212/212 no remoto, saúde ok, fumaça OAuth + MCP 19/19. **Teste real no ChatGPT (passo 10): proprietário** |
-| COR-01 | DONE (revisão do proprietário pendente) | Ver [COR-01](#cor-01--baseline-e-versão-redistribuível-17122026). `SHA256SUMS` da baseline como nova referência; corpo do `SKILL.md` idêntico às instruções originais; Skill e metodologia redistribuíveis em `plugin/skills/tcf-ee-corrector`; validação automatizada (12 testes); metodologia `1.0.0-rc.1` no banco com o digest do arquivo. **Revisão do proprietário antes de qualquer distribuição** |
-| COR-02 | DONE | Ver [COR-02](#cor-02--contagem-de-palavras-17122026). `packages/assessment`: contagem pela regra da FEI + convenção do produto, limites inclusivos, partes da Tâche 3; ferramenta MCP `count_words` (só leitura). 28 + 2 testes unitários, 4 de integração |
-| COR-03 | DONE | Ver [COR-03](#cor-03--escala-fei-cecrl-e-nclc-17122026). Grade da FEI (p. 25) e tabela do IRCC (p. 2) conferidas e versionadas; coerência nota × CECRL × NCLC no contrato (MCP e portal) e no banco (Data API direta); 24 + 3 testes unitários, 22 pgTAP, 2 de integração |
-| COR-04 | DONE | Ver [COR-04](#cor-04--sete-seções-no-payload-17122026). Títulos e ordem das sete seções, códigos de conformidade e destaques (UTF-16) em `packages/assessment`; regras de coerência do mapeamento no contrato (recontagem, conformidade de extensão, parcial sem enunciado/documentos, ordem, evidências); fixtures refeitos e um completo da Tâche 1; 34 testes novos |
+| COR-01 | DONE (revisão do proprietário pendente) | CI #38 verde; metodologia `1.0.0-rc.1` aplicada no projeto de teste. Ver [COR-01](#cor-01--baseline-e-versão-redistribuível-17122026). `SHA256SUMS` da baseline como nova referência; corpo do `SKILL.md` idêntico às instruções originais; Skill e metodologia redistribuíveis em `plugin/skills/tcf-ee-corrector`; validação automatizada (12 testes); metodologia `1.0.0-rc.1` no banco com o digest do arquivo. **Revisão do proprietário antes de qualquer distribuição** |
+| COR-02 | DONE | CI #39 verde; `count_words` publicada no projeto de teste. Ver [COR-02](#cor-02--contagem-de-palavras-17122026). `packages/assessment`: contagem pela regra da FEI + convenção do produto, limites inclusivos, partes da Tâche 3; ferramenta MCP `count_words` (só leitura). 28 + 2 testes unitários, 4 de integração |
+| COR-03 | DONE | CI #40 verde; reaplicado no projeto de teste (pgTAP 234/234). Ver [COR-03](#cor-03--escala-fei-cecrl-e-nclc-17122026). Grade da FEI (p. 25) e tabela do IRCC (p. 2) conferidas e versionadas; coerência nota × CECRL × NCLC no contrato (MCP e portal) e no banco (Data API direta); 24 + 3 testes unitários, 22 pgTAP, 2 de integração |
+| COR-04 | DONE | CI #41 verde; reaplicado a partir do commit (F-05). Ver [COR-04](#cor-04--sete-seções-no-payload-17122026). Títulos e ordem das sete seções, códigos de conformidade e destaques (UTF-16) em `packages/assessment`; regras de coerência do mapeamento no contrato (recontagem, conformidade de extensão, parcial sem enunciado/documentos, ordem, evidências); fixtures refeitos e um completo da Tâche 1; 34 testes novos |
 | TRK-01 | DONE | CI #42 verde. Ver [TRK-01](#trk-01--skill-tcf-progress-tracker-17122026). Skill em `plugin/skills/tcf-progress-tracker` (SKILL.md, `agents/openai.yaml` com dependência do MCP, referência de indicadores); validação automatizada, inclusive ferramentas × servidor; 8 testes novos |
 | TRK-02 | DONE | CI #43 verde; reaplicado no projeto de teste (pgTAP 254/254, fumaça 19/19). Ver [TRK-02](#trk-02--séries-de-progresso-17122026). `api.get_progress` e ferramenta MCP: séries por tarefa e EE global separadas, política de versões (first/latest/all), filtros, lacunas sem nota inventada; 20 pgTAP, 6 de integração |
 | TRK-03 | DONE | CI #44 verde; reaplicado no projeto de teste (pgTAP 272/272, fumaça 19/19). Ver [TRK-03](#trk-03--revisões-e-comparação-17122026). `api.compare_revisions` e ferramenta MCP com diff de palavras; revisões concorrentes sem buraco nem duplicata; cadeia inválida recusada; 18 pgTAP, 4 unitários, 6 de integração |
@@ -32,10 +65,10 @@
 | TRK-09 | DONE (local) | Publicado no projeto de teste junto com a correção do TRK-08. Ver [TRK-09](#trk-09--importação-e-exportação-json-17122026). Importação do registro recuperável no portal (`/conta`): validação estrita antes de gravar, idempotente por `request_id`, marcada `manual_import`; exportação JSON de contingência (BE-08); 7 unitários, 4 de integração |
 | COR-05 | DONE (local) | CI #53 verde. Ver [COR-05](#cor-05--registro-no-histórico-pela-skill-17122026). Seção de integração na Skill do Corrector (corpo original intacto): consentimento antes de guardar, recusa sem gravação, montagem do registro com `count_words`, recibo, retentativa e registro recuperável; dependência do MCP; 4 testes de validação e 3 de integração do protocolo. Comportamento do modelo no ChatGPT: COR-09 |
 | COR-06 | DONE (automatizável) · BLOCKED (ChatGPT) | CI #54 verde. Ver [COR-06](#cor-06--fluxo-individual-17122026). Regras determinísticas do fluxo individual no servidor (COR-02 a COR-04); 16 casos sintéticos (PED-01 a PED-04, 07, 08, 16) com verificador estrutural e CLI; 11 casos de ativação PT/FR/EN; 29 testes. **Ativação e respostas reais: teste no ChatGPT (proprietário)** |
-| COR-07 | DONE (automatizável) · BLOCKED (ChatGPT) | Ver [COR-07](#cor-07--prova-completa-17122026). Regras do resultado global no banco e no contrato (só tarefas do modo completo; não enviada → indeterminado; omitida → risco); 3 casos de prova completa (PED-09, PED-12) com verificador e CLI; 8 pgTAP, 2 de integração, 4 unitários. **Respostas reais: teste no ChatGPT (proprietário)** |
-| COR-08 | DONE (automatizável) · BLOCKED (revisão humana) | Ver [COR-08](#cor-08--regressão-pedagógica-17122026). 7 casos de regressão (PED-05, 06, 10, 11, 15, 17), cobertura PED-01 a PED-17 conferida, verificador com revisão, injeção pelo enunciado testada contra o servidor, comparação instruções originais × integradas, runbook da revisão humana; 11 unitários, 3 de integração. **Revisão humana: proprietário** |
-| COR-09 | BLOCKED | Teste real no ChatGPT (proprietário) |
-| TRK-10 | BLOCKED | Depende do COR-09 e de teste real no ChatGPT (proprietário) |
+| COR-07 | DONE (automatizável) · BLOCKED (ChatGPT) | CI #55 verde; reaplicado no projeto de teste (pgTAP 316/316, fumaça 19/19). Ver [COR-07](#cor-07--prova-completa-17122026). Regras do resultado global no banco e no contrato (só tarefas do modo completo; não enviada → indeterminado; omitida → risco); 3 casos de prova completa (PED-09, PED-12) com verificador e CLI; 8 pgTAP, 2 de integração, 4 unitários. **Respostas reais: teste no ChatGPT (proprietário)** |
+| COR-08 | DONE (automatizável) · BLOCKED (revisão humana) | CI #56 verde. Ver [COR-08](#cor-08--regressão-pedagógica-17122026). 7 casos de regressão (PED-05, 06, 10, 11, 15, 17), cobertura PED-01 a PED-17 conferida, verificador com revisão, injeção pelo enunciado testada contra o servidor, comparação instruções originais × integradas, runbook da revisão humana; 11 unitários, 3 de integração. **Revisão humana: proprietário** |
+| COR-09 | BLOCKED | Teste real no ChatGPT (proprietário): avaliação individual e completa, gravação confirmada, recuperação em conversa nova, falha, importação e revisão vinculada — [guia](runbooks/teste-chatgpt-e2e3.md), seções 3 a 6 |
+| TRK-10 | BLOCKED | Depende do COR-09 e de teste real (proprietário): avaliação no chat A, recuperação no chat B, widget e portal consistentes, B não vê, revisão comparável, exclusão refletida — [guia](runbooks/teste-chatgpt-e2e3.md), seções 2, 5 a 7 |
 
 ## Bloco A — transição e publicação no projeto de teste (16/12/2026)
 

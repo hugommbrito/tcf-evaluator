@@ -222,6 +222,32 @@ try {
     tools.includes("save_assessment") && tools.length >= 10,
   );
 
+  // E2/E3: ferramentas novas e o recurso do widget (TRK-07) publicados.
+  for (const name of [
+    "count_words",
+    "get_progress",
+    "compare_revisions",
+    "get_error_patterns",
+    "show_dashboard",
+  ]) {
+    check(`ferramenta ${name} publicada`, tools.includes(name));
+  }
+  const resources = (await mcpA.listResources()).resources;
+  check(
+    "recurso do painel publicado com o MIME de MCP App",
+    resources.some(
+      (r) => r.uri === "ui://tcf/dashboard-v1.html" && r.mimeType === "text/html;profile=mcp-app",
+    ),
+  );
+  const counted = await tool(mcpA, "count_words", {
+    task_type: 1,
+    text: "Bonjour à tous, c'est-à-dire vous.",
+  });
+  check(
+    "count_words no hospedado",
+    (counted.structured?.["total"] as Json | undefined)?.["words"] === 5,
+  );
+
   const profile = await tool(mcpA, "get_profile");
   check(
     "get_profile pelo MCP",
@@ -265,6 +291,14 @@ try {
     "repetição com o mesmo request_id: already_saved, mesmo id",
     again.structured?.["status"] === "already_saved" &&
       (again.structured?.["result"] as Json | undefined)?.["assessment_id"] === assessmentId,
+  );
+
+  const progress = await tool(mcpA, "get_progress", {});
+  check(
+    "get_progress com a avaliação na série da tarefa",
+    ((progress.structured?.["task_series"] ?? []) as Json[]).some(
+      (x) => x["task_type"] === 2 && x["count"] === 1,
+    ),
   );
 
   const list = await tool(mcpA, "list_assessments", { limit: 10 });
