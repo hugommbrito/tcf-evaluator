@@ -9,11 +9,14 @@ import {
   ConsentState,
   PRIVACY_POLICY_VERSION,
   ProfileView,
+  Receipt,
+  type SaveAssessmentPayload,
   type ToolError,
   toolError,
   toolErrorFromDb,
   type UpdateProfileInput,
 } from "@tcf/schemas";
+import type { ImportOutcome } from "./import.ts";
 import type { OnboardingPlan } from "./policy.ts";
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: ToolError };
@@ -94,4 +97,36 @@ export async function applyPlan(
     if (!r.ok) return r;
   }
   return { ok: true, data: null };
+}
+
+/**
+ * Importa registros já validados (TRK-09), um por vez, com a sessão própria: o banco marca a origem
+ * `manual_import`; a idempotência por request_id faz a reimportação responder `already_saved`. Para na
+ * primeira falha de consentimento (as seguintes falhariam igual) e nunca afirma salvo sem recibo.
+ */
+export async function importRecords(
+  supabase: SupabaseClient,
+  payloads: readonly SaveAssessmentPayload[],
+): Promise<ImportOutcome[]> {
+  const outcomes: ImportOutcome[] = [];
+  for (const payload of payloads) {
+    const r = await call(supabase, "save_assessment", { p_payload: payload }, Receipt);
+    if (r.ok && r.data.operation === "save_assessment") {
+      outcomes.push({
+        request_id: payload.request_id,
+        status: r.data.status,
+        assessment_id: r.data.result.assessment_id,
+      });
+      continue;
+    }
+    const error = r.ok ? toolError("TEMPORARILY_UNAVAILABLE") : r.error;
+    outcomes.push({
+      request_id: payload.request_id,
+      status: "not_saved",
+      code: error.code,
+      message: error.message,
+    });
+    if (error.code === "CONSENT_REQUIRED") break;
+  }
+  return outcomes;
 }

@@ -5,9 +5,10 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ACCOUNT_DELETION_CONFIRMATION } from "@tcf/schemas";
-import { applyPlan, deleteAccount, exportMyData, getProfile } from "./api.ts";
+import { applyPlan, deleteAccount, exportMyData, getProfile, importRecords } from "./api.ts";
 import { el, render, showError } from "./dom.ts";
 import { onboardingFields } from "./forms.ts";
+import { IMPORT_MAX_RECORDS, outcomeText, parseImportFile } from "./import.ts";
 import { planOnboarding } from "./policy.ts";
 
 function download(name: string, content: unknown): void {
@@ -105,6 +106,49 @@ export async function renderAccount(
     exportStatus.textContent = "Arquivo gerado no seu navegador.";
   });
 
+  // Importação (TRK-09): valida tudo antes de gravar; resultado por registro, sem falso "salvo".
+  const importText = el("textarea", { id: "import-text", rows: 6, spellcheck: false });
+  const importFile = el("input", {
+    type: "file",
+    id: "import-file",
+    accept: "application/json,.json",
+  });
+  const importButton = el("button", { type: "button", textContent: "Validar e importar" });
+  const importStatus = el("div", { role: "status" });
+  importFile.addEventListener("change", async () => {
+    const file = importFile.files?.[0];
+    if (file) importText.value = await file.text();
+  });
+  importButton.addEventListener("click", async () => {
+    importButton.disabled = true;
+    const parsed = parseImportFile(importText.value);
+    if (!parsed.ok) {
+      importStatus.replaceChildren(
+        el("p", { className: "error", textContent: "Nada foi importado. Corrija o arquivo:" }),
+        el(
+          "ul",
+          {},
+          parsed.errors.map((e) => el("li", { textContent: e })),
+        ),
+      );
+      importButton.disabled = false;
+      return;
+    }
+    importStatus.replaceChildren(el("p", { textContent: "Importando…" }));
+    const outcomes = await importRecords(supabase, parsed.payloads);
+    importStatus.replaceChildren(
+      el("p", {
+        textContent: `${outcomes.filter((o) => o.status !== "not_saved").length} de ${parsed.payloads.length} registro(s) confirmado(s) como salvos.`,
+      }),
+      el(
+        "ul",
+        {},
+        outcomes.map((o) => el("li", { textContent: outcomeText(o) })),
+      ),
+    );
+    importButton.disabled = false;
+  });
+
   const confirmation = el("input", {
     type: "text",
     id: "delete-confirmation",
@@ -148,6 +192,14 @@ export async function renderAccount(
     }),
     exportButton,
     exportStatus,
+    el("h2", { textContent: "Importar registro recuperável" }),
+    el("p", {
+      textContent: `Quando o ChatGPT não confirma uma gravação, ele entrega o registro em JSON. Cole aqui ou escolha o arquivo (até ${IMPORT_MAX_RECORDS} registros). O registro fica marcado como importado manualmente; importar de novo não duplica.`,
+    }),
+    el("label", { htmlFor: "import-file" }, ["Arquivo JSON ", importFile]),
+    el("label", { htmlFor: "import-text" }, ["Ou cole o JSON", importText]),
+    importButton,
+    importStatus,
     el("h2", { textContent: "Excluir a conta" }),
     el("p", {
       className: "warning",

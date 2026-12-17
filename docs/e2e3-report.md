@@ -27,9 +27,9 @@
 | TRK-05 | DONE | CI #45 verde; reaplicado no projeto de teste (pgTAP 288/288, fumaça 19/19). Ver [TRK-05](#trk-05--meta-nclc-e-distância-17122026). Bloco `target` no `get_progress`: meta 4–10 opcional, limiar pela tabela do IRCC, data e dias até a prova, distância só da EE global completa mais recente; 16 pgTAP, 1 unitário, 1 de integração |
 | TRK-04 | DONE | CI #46 verde; reaplicado no projeto de teste (pgTAP 308/308, fumaça 19/19). Ver [TRK-04](#trk-04--padrões-de-erro-17122026). `api.get_error_patterns` e ferramenta MCP: 10 categorias estáveis, erro × estilo, taxa por 100 palavras com denominador e amostra, secundárias sem dupla contagem, exemplos próprios, tendência mensal; 20 pgTAP, 4 de integração |
 | TRK-06 | DONE | CI #47 verde. Ver [TRK-06](#trk-06--componentes-react-compartilhados-17122026). `packages/ui` com React 19.2.9 e Recharts 3.11.3 (versões exatas, idade mínima respeitada): visão geral, evolução, histórico, erros, revisões, detalhe e painel com abas; estados de carregamento, vazio e erro; 15 testes de renderização |
-| TRK-07 | DONE (local) · BLOCKED (ChatGPT) | Ver [TRK-07](#trk-07--widget-mcp-apps-17122026). `apps/dashboard` (widget React com `ext-apps` 2.0.4), recurso `ui://tcf/dashboard-v1.html` sem rede nem credenciais, ferramenta `show_dashboard` com resumo em texto; 3 unitários, 4 de integração. **Renderização no ChatGPT Web: teste do proprietário** |
+| TRK-07 | DONE (local) · BLOCKED (ChatGPT) | CI #49 verde (correção F-07); reaplicado no projeto de teste (função com o widget, pgTAP 308/308, fumaça 19/19). Ver [TRK-07](#trk-07--widget-mcp-apps-17122026). `apps/dashboard` (widget React com `ext-apps` 2.0.4), recurso `ui://tcf/dashboard-v1.html` sem rede nem credenciais, ferramenta `show_dashboard` com resumo em texto; 3 unitários, 4 de integração. **Renderização no ChatGPT Web: teste do proprietário** |
 | TRK-08 | DONE (local) · BLOCKED (navegador real e hospedagem) | Ver [TRK-08](#trk-08--portal-alternativo-17122026). Portal em `/` com o painel do `packages/ui` (sessão própria, diff no navegador), `/conta` com configurações, exportação e exclusão; exclusão de avaliação e produção com confirmação em duas etapas; sem IA própria; 4 unitários, 4 de integração. **Hospedagem definitiva: decisão do proprietário (proposta abaixo)** |
-| TRK-09 | TODO | |
+| TRK-09 | DONE (local) | Ver [TRK-09](#trk-09--importação-e-exportação-json-17122026). Importação do registro recuperável no portal (`/conta`): validação estrita antes de gravar, idempotente por `request_id`, marcada `manual_import`; exportação JSON de contingência (BE-08); 7 unitários, 4 de integração |
 | COR-05 | TODO | |
 | COR-06 | TODO | |
 | COR-07 | TODO | |
@@ -229,6 +229,17 @@ Autorizado pelo proprietário (passos 1 a 9 do [runbook](runbooks/transicao-ambi
 **Proposta de hospedagem definitiva (decisão do proprietário).** Medido no build: site estático, ~352 KiB de JS na tela de consentimento e conta (~96 KiB gzip) e ~657 KiB no painel (~193 KiB gzip), sem servidor. Proposta: **manter a Vercel Hobby (ADR-12) no beta**, no projeto atual: custo zero, já integrada ao deploy e à CSP fixada; 100 GB de transferência por mês dariam centenas de milhares de aberturas do painel, muito acima de um beta com amigos. Antes do beta: confirmar nos termos da Vercel que o Hobby cobre este uso (pessoal, gratuito, sem monetização) e decidir o domínio (subdomínio gratuito até a decisão do nome, por causa da marca TCF®). Alternativa, se os termos ou o limite pesarem: Cloudflare Pages (tráfego estático sem limite), com a mesma CSP gerada no build. A publicação nesta sessão foi só no projeto de teste (bloco A).
 
 **Falta (BLOCKED, proprietário):** abrir o portal num navegador real (o teste automatizado cobre as chamadas e a renderização, não a interação no navegador) e decidir a hospedagem.
+
+## TRK-09 — importação e exportação JSON (17/12/2026)
+
+**Feito** (`apps/web`):
+
+- **Formato importado:** o "registro recuperável" que o Corrector entrega quando uma gravação não é confirmada — o próprio payload de `save_assessment` (BE-06) —, um objeto ou uma lista de até 20.
+- **Validação completa antes de qualquer gravação** (`parseImportFile`): JSON válido, até 512 KiB, contrato estrito (`SaveAssessmentPayload`: recusa titular, origem, papel ou qualquer campo desconhecido; versão de contrato desconhecida; e todas as regras de coerência do COR-03/COR-04), `request_id` único no arquivo. Com qualquer erro, nada é gravado e a tela lista os problemas por registro.
+- **Gravação com a sessão própria** (`importRecords`): o banco marca `manual_import` (ADR-16); a idempotência por `request_id` faz a reimportação responder "já estava salvo" sem duplicar; conteúdo diferente com o mesmo `request_id` dá conflito sem sobrescrever; sem consentimento, para e diz que nada foi salvo. **Só "salvo" com recibo** (`saved`/`already_saved`).
+- Seção "Importar registro recuperável" em `/conta` (arquivo ou colar JSON). A **exportação JSON de contingência** já existia na mesma página (`export_my_data`, BE-08). A importação não atesta autoria nem autenticidade da avaliação (ARCHITECTURE §6.2). Importar o arquivo de exportação inteiro (ida e volta) é o EXP-03 (E5), fora desta sessão.
+
+**Evidência:** `corepack pnpm check` 0 (231 unitários; 7 da importação: objeto e lista, titular/origem/papel injetados, versão desconhecida, JSON inválido, vazio, grande demais, registros demais, `request_id` repetido, texto do resultado nunca "salvo" sem recibo); pgTAP 308/308; integração 108/108 (`import.test.ts` 4: sem consentimento nada entra, importação marcada `manual_import` e reimportação `already_saved` com o mesmo resultado, conflito de conteúdo, titular injetado barrado antes de gravar).
 
 ## Notas e divergências
 
