@@ -36,7 +36,7 @@ Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fix
 | `corepack pnpm exec supabase db start` | Sobe só o Postgres local e aplica as migrations |
 | `corepack pnpm exec supabase db reset` | Recria o banco local pelas migrations + `supabase/seed.sql` |
 | `corepack pnpm test:db` | Testes pgTAP de `supabase/tests/` contra o banco local (job `db` do CI) |
-| `corepack pnpm test:integration` | Testes de integração (`tests/integration/`) contra o stack local: Data API, Auth e, a partir do BE-05, a função MCP. Usuários sintéticos criados e apagados pelo próprio teste |
+| `corepack pnpm test:integration` | Testes de integração (`tests/integration/`) contra o stack local: Data API, Auth e a função MCP. Usuários sintéticos criados e apagados pelo próprio teste. Módulo novo importado pela função só aparece depois de reiniciar o stack (`supabase stop` e `start`) |
 | `corepack pnpm --filter @tcf/web dev` | Site local (login, consentimento OAuth, conta) em http://127.0.0.1:5173. Contra o stack local, crie `.env.development.local` na raiz com `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (de `supabase status`), `VITE_PASSWORD_LOGIN=true` e `VITE_OAUTH_REDIRECT_HOSTS=localhost:8976` |
 | `corepack pnpm build:web` | Build do `apps/web` + `dist/vercel.json` com CSP fixada no projeto + varredura do bundle (`check-secrets --bundle`). Publicar: **autorização do proprietário** |
 | `corepack pnpm gen:types` | Regenera `packages/types/src/database.generated.ts` (schema `api`) a partir do banco local; o CI confere que está em dia |

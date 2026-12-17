@@ -5,6 +5,7 @@
 export * from "./account.ts";
 export * from "./assessment.ts";
 export * from "./core.ts";
+export * from "./deletion.ts";
 export * from "./domain.ts";
 export * from "./errors.ts";
 export * from "./exam.ts";

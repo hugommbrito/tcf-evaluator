@@ -6,6 +6,8 @@ import { mcpUrl } from "./oauth.ts";
 
 /** Ferramentas que o servidor MCP expõe; cada item do backlog acrescenta as suas. */
 export const EXPECTED_TOOLS = [
+  "delete_assessment",
+  "delete_production",
   "get_assessment",
   "get_operation_receipt",
   "list_assessments",

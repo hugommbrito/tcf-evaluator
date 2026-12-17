@@ -11,8 +11,8 @@ select plan(38);
 select tables_are('app', array[
   'assessment_methodologies', 'profiles', 'user_consents', 'exam_sessions', 'productions',
   'production_versions', 'assessments', 'identified_errors', 'exam_assessments',
-  'exam_assessment_items', 'operation_receipts'
-], 'schema app tem exatamente as tabelas do domínio');
+  'exam_assessment_items', 'operation_receipts', 'deletion_log'
+], 'schema app tem exatamente as tabelas do domínio (mais o log de exclusões, BE-08)');
 
 -- Dados sintéticos ----------------------------------------------------------------------------------
 insert into auth.users (id, email) values

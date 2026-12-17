@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(33);
+select plan(34);
 
 -- Dados sintéticos (como postgres) --------------------------------------------------------------------
 insert into auth.users (id, email) values
@@ -35,9 +35,15 @@ insert into app.operation_receipts (user_id, operation, request_id, payload_hash
 -- Estrutura -----------------------------------------------------------------------------------------
 select is_empty(
   $$ select c.relname from pg_class c
-     where c.relnamespace = 'app'::regnamespace and c.relkind = 'r'
+     where c.relnamespace = 'app'::regnamespace and c.relkind = 'r' and c.relname <> 'deletion_log'
        and not exists (select 1 from pg_policy p where p.polrelid = c.oid) $$,
-  'toda tabela de app tem política'
+  'toda tabela de app tem política (exceto o log de exclusões, só operacional)'
+);
+select ok(
+  not has_table_privilege('authenticated', 'app.deletion_log', 'select')
+  and not has_table_privilege('authenticated', 'app.deletion_log', 'insert')
+  and not exists (select 1 from pg_policy where polrelid = 'app.deletion_log'::regclass),
+  'log de exclusões: sem política e sem privilégio para authenticated'
 );
 select is_empty(
   $$ select table_name from information_schema.role_table_grants

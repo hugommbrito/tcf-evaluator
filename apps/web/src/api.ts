@@ -4,6 +4,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  ACCOUNT_DELETION_CONFIRMATION,
   type ConsentPurpose,
   ConsentState,
   PRIVACY_POLICY_VERSION,
@@ -56,6 +57,27 @@ export function setConsent(
     { p_purpose: purpose, p_granted: granted, p_policy_version: PRIVACY_POLICY_VERSION },
     ConsentState,
   );
+}
+
+/** Exportação completa do titular (JSON versionado), para guardar antes de excluir. */
+export async function exportMyData(supabase: SupabaseClient): Promise<Result<unknown>> {
+  const { data, error } = await supabase.schema("api").rpc("export_my_data", {});
+  return error ? { ok: false, error: toolErrorFromDb(error) } : { ok: true, data };
+}
+
+/** Exclui a conta (só com a sessão própria; o servidor confere). */
+export async function deleteAccount(
+  supabase: SupabaseClient,
+  typed: string,
+): Promise<Result<null>> {
+  if (typed !== ACCOUNT_DELETION_CONFIRMATION) {
+    return {
+      ok: false,
+      error: toolError("VALIDATION_ERROR", `Digite exatamente: ${ACCOUNT_DELETION_CONFIRMATION}`),
+    };
+  }
+  const { error } = await supabase.schema("api").rpc("delete_account", { p_confirmation: typed });
+  return error ? { ok: false, error: toolErrorFromDb(error) } : { ok: true, data: null };
 }
 
 /** Grava as decisões do onboarding; para na primeira falha (nada é aprovado sem confirmação). */

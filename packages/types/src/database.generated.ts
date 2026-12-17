@@ -11,7 +11,19 @@ export type Database = {
             [_ in never]: never
           }
           Functions: {
-            "get_assessment":
+            "delete_account":
+{ Args: { "p_confirmation": string }; Returns: Json
+                           },
+"delete_assessment":
+{ Args: { "p_assessment_id": string,"p_confirm": boolean }; Returns: Json
+                           },
+"delete_production":
+{ Args: { "p_confirm": boolean,"p_production_id": string }; Returns: Json
+                           },
+"export_my_data":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"get_assessment":
 { Args: { "p_assessment_id": string }; Returns: Json
                            },
 "get_operation_receipt":
