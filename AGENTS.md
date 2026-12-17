@@ -37,6 +37,8 @@ Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fix
 | `corepack pnpm exec supabase db reset` | Recria o banco local pelas migrations + `supabase/seed.sql` |
 | `corepack pnpm test:db` | Testes pgTAP de `supabase/tests/` contra o banco local (job `db` do CI) |
 | `corepack pnpm test:integration` | Testes de integração (`tests/integration/`) contra o stack local: Data API, Auth e, a partir do BE-05, a função MCP. Usuários sintéticos criados e apagados pelo próprio teste |
+| `corepack pnpm --filter @tcf/web dev` | Site local (login, consentimento OAuth, conta) em http://127.0.0.1:5173. Contra o stack local, crie `.env.development.local` na raiz com `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (de `supabase status`), `VITE_PASSWORD_LOGIN=true` e `VITE_OAUTH_REDIRECT_HOSTS=localhost:8976` |
+| `corepack pnpm build:web` | Build do `apps/web` + `dist/vercel.json` com CSP fixada no projeto + varredura do bundle (`check-secrets --bundle`). Publicar: **autorização do proprietário** |
 | `corepack pnpm gen:types` | Regenera `packages/types/src/database.generated.ts` (schema `api`) a partir do banco local; o CI confere que está em dia |
 | `… supabase db push --remote` / `… supabase test db --remote` | Mesmo comando no projeto de teste hospedado (lê `.env.local`). Mudança remota exige `--yes` e **autorização do proprietário** |
 | `corepack pnpm lint` / `lint:fix` | Biome (lint + formatação) |
@@ -51,6 +53,8 @@ Use `corepack pnpm …` ou um pnpm ≥ 9.7 (que troca sozinho para a versão fix
 ```text
 packages/schemas/   Contratos Zod compartilhados (Node e Deno); BE-01: primitivas transversais; domínio no BE-02
 packages/types/     Tipos do banco gerados pela CLI (schema api); não editar à mão
+apps/web/           Login, tela de consentimento OAuth com onboarding e página da conta (Vite, sem framework)
+supabase/functions/mcp/  Servidor MCP do produto (Deno); dependências exatas em deno.json + deno.lock
 scripts/lib/        Leitura do .env.local (process.loadEnvFile; nunca imprime valores)
 scripts/security/   check-secrets (diff staged e arquivos versionados)
 tests/integration/  Testes de integração contra o stack local do Supabase (nunca contra projeto remoto)
@@ -59,7 +63,7 @@ docs/               PRD, arquitetura (ADRs), backlog, relatórios da PoC e do E1
 .github/workflows/  CI: jobs `check` e `db` (sem segredos, sem deploy)
 ```
 
-Cada pasta nasce com o item que a usa (ARCHITECTURE §4): `supabase/functions/mcp` e `apps/web` no BE-05; `packages/assessment` no COR-02; `apps/dashboard` e `packages/ui` no E3.
+Cada pasta nasce com o item que a usa (ARCHITECTURE §4): `packages/assessment` no COR-02; `apps/dashboard` e `packages/ui` no E3.
 
 ## Regras de segurança e privacidade (não negociáveis)
 

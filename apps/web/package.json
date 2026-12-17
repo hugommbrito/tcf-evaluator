@@ -1,0 +1,19 @@
+{
+  "name": "@tcf/web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Login, tela de consentimento OAuth, onboarding e conta (BE-05). O portal do histórico entra no E3.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node build-headers.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
+    "@tcf/schemas": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "8.4.2"
+  }
+}

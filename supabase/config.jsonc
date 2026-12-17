@@ -191,11 +191,12 @@
     "enabled": true,
     // The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
     // in emails.
-    "site_url": "http://127.0.0.1:3000",
+    // TCF (BE-05): apps/web local (Vite), onde ficam login, tela de consentimento OAuth e conta.
+    "site_url": "http://127.0.0.1:5173",
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["https://127.0.0.1:3000"],
+    "additional_redirect_urls": ["http://127.0.0.1:5173/**", "http://localhost:5173/**"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -341,6 +342,14 @@
     // },
 
     // This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
+    // TCF (ADR-14): audiência do MCP nos tokens de clientes OAuth. No projeto hospedado, o hook é ligado
+    // pela Management API (o config push não gerencia; N-15 da PoC).
+    "hook": {
+      "custom_access_token": {
+        "enabled": true,
+        "uri": "pg-functions://postgres/app/custom_access_token_hook"
+      }
+    },
     // "hook": {
     //   "before_user_created": {
     //     "enabled": true,
@@ -446,17 +455,22 @@
     // OAuth server configuration
     "oauth_server": {
       // Enable OAuth server functionality
-      "enabled": false,
+      // TCF (BE-05): servidor OAuth 2.1 com registro dinâmico, como no projeto de teste (POC-04).
+      "enabled": true,
       // Path for OAuth consent flow UI
       "authorization_url_path": "/oauth/consent",
       // Allow dynamic client registration
-      "allow_dynamic_registration": false
+      "allow_dynamic_registration": true
     }
   },
 
-  // TCF (ADR-15): a função `mcp` do produto nasce no BE-05, com `"functions": {"mcp": {"verify_jwt":
-  // false}}` aqui (a descoberta OAuth precisa passar sem token). Declarar a função antes de a pasta
-  // existir faz o `supabase start` falhar.
+  // TCF (ADR-15): o servidor MCP valida o JWT no próprio código (withSupabase) e precisa deixar passar
+  // sem token a descoberta OAuth (metadata RFC 9728 e o 401 com WWW-Authenticate).
+  "functions": {
+    "mcp": {
+      "verify_jwt": false
+    }
+  },
 
   "edge_runtime": {
     "enabled": true,
@@ -469,9 +483,12 @@
     // The Deno major version to use.
     "deno_version": 2,
 
-    // "secrets": {
-    //   "secret_key": "env(SECRET_VALUE)"
-    // },
+    // TCF (BE-05): só valores locais, nada secreto. No stack local a função enxerga o gateway interno;
+    // MCP_PUBLIC_URL é a origem pública (emissor e audiência dos tokens). Inspector local liberado.
+    "secrets": {
+      "MCP_PUBLIC_URL": "http://127.0.0.1:54321",
+      "MCP_ALLOWED_ORIGINS": "http://localhost:6274,http://127.0.0.1:6274"
+    },
   },
 
   "analytics": {

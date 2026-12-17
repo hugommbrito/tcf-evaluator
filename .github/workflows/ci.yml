@@ -42,8 +42,14 @@ jobs:
       # roda na máquina do mantenedor antes de cada commit (`pnpm check:secrets`).
       - name: Varredura de segredos nos arquivos versionados
         run: pnpm check:secrets:tracked
+      # Build do apps/web com valores locais de exemplo (nenhum projeto real) e varredura do bundle.
+      - name: Build do site e varredura do bundle
+        run: pnpm build:web
+        env:
+          VITE_SUPABASE_URL: http://127.0.0.1:54321
+          VITE_SUPABASE_PUBLISHABLE_KEY: placeholder-do-ci
 
-  # Stack local efêmero do Supabase (Postgres, Auth, Data API e Kong; chaves de desenvolvimento locais,
+  # Stack local efêmero do Supabase (Postgres, Auth, Data API, Kong e Edge Runtime; chaves de desenvolvimento locais,
   # nenhum segredo): migrations + pgTAP, tipos do banco em dia e testes de integração pela Data API.
   db:
     runs-on: ubuntu-latest
@@ -62,7 +68,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - name: Stack local (sem Studio, Storage, Realtime e afins)
-        run: pnpm exec supabase start -x realtime,storage-api,imgproxy,mailpit,studio,logflare,vector,supavisor,postgres-meta,edge-runtime
+        run: pnpm exec supabase start -x realtime,storage-api,imgproxy,mailpit,studio,logflare,vector,supavisor,postgres-meta
       - run: pnpm test:db
       - name: Tipos do banco em dia com as migrations
         run: pnpm gen:types && git diff --exit-code packages/types/src/database.generated.ts

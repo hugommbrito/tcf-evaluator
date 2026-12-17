@@ -75,3 +75,28 @@ describe("addedLinesByFile", () => {
     expect(files.get("y.md")).toBe("primeira\nsegunda\n");
   });
 });
+
+describe("modo bundle", () => {
+  it("permite URL do projeto e chave publicável, mas não a chave secreta", async () => {
+    const { PUBLIC_IN_BUNDLE_NAMES, PUBLIC_IN_BUNDLE_PATTERNS } = await import("./scan.ts");
+    const values = sensitiveValues(
+      [
+        ["VITE_SUPABASE_URL", "https://exemplo-local.invalid"],
+        ["SUPABASE_SECRET_KEY", "segredo-de-teste-longo"],
+      ],
+      PUBLIC_IN_BUNDLE_NAMES,
+    );
+    const text = `${fake.projectUrl} ${fake.supabasePublishable} https://exemplo-local.invalid`;
+    expect(scanText(text, "dist/app.js", values, PUBLIC_IN_BUNDLE_PATTERNS)).toEqual([]);
+    const leaked = scanText(
+      `${text} segredo-de-teste-longo ${fake.supabaseSecret}`,
+      "dist/app.js",
+      values,
+      PUBLIC_IN_BUNDLE_PATTERNS,
+    );
+    expect(leaked.map((f) => f.name).sort()).toEqual([
+      "SUPABASE_SECRET_KEY",
+      "chave secreta do Supabase",
+    ]);
+  });
+});

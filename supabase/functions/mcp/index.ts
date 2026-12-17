@@ -1,0 +1,84 @@
+/**
+ * Servidor MCP do produto (Streamable HTTP, sem estado) na Edge Function `mcp` — ADR-15.
+ *
+ * Camadas, nesta ordem:
+ *   1. Origin: requisição de navegador fora da lista é recusada (spec MCP). Chamadas servidor a
+ *      servidor (ChatGPT) não mandam Origin. Tamanho do corpo limitado (S-08).
+ *   2. withOAuthProtectedResource: metadata RFC 9728 e `WWW-Authenticate: Bearer resource_metadata=…`
+ *      em todo 401.
+ *   3. withSupabase({ auth: "user" }): JWT validado pelo JWKS do projeto, com emissor do projeto e
+ *      audiência do MCP (ADR-14): sessão comum do portal é recusada. O cliente resultante usa o token
+ *      do usuário, então tudo passa pelas funções do schema api com a RLS do titular.
+ *   4. createMcpHandler: um McpServer por requisição.
+ *
+ * Deploy com `verify_jwt = false` (a descoberta OAuth precisa passar sem token; a camada 3 valida).
+ */
+import { createMcpHandler } from "@modelcontextprotocol/server";
+import { pipeline } from "@supabase/middleware";
+import { withOAuthProtectedResource, withSupabase } from "@supabase/server";
+import { LIMITS, toolError } from "../../../packages/schemas/src/index.ts";
+import { log } from "./log.ts";
+import { buildServer } from "./server.ts";
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+if (!SUPABASE_URL) throw new Error("SUPABASE_URL ausente no ambiente da função");
+
+/**
+ * Origem pública do projeto. No hospedado é a própria SUPABASE_URL. No stack local, a função enxerga o
+ * gateway interno e a origem pública vem de MCP_PUBLIC_URL (supabase/config.jsonc).
+ */
+const PUBLIC_URL = (Deno.env.get("MCP_PUBLIC_URL") || SUPABASE_URL).replace(/\/$/, "");
+/** Mesmo valor que o hook app.custom_access_token_hook põe no `aud` (derivado do emissor). */
+const MCP_RESOURCE = `${PUBLIC_URL}/functions/v1/mcp`;
+const ISSUER = `${PUBLIC_URL}/auth/v1`;
+
+/** Origens de navegador aceitas (ex.: Inspector local). Vazio = nenhuma. */
+const ALLOWED_ORIGINS = new Set(
+  (Deno.env.get("MCP_ALLOWED_ORIGINS") ?? "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean),
+);
+
+const handle = pipeline(
+  [
+    withOAuthProtectedResource({ resourceServer: MCP_RESOURCE, authorizationServer: ISSUER }),
+    withSupabase({ auth: "user", audience: MCP_RESOURCE, issuer: ISSUER }),
+  ],
+  (req, { supabase }) => {
+    const mcp = createMcpHandler(() => buildServer(supabase), {
+      // Só a classe do erro: a mensagem pode conter trecho da entrada (S-07).
+      onerror: (error) => log("error", "mcp_error", { kind: error.name }),
+    });
+    return mcp.fetch(req);
+  },
+);
+
+function reject(status: number, code: "FORBIDDEN" | "VALIDATION_ERROR", message: string): Response {
+  return Response.json(toolError(code, message), { status });
+}
+
+export default {
+  async fetch(req: Request): Promise<Response> {
+    const origin = req.headers.get("origin");
+    if (origin && !ALLOWED_ORIGINS.has(origin)) {
+      log("warn", "origin_rejected", {});
+      return reject(403, "FORBIDDEN", "Origin não permitida");
+    }
+    const declared = Number(req.headers.get("content-length") ?? "0");
+    if (declared > LIMITS.requestBytes) {
+      log("warn", "body_too_large", { bytes: declared });
+      return reject(413, "VALIDATION_ERROR", "Requisição grande demais");
+    }
+    let request = req;
+    if (req.body && !req.headers.has("content-length")) {
+      const body = await req.arrayBuffer();
+      if (body.byteLength > LIMITS.requestBytes) {
+        log("warn", "body_too_large", { bytes: body.byteLength });
+        return reject(413, "VALIDATION_ERROR", "Requisição grande demais");
+      }
+      request = new Request(req, { body });
+    }
+    return handle(request);
+  },
+};

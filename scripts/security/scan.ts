@@ -17,6 +17,21 @@ export const PUBLIC_ENV_NAMES: ReadonlySet<string> = new Set([
   "POC_USER_B_EMAIL",
 ]);
 
+/**
+ * No build do site (bundle), estes valores são públicos por desenho: URL do projeto e chave
+ * publicável vão ao navegador (quem protege os dados é a RLS). Todo o resto continua proibido.
+ */
+export const PUBLIC_IN_BUNDLE_NAMES: ReadonlySet<string> = new Set([
+  "SUPABASE_URL",
+  "SUPABASE_PUBLISHABLE_KEY",
+  "VITE_SUPABASE_URL",
+  "VITE_SUPABASE_PUBLISHABLE_KEY",
+]);
+export const PUBLIC_IN_BUNDLE_PATTERNS: ReadonlySet<string> = new Set([
+  "chave publicável do Supabase",
+  "URL de projeto Supabase",
+]);
+
 /** Valores mais curtos que isso dão falso positivo demais para valerem a comparação. */
 export const MIN_SECRET_LENGTH = 8;
 
@@ -39,9 +54,13 @@ export type Finding = { location: string; kind: "env" | "pattern"; name: string 
 /** Valores do `.env.local` que não podem aparecer em nada versionado. */
 export function sensitiveValues(
   entries: ReadonlyArray<readonly [string, string]>,
+  allowed: ReadonlySet<string> = new Set(),
 ): Array<[name: string, value: string]> {
   return entries
-    .filter(([name, value]) => !PUBLIC_ENV_NAMES.has(name) && value.length >= MIN_SECRET_LENGTH)
+    .filter(
+      ([name, value]) =>
+        !PUBLIC_ENV_NAMES.has(name) && !allowed.has(name) && value.length >= MIN_SECRET_LENGTH,
+    )
     .map(([name, value]) => [name, value]);
 }
 
@@ -50,13 +69,15 @@ export function scanText(
   text: string,
   location: string,
   values: ReadonlyArray<readonly [string, string]>,
+  skipPatterns: ReadonlySet<string> = new Set(),
 ): Finding[] {
   const findings: Finding[] = [];
   for (const [name, value] of values) {
     if (text.includes(value)) findings.push({ location, kind: "env", name });
   }
   for (const { name, regex } of SECRET_PATTERNS) {
-    if (regex.test(text)) findings.push({ location, kind: "pattern", name });
+    if (!skipPatterns.has(name) && regex.test(text))
+      findings.push({ location, kind: "pattern", name });
   }
   return findings;
 }

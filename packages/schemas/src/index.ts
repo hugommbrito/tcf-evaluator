@@ -6,6 +6,7 @@ export * from "./account.ts";
 export * from "./assessment.ts";
 export * from "./core.ts";
 export * from "./domain.ts";
+export * from "./errors.ts";
 export * from "./exam.ts";
 export * from "./queries.ts";
 export * from "./receipt.ts";

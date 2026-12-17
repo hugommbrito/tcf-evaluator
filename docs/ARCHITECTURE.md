@@ -266,7 +266,7 @@ Usar schema JSON/Zod para `inputSchema` e `outputSchema`; resultados concisos em
 | `get_profile` | nenhuma | Perfil e consentimentos próprios; read-only |
 | `update_profile` | meta/data/locale opcionais | Perfil atualizado; mutação |
 | `get_consents` | nenhuma | Estado vigente próprio; read-only |
-| `set_consent` | finalidade, escolha, versão da política | Recibo. Pelo MCP, só revogação; conceder exige sessão própria, sem `client_id` (tela de consentimento OAuth ou portal, ADR-19). Não inferir consentimento |
+| `set_consent` | finalidade, escolha, versão da política | Recibo. Função `api.set_consent` para a tela de consentimento OAuth e o portal (sessão própria, sem `client_id`, ADR-19). No MCP, a ferramenta é `revoke_consent` (só revoga). Não inferir consentimento |
 | `begin_production` | request_id, tarefa, enunciado, texto, sessão/revisão opcionais | IDs pendentes; opt-in + mutação; só se PoC aprovar UX |
 | `save_assessment` | request_id, IDs ou input, avaliação estruturada | Recibo de versão e avaliação; mutação idempotente |
 | `save_exam_assessment` | request_id, sessão/inputs, 3 itens ou ausência explícita, resumo global | Transação única e recibo global; mutação |

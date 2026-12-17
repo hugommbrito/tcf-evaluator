@@ -11,7 +11,15 @@ export type Database = {
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "get_profile":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"set_consent":
+{ Args: { "p_granted": boolean,"p_policy_version": string,"p_purpose": string }; Returns: Json
+                           },
+"update_profile":
+{ Args: { "p_patch": Json }; Returns: Json
+                           }
           }
           Enums: {
             [_ in never]: never

@@ -14,16 +14,18 @@
     "typecheck": "tsc -p tsconfig.json && pnpm -r --if-present typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check:deno": "deno check --no-lock packages/schemas/src/index.ts",
+    "check:deno": "deno check --no-lock packages/schemas/src/index.ts && DENO_NO_PACKAGE_JSON=1 deno check --frozen --lock=supabase/functions/mcp/deno.lock --config supabase/functions/mcp/deno.json supabase/functions/mcp/index.ts",
     "check:secrets": "node scripts/security/check-secrets.ts --staged",
     "check:secrets:tracked": "node scripts/security/check-secrets.ts --tracked",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:deno && pnpm check:secrets:tracked",
     "test:db": "supabase test db",
     "gen:types": "supabase gen types --lang typescript --schema api --agent no < /dev/null > packages/types/src/database.generated.ts",
-    "test:integration": "vitest run --config vitest.integration.config.ts"
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "build:web": "pnpm --filter @tcf/web build && node scripts/security/check-secrets.ts --bundle apps/web/dist"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
+    "@modelcontextprotocol/client": "2.5.0",
     "@types/node": "24.19.5",
     "deno-cli": "npm:deno@2.9.9",
     "supabase": "3.6.0",

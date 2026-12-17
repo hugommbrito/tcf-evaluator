@@ -8,6 +8,12 @@
 import { z } from "zod";
 import { Nclc, SemVer } from "./domain.ts";
 
+/**
+ * Versão da política de privacidade apresentada ao titular nos consentimentos. Rascunho até a
+ * aprovação do proprietário (BE-11, BET-02): nenhum dado real é coletado antes disso.
+ */
+export const PRIVACY_POLICY_VERSION = "0.1.0";
+
 export const Locale = z.enum(["pt-BR", "fr", "en"]);
 
 export const Profile = z.strictObject({
@@ -41,6 +47,9 @@ export const SetConsentInput = z.strictObject({
 });
 export type SetConsentInput = z.infer<typeof SetConsentInput>;
 
+/** Pelo MCP só se revoga (ADR-19); a versão da política é a vigente no servidor. */
+export const RevokeConsentInput = z.strictObject({ purpose: ConsentPurpose });
+
 /** Estado vigente; sem decisão registrada = não concedido. */
 export const ConsentState = z.strictObject({
   purpose: ConsentPurpose,
@@ -48,6 +57,7 @@ export const ConsentState = z.strictObject({
   policy_version: SemVer.nullable(),
   recorded_at: z.iso.datetime({ offset: true }).nullable(),
 });
+export type ConsentState = z.infer<typeof ConsentState>;
 
 export const ProfileView = z.strictObject({
   profile: Profile,
